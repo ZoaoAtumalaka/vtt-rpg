@@ -1,4 +1,6 @@
 "use server";
+import { criarClienteSupabase } from "../../lib/supabase/server";
+import { redirect } from "next/navigation";
 
 export async function testarLogin(
   _mensagemAnterior: string,
@@ -16,5 +18,20 @@ export async function testarLogin(
     return "Preencha o e-mail e a senha.";
   }
 
-  return "Login feito com sucesso!";
+  const supabase = await criarClienteSupabase();
+
+    const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password: senha,
+    });
+
+    if (error) {
+    return "Não foi possível entrar. Confira o e-mail e a senha.";
+    }
+
+    if (error) {
+        return "Não foi possível entrar. Confira o e-mail e a senha.";
+    }
+
+    redirect("/dashboard");
 }

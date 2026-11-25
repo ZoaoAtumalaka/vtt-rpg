@@ -1,4 +1,5 @@
 "use server";
+import { criarClienteSupabase } from "../../lib/supabase/server";
 
 export async function validar(_mensagemAnterior: string, formData: FormData) {
   const nome = formData.get("nome");
@@ -22,5 +23,26 @@ export async function validar(_mensagemAnterior: string, formData: FormData) {
   if (!temMaiuscula || !temMinuscula || !temNumero || !temEspecial) {
     return "Use uma maiúscula, uma minúscula, um número e um símbolo (!@#$%&*?._-)."; }
 
-  return "Usuário cadastrado com sucesso!";
+  const email = formData.get("email");
+
+if (typeof email !== "string" || email.trim() === "") {
+  return "Digite seu e-mail.";
+}
+
+const supabase = await criarClienteSupabase();
+
+const { error } = await supabase.auth.signUp({
+  email: email.trim(),
+  password: senha,
+  options: {
+    data: { nome: nome.trim() },
+  },
+});
+
+if (error) {
+  console.error("Erro no cadastro:", error.code);
+  return "Não foi possível concluir o cadastro.";
+}
+
+return "Solicitação de cadastro enviada. Confira seu e-mail.";
 }

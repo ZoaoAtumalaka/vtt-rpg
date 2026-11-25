@@ -37,7 +37,7 @@ export default function Cadastro() {
                 </div>
 
                 <button type="submit" className="bg-white text-black rounded-full p-2">Criar Conta</button>   
-                <p>{mensagem}</p>             
+                <p>{mensagem}</p>       
 
             </form>
 
