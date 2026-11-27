@@ -414,10 +414,11 @@ export function prepararPericiasDoEstilo(
   const treinadas = new Set(periciasOrigem);
   let quantidadeExtras = quantidadePericiasExtras(estilo, intelecto);
 
-  const periciasEstilo = [...estilo.periciasFixas];
-  if (estilo.escolhaDePericia.some((pericia) => pericia === periciaPrincipal)) {
-    periciasEstilo.push(periciaPrincipal);
-  }
+const periciasEstilo: string[] = [...estilo.periciasFixas];
+
+if (estilo.escolhaDePericia.some((pericia) => pericia === periciaPrincipal)) {
+  periciasEstilo.push(periciaPrincipal);
+}
 
   for (const pericia of periciasEstilo) {
     if (treinadas.has(pericia)) {
