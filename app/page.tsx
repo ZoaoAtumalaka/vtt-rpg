@@ -1,50 +1,131 @@
 import Image from "next/image";
+import Link from "next/link";
 
-export default function Home() {
+const sistemas = [
+  {
+    nome: "Jujutsu Kaisen Kegane",
+    estado: "Disponível",
+    descricao: "Campanhas de feiticeiros e maldições, com fichas de técnica, inventário e progressão.",
+    imagem: "/imgs/vtt-sistemas/jujutsu-capa.webp",
+    alt: "Uma rua à meia-noite iluminada por um arco de energia violeta",
+    tom: "violeta",
+  },
+  {
+    nome: "Yacidia RPG",
+    estado: "Em desenvolvimento",
+    descricao: "Um sistema autoral em preparação, com ficha e regras próprias.",
+    imagem: "/imgs/vtt-sistemas/yacidia_foda.jpg",
+    alt: "Ruínas de pedra à beira da água, entre névoa azul e luz dourada",
+    tom: "verde",
+  },
+] as const;
+
+const etapas = [
+  {
+    titulo: "Crie ou entre em uma campanha",
+    descricao: "Mestres criam a campanha e compartilham o convite. Jogadores entram usando o código.",
+  },
+  {
+    titulo: "Monte seu personagem",
+    descricao: "Preencha a ficha do sistema e deixe talentos, equipamentos e anotações no mesmo lugar.",
+  },
+  {
+    titulo: "Acompanhe a sessão",
+    descricao: "Registre recursos e experiência. O mestre pode ver o resumo de todos os personagens da campanha.",
+  },
+];
+
+export default function Inicio() {
   return (
-
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            VTTETAS
-          </h1>
-
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Esse projeto vai ser{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              PIKA
-            </a>{" "}
-            
+    <div className="vtt-inicio-pagina">
+      <header className="vtt-inicio-cabecalho">
+        <nav className="vtt-inicio-barra" aria-label="Navegação principal">
+          <p className="vtt-inicio-marca" aria-label="VTTETAS, página inicial">
+            VT<span>TETAS </span> ( ๏ )( ๏ )
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="/login"
-            rel="noopener noreferrer"
-          >
-            Login
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="/cadastro"
-            rel="noopener noreferrer"
-          >
-            Cadastro
-          </a>
 
+          <div className="vtt-inicio-acoes">
+            <Link className="vtt-inicio-login" href="/login">Login</Link>
+            <Link className="vtt-inicio-botao" href="/cadastro">Cadastrar</Link>
+          </div>
+        </nav>
+      </header>
+
+      <main className="vtt-inicio-conteudo">
+        <section className="vtt-inicio-apresentacao" aria-labelledby="titulo-inicio">
+          <h1 id="titulo-inicio">
+            Apenas para os jogadores mais <span>tetudos</span>
+          </h1>
+          <p> O VTTETAS é a mesa virtual fodastica do nosso grupo. Crie campanhas, monte fichas e acompanhe a evolução dos personagens entre uma sessão e outra. </p>
+        </section>
+
+        <div className="vtt-inicio-dados" aria-hidden="true">
+          {["d4", "d6", "d8", "d10", "d12", "d20"].map((dado) => (
+            <Image
+              key={dado}
+              src={`/imgs/${dado}.png`}
+              alt=""
+              width={100}
+              height={100}
+            />
+          ))}
         </div>
 
+        <section className="vtt-inicio-sistemas" id="sistemas" aria-labelledby="titulo-sistemas">
+          <div className="vtt-inicio-tituloSecao">
+            <h2 id="titulo-sistemas">Sistemas</h2>
+            <p>Conheça as fichas do VTTETAS.</p>
+          </div>
+
+          <div className="vtt-inicio-gradeSistemas">
+            {sistemas.map((sistema) => (
+              <article
+                key={sistema.nome}
+                className="vtt-inicio-cartao"
+                data-tom={sistema.tom}
+              >
+                <div className="vtt-inicio-arte">
+                  <Image
+                    src={sistema.imagem}
+                    alt={sistema.alt}
+                    width={1400}
+                    height={933}
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      maxWidth: "100%",
+                      height: "auto",
+                      aspectRatio: "16 / 9",
+                      objectFit: "cover",
+                    }}
+                    sizes="(max-width: 680px) 100vw, (max-width: 1150px) 50vw, 540px"
+                  />
+                </div>
+
+                <div className="vtt-inicio-info">
+                  <div className="vtt-inicio-linhaSistema">
+                    <h3>{sistema.nome}</h3>
+                    <p className="vtt-inicio-estado">{sistema.estado}</p>
+                  </div>
+                  <p className="vtt-inicio-descricao">{sistema.descricao}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="vtt-inicio-comoFunciona" aria-labelledby="titulo-como-funciona">
+          <h2 id="titulo-como-funciona">Da campanha à sessão</h2>
+          <ol className="vtt-inicio-gradeEtapas">
+            {etapas.map(({ titulo, descricao }) => (
+              <li key={titulo}>
+                <h3>{titulo}</h3>
+                <p>{descricao}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </main>
-
     </div>
-
   );
 }

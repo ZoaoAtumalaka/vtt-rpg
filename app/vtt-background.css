@@ -1,0 +1,718 @@
+@import url("https://fonts.googleapis.com/css2?family=Sekuya&display=swap");
+
+:root {
+  --background: #100f0e;
+  --foreground: #f7f2e8;
+  --vtt-acento: #f1ab1e;
+}
+
+html {
+  min-height: 100%;
+  background-color: #100f0e;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+  background: transparent;
+  color: var(--foreground);
+}
+
+body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: #100f0e url("/imgs/default-background.png") center / cover no-repeat;
+  font-family: var(--font-fira-code), monospace;
+  content: "";
+  pointer-events: none;
+}
+
+body:has(.vtt-inicio-pagina)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/imgs/uzumaki.webp") center / cover no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.28;
+}
+
+/* Os contêineres externos deixam o fundo global visível. */
+:where(
+  body > main,
+  body > div:has(> main),
+  body > div > main,
+  body > div[class~="min-h-screen"],
+  body > div[class~="min-h-dvh"]
+) {
+  background-color: transparent;
+}
+
+/* Textura compartilhada pela navbar e pelos cartões de autenticação. */
+.vtt-inicio-barra,
+.vtt-auth-cartao {
+  background:
+    linear-gradient(
+      110deg,
+      rgb(35 28 20 / 50%),
+      rgb(65 48 24 / 37%) 44%,
+      rgb(35 28 20 / 50%)
+    ),
+    #231c14 url("/imgs/papel-navbar.webp") center / cover no-repeat;
+}
+
+/* Página inicial do VTTETAS. */
+.vtt-inicio-pagina {
+  --borda: rgb(234 190 105 / 23%);
+  --muted: #d2c6b5;
+  --lisa: #282016;
+  min-width: 0;
+  color: #f7f2e8;
+  font-family: var(--font-geist-sans, system-ui), sans-serif;
+}
+
+.vtt-inicio-cabecalho {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  padding: 1.125rem 1.25rem 0;
+}
+
+.vtt-inicio-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 72rem;
+  margin-inline: auto;
+  border-radius: 1rem;
+  padding: .65rem .75rem .65rem 1.25rem;
+  box-shadow: 0 .75rem 2.5rem rgb(0 0 0 / 24%);
+  backdrop-filter: blur(14px);
+}
+
+.vtt-inicio-marca {
+  color: #fff;
+  font-size: clamp(1.02rem, 3.5vw, 1.35rem);
+  font-weight: 850;
+  letter-spacing: -.065em;
+  text-decoration: none;
+}
+
+.vtt-inicio-marca span {
+  color: var(--vtt-acento);
+}
+
+.vtt-inicio-acoes {
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+}
+
+.vtt-inicio-login,
+.vtt-inicio-botao,
+.vtt-inicio-verSistemas {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: .625rem;
+  padding: .35rem 1rem;
+  font-size: .9375rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+
+.vtt-inicio-login {
+  color: #fbf2de;
+}
+
+.vtt-inicio-login:hover {
+  background-color: rgb(255 255 255 / 8%);
+}
+
+.vtt-inicio-botao {
+  background-color: var(--vtt-acento);
+  color: #231707;
+}
+
+.vtt-inicio-botao:hover {
+  background-color: #ffe08a;
+}
+
+.vtt-inicio-marca:focus-visible,
+.vtt-inicio-login:focus-visible,
+.vtt-inicio-botao:focus-visible,
+.vtt-inicio-verSistemas:focus-visible {
+  outline: 2px solid #ffe2a0;
+  outline-offset: 4px;
+}
+
+.vtt-inicio-conteudo {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 0 1.25rem 4rem;
+}
+
+.vtt-inicio-apresentacao {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  border-radius: 1.5rem;
+  margin-top: 1.5rem;
+  padding: clamp(4rem, 7vw, 7rem) 1rem clamp(3.75rem, 6vw, 6rem);
+  background: radial-gradient(
+    ellipse 48% 46% at 50% 48%,
+    rgb(92 64 24 / 52%) 0%,
+    rgb(92 64 24 / 24%) 55%,
+    transparent 100%
+  );
+  text-align: center;
+}
+
+.vtt-inicio-apresentacao h1 {
+  max-width: min(100%, 52rem);
+  margin: 0;
+  font-family: "Sekuya", Georgia, serif;
+  font-size: clamp(1.625rem, 5.2vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.vtt-inicio-apresentacao h1 span {
+  display: block;
+  color: var(--vtt-acento);
+}
+
+.vtt-inicio-apresentacao p {
+  max-width: 38rem;
+  margin: .25rem 0 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.vtt-inicio-verSistemas {
+  background-color: var(--lisa);
+  color: #fff;
+}
+
+.vtt-inicio-verSistemas:hover {
+  border-color: var(--vtt-acento);
+  background-color: #382a19;
+}
+
+.vtt-inicio-sistemas {
+  scroll-margin-top: 6rem;
+}
+
+.vtt-inicio-tituloSecao {
+  display: grid;
+  gap: .35rem;
+  margin-bottom: 1.25rem;
+  text-align: center;
+}
+
+.vtt-inicio-tituloSecao h2,
+.vtt-inicio-comoFunciona h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.8rem, 4vw, 2.65rem);
+  letter-spacing: -.035em;
+}
+
+.vtt-inicio-tituloSecao p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.vtt-inicio-gradeSistemas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.vtt-inicio-cartao {
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 1.125rem;
+  background: #1e1914;
+}
+
+.vtt-inicio-arte {
+  overflow: hidden;
+  border-bottom: 1px solid var(--borda);
+  background: #302316;
+}
+
+.vtt-inicio-cartao[data-tom="verde"] .vtt-inicio-arte {
+  background: #17272b;
+}
+
+.vtt-inicio-info {
+  display: grid;
+  gap: .55rem;
+  padding: 1.2rem 1.25rem 1.35rem;
+}
+
+.vtt-inicio-linhaSistema {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem 1rem;
+}
+
+.vtt-inicio-linhaSistema h3,
+.vtt-inicio-estado,
+.vtt-inicio-descricao,
+.vtt-inicio-gradeEtapas p,
+.vtt-inicio-gradeEtapas h3 {
+  margin: 0;
+}
+
+.vtt-inicio-linhaSistema h3 {
+  font-size: 1.4rem;
+  font-weight: 760;
+  letter-spacing: -.035em;
+}
+
+.vtt-inicio-estado {
+  border: 1px solid rgb(234 190 105 / 29%);
+  border-radius: 999px;
+  padding: .25rem .55rem;
+  background: #3d2d17;
+  color: #ffe0a1;
+  font-size: .8125rem;
+  font-weight: 650;
+}
+
+.vtt-inicio-cartao[data-tom="verde"] .vtt-inicio-estado {
+  border-color: #3f5b58;
+  background: #253b3a;
+  color: #d3eeea;
+}
+
+.vtt-inicio-descricao,
+.vtt-inicio-gradeEtapas p {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.vtt-inicio-comoFunciona {
+  margin-top: 3.25rem;
+  border-top: 1px solid var(--borda);
+  padding-top: 2rem;
+}
+
+.vtt-inicio-comoFunciona h2 {
+  text-align: center;
+}
+
+.vtt-inicio-gradeEtapas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vtt-inicio-gradeEtapas li {
+  border: 1px solid var(--borda);
+  border-radius: .875rem;
+  padding: 1rem;
+  background: rgb(30 24 17 / 94%);
+}
+
+.vtt-inicio-gradeEtapas h3 {
+  margin-bottom: .4rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.vtt-inicio-dados {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: clamp(0.35rem, 2vw, 1.5rem);
+  max-width: 42rem;
+  margin: 0 auto 2.5rem;
+}
+
+.vtt-inicio-dados img {
+  display: block;
+  width: min(200%, 10rem);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+@media (max-width: 680px) {
+  .vtt-inicio-cabecalho {
+    padding: .65rem .75rem 0;
+  }
+
+  .vtt-inicio-barra {
+    gap: .4rem;
+    padding-inline: .75rem .4rem;
+  }
+
+  .vtt-inicio-login,
+  .vtt-inicio-botao {
+    padding-inline: .65rem;
+  }
+
+  .vtt-inicio-conteudo {
+    padding-inline: .9rem;
+  }
+
+  .vtt-inicio-gradeSistemas,
+  .vtt-inicio-gradeEtapas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 768px) {
+  .vtt-inicio-barra {
+    max-width: 82rem;
+    min-height: 5.25rem;
+    padding: 0.85rem 1.5rem;
+  }
+
+  .vtt-inicio-marca {
+    font-size: 1.55rem;
+  }
+
+  .vtt-inicio-barra .vtt-inicio-login,
+  .vtt-inicio-barra .vtt-inicio-botao {
+    min-height: 3.125rem;
+    padding-inline: 1.25rem;
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vtt-inicio-login,
+  .vtt-inicio-botao,
+  .vtt-inicio-verSistemas {
+    transition: none;
+  }
+}
+
+/* Tags da ficha de personagem. */
+.vtt-tag-dourada {
+  background-color: #463213;
+  color: #ffe4a6;
+}
+
+.vtt-tag-bronze {
+  background-color: #39271b;
+  color: #f1c49d;
+}
+
+/* Login e cadastro. */
+.vtt-auth-pagina {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 1.5rem;
+}
+
+.vtt-auth-cartao {
+  box-sizing: border-box;
+  width: min(100%, 28rem);
+  padding: clamp(1.25rem, 5vw, 2.25rem);
+  border: 1px solid rgb(234 190 105 / 23%);
+  border-radius: 1rem;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
+}
+
+.vtt-auth-formulario {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.vtt-auth-campo {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.85rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgb(234 190 105 / 30%);
+  border-radius: 0.6rem;
+  background: rgb(18 15 12 / 75%);
+  color: var(--foreground);
+}
+
+.vtt-auth-botao {
+  width: 100%;
+  min-height: 2.85rem;
+  margin-top: 0.5rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.6rem;
+  background-color: var(--vtt-acento);
+  color: #231707;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vtt-auth-botao:hover:not(:disabled) {
+  background-color: #ffe08a;
+}
+
+.vtt-auth-botao:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.vtt-auth-campo:focus-visible,
+.vtt-auth-botao:focus-visible {
+  outline: 2px solid var(--vtt-acento);
+  outline-offset: 3px;
+}
+
+.vtt-auth-pagina {
+  position: relative;
+  padding-block-start: 5rem;
+}
+
+.vtt-auth-voltar {
+  position: absolute;
+  inset-block-start: 1.25rem;
+  inset-inline-start: clamp(1rem, 4vw, 2rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.9rem;
+  border: 1px solid rgb(234 190 105 / 30%);
+  border-radius: 0.6rem;
+  background-color: #231c14;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.vtt-auth-voltar:hover {
+  background-color: #382a19;
+}
+
+.vtt-auth-alternativa {
+  margin: 1.25rem 0 0;
+  color: #d2c6b5;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.vtt-auth-alternativa a {
+  color: var(--vtt-acento);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.vtt-auth-voltar:focus-visible,
+.vtt-auth-alternativa a:focus-visible {
+  outline: 2px solid var(--vtt-acento);
+  outline-offset: 3px;
+}
+
+.vtt-inicio-barra.vtt-dashboard-barra {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.vtt-dashboard-abas {
+  grid-column: 2;
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.vtt-dashboard-abas [aria-current="page"] {
+  background-color: rgb(241 171 30 / 14%);
+  color: #ffe0a1;
+}
+
+.vtt-dashboard-sair {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.vtt-dashboard-sair button {
+  cursor: pointer;
+}
+
+@media (max-width: 540px) {
+  .vtt-inicio-barra.vtt-dashboard-barra {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .vtt-dashboard-sair {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .vtt-dashboard-abas {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .vtt-dashboard-abas a {
+    padding-inline: 0.65rem;
+    font-size: 0.8125rem;
+  }
+}
+
+.vtt-dashboard-marca {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.vtt-dashboard-marca .vtt-dashboard-simbolo {
+  color: inherit;
+}
+
+.vtt-inicio-conteudo.vtt-dashboard-conteudo {
+  padding-block-start: clamp(1.75rem, 4vw, 3.5rem);
+}
+
+.vtt-campanha-cartao form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.vtt-campanha-cartao form :is(
+  input:not([type]),
+  input[type="text"],
+  textarea,
+  select
+) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.85rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgb(234 190 105 / 30%);
+  border-radius: 0.6rem;
+  background: #18140f;
+  color: var(--foreground);
+}
+
+.vtt-campanha-cartao form textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.vtt-campanha-cartao form :is(button[type="submit"], button:not([type])) {
+  width: 100%;
+  min-height: 2.85rem;
+  margin-top: 0.5rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--vtt-acento);
+  color: #231707;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vtt-campanha-cartao form :is(button[type="submit"], button:not([type])):hover:not(:disabled) {
+  background: #ffe08a;
+}
+
+.vtt-campanha-cartao form button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.vtt-campanha-cartao form :is(input, textarea, select, button):focus-visible {
+  outline: 2px solid var(--vtt-acento);
+  outline-offset: 3px;
+}
+
+.vtt-campanha-detalhe {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  padding: 5.25rem clamp(1rem, 4vw, 2rem) 3rem;
+}
+
+.vtt-auth-cartao.vtt-campanha-cabecalho {
+  width: 100%;
+  margin-bottom: 2rem;
+}
+
+.vtt-campanha-personagens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vtt-campanha-personagem {
+  display: block;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid rgb(234 190 105 / 24%);
+  border-radius: 0.75rem;
+  background-color: #1e1914;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.vtt-campanha-personagem:hover {
+  border-color: var(--vtt-acento);
+  background-color: #282016;
+}
+
+.vtt-campanha-personagem:focus-visible {
+  outline: 2px solid var(--vtt-acento);
+  outline-offset: 3px;
+}
+
+.vtt-mestre-recurso {
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  background: #27272a;
+  color: #e4e4e7;
+}
+
+.vtt-mestre-recurso[data-recurso="pv"] {
+  background: #3a1e21;
+  color: #fca5a5;
+}
+
+.vtt-mestre-recurso[data-recurso="pea"] {
+  background: #192d45;
+  color: #93c5fd;
+}
+
+.vtt-mestre-recurso[data-recurso="pd"] {
+  background: #19372b;
+  color: #86efac;
+}
+
+[aria-labelledby="personagens-da-campanha"] img {
+  border: 0;
+  background: transparent;
+}

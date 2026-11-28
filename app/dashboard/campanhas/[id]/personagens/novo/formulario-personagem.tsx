@@ -1,16 +1,42 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import Image from "next/image";
+import { useActionState, useEffect, useState } from "react";
+import { comprimirRetrato } from "../../../../../../lib/comprimir-retrato";
 
 import DetalhesEspecie from "../detalhes-especie";
-import { criarPersonagem } from "./actions";
+import { criarPersonagem, editarPersonagem } from "./actions";
 import {
   atributosJujutsu,
   bonusIniciais,
   type AtributoJujutsu,
 } from "./atributos-jujutsu";
+import {
+  atributosTecnicaJujutsu,
+  atributosTecnicaZerados,
+  bonusDaOrigemNaTecnica,
+  calcularAtributosTecnica,
+  limiteInicialDeHabilidades,
+  motivoBloqueioComTecnica,
+  pontosTecnicaIniciais,
+  pontosUsadosNaTecnica,
+  validarAtributosTecnica,
+  type TecnicaJujutsu,
+} from "./atributos-tecnica-jujutsu";
+import {
+  camposDetalhes,
+  detalhesVazios,
+  type DetalhesPersonagem,
+} from "./detalhes-personagem";
+import { GuiaHabilidades, GuiaVotos, TalentosDaTecnica } from "./guia-tecnica-jujutsu";
+import { capacidadeInventario, pacotesEquipamentoJujutsu, totalEspacos } from "./equipamentos-jujutsu";
 import { especies } from "./especies-jujutsu";
-import { estilosJujutsu, prepararPericiasDoEstilo } from "./estilos-jujutsu";
+import {
+  descreverRequisitoTalento,
+  estilosJujutsu,
+  prepararPericiasDoEstilo,
+  talentosGeraisIniciais,
+} from "./estilos-jujutsu";
 import {
   bonusDaOrigem,
   camposDaOrigem,
@@ -20,16 +46,42 @@ import {
   resumoEscolhasOrigem,
 } from "./origens-jujutsu";
 
-type Etapa =
-  | "identidade"
-  | "atributos"
-  | "especie"
-  | "origem"
-  | "estilo"
-  | "revisao";
+const etapasCriacao = [
+  "identidade",
+  "atributos",
+  "especie",
+  "origem",
+  "estilo",
+  "conceito-tecnica",
+  "atributos-tecnica",
+  "habilidades-tecnica",
+  "votos-tecnica",
+  "talento",
+  "detalhes",
+  "equipamentos",
+  "revisao",
+] as const;
+
+type Etapa = (typeof etapasCriacao)[number];
 
 type Props = {
   campanhaId: string;
+  edicao?: {
+    personagemId: string;
+    versao: number;
+    aba: "feiticeiro" | "tecnica";
+    tecnica: TecnicaJujutsu | null;
+    retratoUrl?: string;
+    nome: string;
+    atributos: Partial<Record<AtributoJujutsu, string>>;
+    especieId: string;
+    origemId: string;
+    escolhasOrigem: Record<string, string>;
+    estiloId: string;
+    periciaPrincipal: string;
+    periciasExtras: string[];
+    talentoInicialId: string;
+  };
 };
 
 const classeCampo = "rounded-md bg-white p-2 text-black";
@@ -38,57 +90,109 @@ function exibirBonus(valor: number) {
   return valor > 0 ? `+${valor}` : String(valor);
 }
 
-export default function FormularioPersonagem({ campanhaId }: Props) {
-  const [etapa, setEtapa] = useState<Etapa>("identidade");
-  const [nome, setNome] = useState("");
+export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
+  const [etapa, setEtapa] = useState<Etapa>(edicao?.aba === "tecnica" ? "conceito-tecnica" : "identidade");
+  const [nome, setNome] = useState(edicao?.nome ?? "");
   const [atributos, setAtributos] = useState<Record<AtributoJujutsu, string>>({
-    vigor: "",
-    agilidade: "",
-    intelecto: "",
-    emocao: "",
+    vigor: edicao?.atributos.vigor ?? "",
+    agilidade: edicao?.atributos.agilidade ?? "",
+    intelecto: edicao?.atributos.intelecto ?? "",
+    emocao: edicao?.atributos.emocao ?? "",
   });
-  const [especieId, setEspecieId] = useState("");
-  const [origemId, setOrigemId] = useState("");
-  const [escolhasOrigem, setEscolhasOrigem] = useState<Record<string, string>>({});
-  const [estiloId, setEstiloId] = useState("");
-  const [periciaPrincipal, setPericiaPrincipal] = useState("");
-  const [periciasExtras, setPericiasExtras] = useState<string[]>([]);
+  const [especieId, setEspecieId] = useState(edicao?.especieId ?? "");
+  const [origemId, setOrigemId] = useState(edicao?.origemId ?? "");
+  const [escolhasOrigem, setEscolhasOrigem] = useState<Record<string, string>>(
+    edicao?.escolhasOrigem ?? {},
+  );
+  const [estiloId, setEstiloId] = useState(edicao?.estiloId ?? "");
+  const [periciaPrincipal, setPericiaPrincipal] = useState(
+    edicao?.periciaPrincipal ?? "",
+  );
+  const [periciasExtras, setPericiasExtras] = useState<string[]>(
+    edicao?.periciasExtras ?? [],
+  );
+  const [talentoInicialId, setTalentoInicialId] = useState(
+    edicao?.talentoInicialId ?? "",
+  );
 
+  const [tecnica, setTecnica] = useState<TecnicaJujutsu>(
+    edicao?.tecnica ?? {
+      nome: "",
+      conceito: "",
+      atributosBase: { ...atributosTecnicaZerados },
+      habilidades: "",
+      votos: "",
+    },
+  );
+  const [detalhes, setDetalhes] = useState<DetalhesPersonagem>({ ...detalhesVazios });
+
+  const [pacoteId, setPacoteId] = useState("");
+
+  const [retrato, setRetrato] = useState<{ arquivo: File; previa: string } | null>(null);
+  const previaRetrato = retrato?.previa;
+  const [erroRetrato, setErroRetrato] = useState("");
+  const [preparandoRetrato, setPreparandoRetrato] = useState(false);
+
+  useEffect(() => {
+    if (!previaRetrato) return;
+    return () => URL.revokeObjectURL(previaRetrato);
+  }, [previaRetrato]);
+
+  async function escolherRetrato(arquivo: File) {
+    setPreparandoRetrato(true);
+    setErroRetrato("");
+    try {
+      const comprimido = await comprimirRetrato(arquivo);
+      setRetrato({ arquivo: comprimido, previa: URL.createObjectURL(comprimido) });
+    } catch (erro) {
+      setErroRetrato(erro instanceof Error ? erro.message : "Não foi possível preparar o retrato.");
+    } finally {
+      setPreparandoRetrato(false);
+    }
+  }
+
+  const acao = edicao
+    ? editarPersonagem.bind(null, campanhaId, edicao.personagemId)
+    : criarPersonagem.bind(null, campanhaId);
   const [erro, finalizarPersonagem, salvando] = useActionState(
-    criarPersonagem.bind(null, campanhaId),
+    async (estado: string, dados: FormData) => {
+      if (preparandoRetrato) return "Espere o retrato terminar de carregar.";
+      if (retrato) dados.set("retrato", retrato.arquivo);
+      return acao(estado, dados);
+    },
     "",
   );
+  const fonteRetrato = previaRetrato ?? edicao?.retratoUrl;
 
   const especie = especies.find((opcao) => opcao.id === especieId);
   const origem = origensJujutsu.find((opcao) => opcao.id === origemId);
   const estilo = estilosJujutsu.find((opcao) => opcao.id === estiloId);
-
   const camposOrigem = camposDaOrigem(origemId);
-  const escolhasValidas = lerEscolhasOrigem(
-    origemId,
-    (id) => escolhasOrigem[id],
-  );
+  const escolhasValidas = lerEscolhasOrigem(origemId, (id) => escolhasOrigem[id]);
 
   const atributosPreenchidos = atributosJujutsu.every(
-    ({ id }) => atributos[id] !== "",
-  );
+    ({ id }) => bonusIniciais.some((bonus) => String(bonus) === atributos[id]),
+  ) && new Set(Object.values(atributos)).size === atributosJujutsu.length;
 
-  const intelecto =
-    Number(atributos.intelecto) +
-    bonusDaOrigem(origemId, "intelecto", escolhasValidas);
+  const atributosFinais = Object.fromEntries(
+    atributosJujutsu.map(({ id }) => [
+      id,
+      Number(atributos[id]) + bonusDaOrigem(origemId, id, escolhasValidas),
+    ]),
+  );
 
   const treinoEstilo =
     estilo && origem && escolhasValidas
       ? prepararPericiasDoEstilo(
           estilo,
           periciasDaOrigem(origem, escolhasValidas),
-          intelecto,
+          atributosFinais.intelecto ?? 0,
           periciaPrincipal,
         )
       : null;
 
   const extrasSelecionadas = treinoEstilo
-    ? periciasExtras
+    ? [...new Set(periciasExtras)]
         .filter((pericia) => treinoEstilo.disponiveis.includes(pericia))
         .slice(0, treinoEstilo.quantidadeExtras)
     : [];
@@ -103,6 +207,50 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
     treinoEstilo !== null &&
     periciaPrincipalValida &&
     extrasSelecionadas.length === treinoEstilo.quantidadeExtras;
+
+  const periciasTreinadas = [
+    ...(treinoEstilo?.treinadas ?? []),
+    ...extrasSelecionadas,
+  ];
+
+  const atributosTecnicaFinais = calcularAtributosTecnica(
+    tecnica.atributosBase, origemId, escolhasValidas,
+  );
+  const pontosRestantes = pontosTecnicaIniciais - pontosUsadosNaTecnica(tecnica.atributosBase);
+  const erroTecnica = validarAtributosTecnica(tecnica.atributosBase, origemId, escolhasValidas);
+  const tecnicaCompleta = Boolean(
+    tecnica.nome.trim() && tecnica.conceito.trim() && tecnica.habilidades.trim() && !erroTecnica,
+  );
+  const limiteHabilidades = limiteInicialDeHabilidades(origemId, escolhasValidas);
+  const limiteVotos = origemId === "figura-religiosa" ? 5 : 3;
+
+  const gruposTalentos = estilo
+    ? [
+        { nome: `Talentos de ${estilo.nome}`, talentos: estilo.talentosIniciais },
+        { nome: "Talentos Gerais", talentos: talentosGeraisIniciais },
+      ].map((grupo) => ({
+        nome: grupo.nome,
+        opcoes: grupo.talentos.map((talento) => ({
+          talento,
+          motivo: motivoBloqueioComTecnica(
+            talento,
+            periciasTreinadas,
+            atributosFinais,
+            atributosTecnicaFinais,
+          ),
+        })),
+      }))
+    : [];
+
+  const talentoInicial = gruposTalentos
+    .flatMap((grupo) => grupo.opcoes)
+    .find(
+      ({ talento, motivo }) => talento.id === talentoInicialId && motivo === null,
+    )?.talento;
+
+  const pacote = pacotesEquipamentoJujutsu.find((opcao) => opcao.id === pacoteId);
+  const capacidade = capacidadeInventario(atributosFinais.vigor ?? 0, talentoInicial?.id);
+  const pesoDoPacote = pacote ? totalEspacos(pacote.itens) : 0;
 
   function atualizarEscolhaOrigem(id: string, valor: string) {
     setEscolhasOrigem((atuais) => ({ ...atuais, [id]: valor }));
@@ -119,16 +267,29 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
 
       {resumoEscolhasOrigem(origem.id, escolhasValidas).map(
         ({ id, rotulo, nome: escolha }) => (
-          <p key={id} className="mt-2">
-            {rotulo}: {escolha}
-          </p>
+          <p key={id} className="mt-2">{rotulo}: {escolha}</p>
         ),
       )}
     </div>
   ) : null;
 
+  const numeroDaEtapa = etapasCriacao.indexOf(etapa) + 1;
+
   return (
     <section className="mt-6 flex flex-col gap-3">
+      {!edicao && (
+        <div className="vtt-criacao-progresso">
+          <label htmlFor="progresso-criacao">
+            Etapa {numeroDaEtapa} de {etapasCriacao.length}
+          </label>
+          <progress
+            id="progresso-criacao"
+            value={numeroDaEtapa}
+            max={etapasCriacao.length}
+          />
+        </div>
+      )}
+
       {etapa === "identidade" && (
         <>
           <h2 className="text-xl font-bold">1. Identidade</h2>
@@ -159,7 +320,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
 
           <div className="grid gap-3 sm:grid-cols-2">
             {atributosJujutsu.map(({ id, nome: nomeAtributo }) => (
-              <div key={id} className="flex flex-col gap-1">
+              <div key={id} data-atributo={id} className="vtt-criacao-atributo flex flex-col gap-1">
                 <label htmlFor={`atributo-${id}`}>{nomeAtributo}</label>
                 <select
                   id={`atributo-${id}`}
@@ -179,11 +340,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
                     );
 
                     return (
-                      <option
-                        key={bonus}
-                        value={valor}
-                        disabled={usadoEmOutroAtributo}
-                      >
+                      <option key={bonus} value={valor} disabled={usadoEmOutroAtributo}>
                         {exibirBonus(bonus)}
                       </option>
                     );
@@ -193,9 +350,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
             ))}
           </div>
 
-          <button type="button" onClick={() => setEtapa("identidade")}>
-            Voltar
-          </button>
+          <button type="button" onClick={() => setEtapa("identidade")}>Voltar</button>
           <button
             type="button"
             disabled={!atributosPreenchidos}
@@ -209,7 +364,6 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
       {etapa === "especie" && (
         <>
           <h2 className="text-xl font-bold">3. Espécie</h2>
-
           <label htmlFor="especie">Escolha uma espécie</label>
           <select
             id="especie"
@@ -219,17 +373,13 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
           >
             <option value="">Selecione uma opção</option>
             {especies.map((opcao) => (
-              <option key={opcao.id} value={opcao.id}>
-                {opcao.nome}
-              </option>
+              <option key={opcao.id} value={opcao.id}>{opcao.nome}</option>
             ))}
           </select>
 
           {especie && <DetalhesEspecie especie={especie} />}
 
-          <button type="button" onClick={() => setEtapa("atributos")}>
-            Voltar
-          </button>
+          <button type="button" onClick={() => setEtapa("atributos")}>Voltar</button>
           <button
             type="button"
             disabled={!especie}
@@ -243,7 +393,6 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
       {etapa === "origem" && (
         <>
           <h2 className="text-xl font-bold">4. Origem</h2>
-
           <label htmlFor="origem">Escolha uma origem</label>
           <select
             id="origem"
@@ -256,9 +405,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
           >
             <option value="">Selecione uma opção</option>
             {origensJujutsu.map((opcao) => (
-              <option key={opcao.id} value={opcao.id}>
-                {opcao.nome}
-              </option>
+              <option key={opcao.id} value={opcao.id}>{opcao.nome}</option>
             ))}
           </select>
 
@@ -270,16 +417,12 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
                 <select
                   id={`origem-${id}`}
                   value={escolhasOrigem[id] ?? ""}
-                  onChange={(evento) =>
-                    atualizarEscolhaOrigem(id, evento.target.value)
-                  }
+                  onChange={(evento) => atualizarEscolhaOrigem(id, evento.target.value)}
                   className={classeCampo}
                 >
                   <option value="">Selecione uma opção</option>
                   {opcoes.map(({ valor, nome: nomeOpcao }) => (
-                    <option key={valor} value={valor}>
-                      {nomeOpcao}
-                    </option>
+                    <option key={valor} value={valor}>{nomeOpcao}</option>
                   ))}
                 </select>
               ) : (
@@ -288,9 +431,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
                   type="text"
                   value={escolhasOrigem[id] ?? ""}
                   maxLength={120}
-                  onChange={(evento) =>
-                    atualizarEscolhaOrigem(id, evento.target.value)
-                  }
+                  onChange={(evento) => atualizarEscolhaOrigem(id, evento.target.value)}
                   className={classeCampo}
                 />
               )}
@@ -299,9 +440,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
 
           {detalhesOrigem}
 
-          <button type="button" onClick={() => setEtapa("especie")}>
-            Voltar
-          </button>
+          <button type="button" onClick={() => setEtapa("especie")}>Voltar</button>
           <button
             type="button"
             disabled={!origem || !escolhasValidas}
@@ -315,7 +454,6 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
       {etapa === "estilo" && (
         <>
           <h2 className="text-xl font-bold">5. Estilo e perícias</h2>
-
           <label htmlFor="estilo">Escolha um estilo</label>
           <select
             id="estilo"
@@ -329,9 +467,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
           >
             <option value="">Selecione uma opção</option>
             {estilosJujutsu.map((opcao) => (
-              <option key={opcao.id} value={opcao.id}>
-                {opcao.nome}
-              </option>
+              <option key={opcao.id} value={opcao.id}>{opcao.nome}</option>
             ))}
           </select>
 
@@ -355,9 +491,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
                   >
                     <option value="">Selecione uma opção</option>
                     {estilo.escolhaDePericia.map((pericia) => (
-                      <option key={pericia} value={pericia}>
-                        {pericia}
-                      </option>
+                      <option key={pericia} value={pericia}>{pericia}</option>
                     ))}
                   </select>
                 </>
@@ -386,9 +520,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
                             setPericiasExtras(
                               evento.target.checked
                                 ? [...extrasSelecionadas, pericia]
-                                : extrasSelecionadas.filter(
-                                    (item) => item !== pericia,
-                                  ),
+                                : extrasSelecionadas.filter((item) => item !== pericia),
                             );
                           }}
                         />
@@ -401,14 +533,293 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
             </>
           )}
 
-          <button type="button" onClick={() => setEtapa("origem")}>
-            Voltar
-          </button>
+          <button type="button" onClick={() => setEtapa("origem")}>Voltar</button>
           <button
             type="button"
             disabled={!estiloCompleto}
-            onClick={() => setEtapa("revisao")}
+            onClick={() => setEtapa("conceito-tecnica")}
           >
+            Continuar
+          </button>
+        </>
+      )}
+
+      {etapa === "conceito-tecnica" && (
+        <>
+          <h2 className="text-xl font-bold">6. Nome e conceito da técnica</h2>
+
+          <label htmlFor="tecnica-nome">Nome da técnica</label>
+          <input
+            id="tecnica-nome"
+            className={classeCampo}
+            value={tecnica.nome}
+            onChange={(evento) => {
+              const nome = evento.target.value;
+              setTecnica((atual) => ({ ...atual, nome }));
+            }}
+          />
+
+          <label htmlFor="tecnica-conceito">Conceito</label>
+          <p id="tecnica-conceito-ajuda">
+            Descreva a regra central, o que ativa a técnica e o que ela não consegue fazer.
+            Você também pode registrar a origem da ideia e a assinatura sensorial.
+          </p>
+          <textarea
+            id="tecnica-conceito"
+            aria-describedby="tecnica-conceito-ajuda"
+            className={classeCampo}
+            rows={9}
+            value={tecnica.conceito}
+            onChange={(evento) => {
+              const conceito = evento.target.value;
+              setTecnica((atual) => ({ ...atual, conceito }));
+            }}
+          />
+
+          <button type="button" onClick={() => setEtapa("estilo")}>Voltar</button>
+          <button
+            type="button"
+            disabled={!estiloCompleto || !tecnica.nome.trim() || !tecnica.conceito.trim()}
+            onClick={() => setEtapa("atributos-tecnica")}
+          >
+            Continuar
+          </button>
+          {!estiloCompleto && (
+            <p className="text-sm text-amber-300">
+              Volte para completar a ficha do feiticeiro antes de salvar a técnica.
+            </p>
+          )}
+        </>
+      )}
+
+      {etapa === "atributos-tecnica" && (
+        <>
+          <h2 className="text-xl font-bold">7. Atributos e talentos da técnica</h2>
+          <p>Distribua 5 pontos base. Cada atributo final deve ficar entre 0 e +3.</p>
+          <p aria-live="polite">
+            {pontosRestantes >= 0
+              ? `Pontos restantes: ${pontosRestantes}`
+              : `Remova ${-pontosRestantes} ponto(s) para completar a distribuição.`}
+          </p>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {atributosTecnicaJujutsu.map(({ id, nome }) => {
+              const bonus = bonusDaOrigemNaTecnica(origemId, id, escolhasValidas);
+
+              return (
+                <div key={id} className="grid gap-1">
+                  <label htmlFor={`tecnica-atributo-${id}`}>{nome}</label>
+                  <select
+                    id={`tecnica-atributo-${id}`}
+                    className={classeCampo}
+                    value={tecnica.atributosBase[id]}
+                    onChange={(evento) => {
+                      const valor = Number(evento.target.value);
+                      setTecnica((atual) => ({
+                        ...atual,
+                        atributosBase: { ...atual.atributosBase, [id]: valor },
+                      }));
+                    }}
+                  >
+                    {[0, 1, 2, 3].map((valor) => (
+                      <option key={valor} value={valor}>{exibirBonus(valor)}</option>
+                    ))}
+                  </select>
+                  <p className="text-sm">
+                    Final: {exibirBonus(atributosTecnicaFinais[id])}
+                    {bonus !== 0 && ` (${exibirBonus(bonus)} de origem)`}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <TalentosDaTecnica valores={atributosTecnicaFinais} />
+          {erroTecnica && <p className="text-sm text-amber-300">{erroTecnica}</p>}
+
+          <button type="button" onClick={() => setEtapa("conceito-tecnica")}>Voltar</button>
+          <button
+            type="button"
+            disabled={erroTecnica !== null}
+            onClick={() => setEtapa("habilidades-tecnica")}
+          >
+            Continuar
+          </button>
+        </>
+      )}
+
+      {etapa === "habilidades-tecnica" && (
+        <>
+          <h2 className="text-xl font-bold">8. Habilidades da técnica</h2>
+          <GuiaHabilidades
+            limite={limiteHabilidades}
+            energiaPositiva={atributosTecnicaFinais["energia-positiva"]}
+          />
+          <label htmlFor="tecnica-habilidades">Descreva suas habilidades</label>
+          <textarea
+            id="tecnica-habilidades"
+            className={classeCampo}
+            rows={10}
+            value={tecnica.habilidades}
+            onChange={(evento) => {
+              const habilidades = evento.target.value;
+              setTecnica((atual) => ({ ...atual, habilidades }));
+            }}
+          />
+          <button type="button" onClick={() => setEtapa("atributos-tecnica")}>Voltar</button>
+          <button
+            type="button"
+            disabled={!tecnica.habilidades.trim()}
+            onClick={() => setEtapa("votos-tecnica")}
+          >
+            Continuar
+          </button>
+        </>
+      )}
+
+      {etapa === "votos-tecnica" && (
+        <>
+          <h2 className="text-xl font-bold">9. Votos Vinculativos</h2>
+          <GuiaVotos limite={limiteVotos} />
+          <label htmlFor="tecnica-votos">Descreva seus votos (opcional)</label>
+          <textarea
+            id="tecnica-votos"
+            className={classeCampo}
+            rows={8}
+            value={tecnica.votos}
+            onChange={(evento) => {
+              const votos = evento.target.value;
+              setTecnica((atual) => ({ ...atual, votos }));
+            }}
+          />
+          <button type="button" onClick={() => setEtapa("habilidades-tecnica")}>Voltar</button>
+          <button
+            type="button"
+            disabled={!tecnicaCompleta}
+            onClick={() => {
+              if (!talentoInicial) setTalentoInicialId("");
+              setEtapa("talento");
+            }}
+          >
+            Continuar
+          </button>
+        </>
+      )}
+
+      {etapa === "talento" && estiloCompleto && tecnicaCompleta && (
+        <>
+          <h2 className="text-xl font-bold">10. Talento inicial</h2>
+          <p>Escolha um talento do seu estilo ou um Talento Geral.</p>
+
+          {gruposTalentos.map((grupo) => (
+            <fieldset key={grupo.nome} className="grid gap-2">
+              <legend className="mb-2 font-semibold">{grupo.nome}</legend>
+
+              {grupo.opcoes.map(({ talento, motivo }) => (
+                <label
+                  key={talento.id}
+                  className="flex items-start gap-3 rounded-lg bg-zinc-900/90 p-3"
+                >
+                  <input
+                    type="radio"
+                    name="talento-inicial-opcao"
+                    value={talento.id}
+                    checked={talentoInicial?.id === talento.id}
+                    disabled={motivo !== null}
+                    onChange={() => setTalentoInicialId(talento.id)}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="block font-semibold">{talento.nome}</span>
+                    <span className="block">{talento.descricao}</span>
+                    {motivo ? (
+                      <span className="mt-1 block text-sm text-amber-300">{motivo}</span>
+                    ) : talento.requisito ? (
+                      <span className="mt-1 block text-sm text-emerald-300">
+                        Requisito cumprido ·{" "}
+                        {descreverRequisitoTalento(talento.requisito)}
+                      </span>
+                    ) : null}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
+
+          <button type="button" onClick={() => setEtapa("votos-tecnica")}>Voltar</button>
+          <button
+            type="button"
+            disabled={!talentoInicial}
+            onClick={() => setEtapa(edicao ? "revisao" : "detalhes")}
+          >
+            {edicao ? "Revisar personagem" : "Continuar"}
+          </button>
+        </>
+      )}
+
+      {etapa === "detalhes" && !edicao && (
+        <>
+          <h2 className="text-xl font-bold">11. Detalhes do personagem</h2>
+
+          {camposDetalhes.map(({ id, nome }) => (
+            <div key={id} className="grid gap-1">
+              <label htmlFor={`detalhe-${id}`}>{nome} (opcional)</label>
+              <textarea
+                id={`detalhe-${id}`}
+                className={classeCampo}
+                rows={5}
+                value={detalhes[id]}
+                onChange={(evento) => {
+                  const texto = evento.target.value;
+                  setDetalhes((atuais) => ({ ...atuais, [id]: texto }));
+                }}
+              />
+            </div>
+          ))}
+
+          <button type="button" onClick={() => setEtapa("talento")}>Voltar</button>
+          <button type="button" onClick={() => setEtapa("equipamentos")}>Continuar</button>
+        </>
+      )}
+
+      {etapa === "equipamentos" && !edicao && (
+        <>
+          <h2 className="text-xl font-bold">12. Equipamentos iniciais</h2>
+          <label htmlFor="pacote-equipamento">Escolha seu pacote de equipamento</label>
+          <select
+            id="pacote-equipamento"
+            className={classeCampo}
+            value={pacoteId}
+            onChange={(evento) => setPacoteId(evento.target.value)}
+          >
+            <option value="">Selecione um pacote</option>
+            {pacotesEquipamentoJujutsu.map(({ id, nome }) => (
+              <option key={id} value={id}>{nome}</option>
+            ))}
+          </select>
+
+          {pacote && (
+            <div className="grid gap-2 rounded-lg bg-zinc-900/90 p-4 text-white">
+              <p>
+                {pesoDoPacote.toLocaleString("pt-BR")} / {capacidade.toLocaleString("pt-BR")} espaços
+              </p>
+              {pesoDoPacote > capacidade && (
+                <p className="text-sm text-amber-300">Você começará com a condição Pesado.</p>
+              )}
+              {pacote.observacao && <p className="text-sm">{pacote.observacao}</p>}
+              <ul className="grid gap-2">
+                {pacote.itens.map((item) => (
+                  <li key={item.nome}>
+                    <p className="font-semibold">{item.quantidade} × {item.nome}</p>
+                    <p className="text-sm">{item.notas}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <button type="button" onClick={() => setEtapa("detalhes")}>Voltar</button>
+          <button type="button" disabled={!pacote} onClick={() => setEtapa("revisao")}>
             Revisar personagem
           </button>
         </>
@@ -419,10 +830,12 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
         origem &&
         escolhasValidas &&
         estilo &&
-        treinoEstilo &&
-        estiloCompleto && (
+        estiloCompleto &&
+        tecnicaCompleta &&
+        (edicao || pacote) &&
+        talentoInicial && (
           <>
-            <h2 className="text-xl font-bold">6. Revisão</h2>
+            <h2 className="text-xl font-bold">{edicao ? "11. Revisão" : "13. Revisão"}</h2>
             <p>Nome: {nome.trim()}</p>
 
             <div>
@@ -437,8 +850,7 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
                       {nomeAtributo}: {exibirBonus(base + bonus)}
                       {bonus !== 0 && (
                         <span className="text-sm text-zinc-300">
-                          {" "}({exibirBonus(base)} base,{" "}
-                          {exibirBonus(bonus)} de origem)
+                          {" "}({exibirBonus(base)} base, {exibirBonus(bonus)} de origem)
                         </span>
                       )}
                     </li>
@@ -460,22 +872,142 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
             <div>
               <h3 className="font-bold">Estilo</h3>
               <p>{estilo.nome}</p>
-              <p>
-                Perícias treinadas:{" "}
-                {[...treinoEstilo.treinadas, ...extrasSelecionadas].join(", ")}
-              </p>
+              <p>Perícias treinadas: {periciasTreinadas.join(", ")}</p>
             </div>
 
+            <div>
+              <h3 className="font-bold">Talento inicial</h3>
+              <p className="mt-1 font-semibold">{talentoInicial.nome}</p>
+              <p>{talentoInicial.descricao}</p>
+            </div>
+
+            <div className="grid gap-2">
+              <h3 className="font-bold">Ficha da Técnica</h3>
+              <p className="font-semibold">{tecnica.nome.trim()}</p>
+              <p className="whitespace-pre-wrap break-words">{tecnica.conceito.trim()}</p>
+              <ul className="grid gap-1 sm:grid-cols-2">
+                {atributosTecnicaJujutsu.map(({ id, nome }) => (
+                  <li key={id}>{nome}: {exibirBonus(atributosTecnicaFinais[id])}</li>
+                ))}
+              </ul>
+              <TalentosDaTecnica valores={atributosTecnicaFinais} />
+              <h3 className="font-semibold">Habilidades</h3>
+              <p className="whitespace-pre-wrap break-words">{tecnica.habilidades.trim()}</p>
+              {tecnica.votos.trim() && (
+                <>
+                  <h3 className="font-semibold">Votos Vinculativos</h3>
+                  <p className="whitespace-pre-wrap break-words">{tecnica.votos.trim()}</p>
+                </>
+              )}
+            </div>
+
+            {!edicao && camposDetalhes.some(({ id }) => detalhes[id].trim()) && (
+              <div className="grid gap-2">
+                <h3 className="font-bold">Detalhes do personagem</h3>
+                {camposDetalhes.map(({ id, nome }) => detalhes[id].trim() && (
+                  <div key={id}>
+                    <h4 className="font-semibold">{nome}</h4>
+                    <p className="whitespace-pre-wrap break-words">{detalhes[id].trim()}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!edicao && pacote && (
+              <div>
+                <h3 className="font-bold">Equipamentos iniciais</h3>
+                <p>Pacote {pacote.nome}</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {pacote.itens.map((item) => (
+                    <li key={item.nome}>{item.quantidade} × {item.nome}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <form action={finalizarPersonagem} className="flex flex-col gap-3">
+              <fieldset className="grid gap-3 rounded-lg border border-[#665139] bg-[#231b13] p-4">
+                <legend className="px-2 font-semibold text-[#ffe0a1]">Retrato do personagem</legend>
+                <div className="flex flex-wrap items-center gap-4">
+                  {fonteRetrato && (
+                    <Image
+                      key={fonteRetrato}
+                      src={fonteRetrato}
+                      alt="Prévia do retrato"
+                      width={96}
+                      height={96}
+                      unoptimized
+                      className="aspect-square rounded-lg object-cover"
+                    />
+                  )}
+                  <div className="grid min-w-0 flex-1 gap-2">
+                    <label htmlFor="retrato-personagem">
+                      {fonteRetrato ? "Trocar imagem" : "Escolher imagem (opcional)"}
+                    </label>
+                    <input
+                      id="retrato-personagem"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={preparandoRetrato || salvando}
+                      aria-describedby="retrato-ajuda"
+                      className="w-full text-sm file:mr-3 file:rounded-md file:bg-[#f1ab1e] file:px-3 file:py-2 file:text-[#231707]"
+                      onChange={(evento) => {
+                        const arquivo = evento.currentTarget.files?.[0];
+                        evento.currentTarget.value = "";
+                        if (arquivo) void escolherRetrato(arquivo);
+                      }}
+                    />
+                    <p id="retrato-ajuda" className="text-sm text-zinc-300">
+                      Recorte quadrado central. JPG, PNG ou WebP.
+                    </p>
+                  </div>
+                </div>
+                {preparandoRetrato && <p role="status" className="text-sm">Preparando retrato…</p>}
+                {erroRetrato && <p role="alert" className="text-sm text-amber-300">{erroRetrato}</p>}
+                {retrato && (
+                  <button
+                    type="button"
+                    disabled={preparandoRetrato || salvando}
+                    className="justify-self-start text-sm text-[#ffe0a1] underline"
+                    onClick={() => { setRetrato(null); setErroRetrato(""); }}
+                  >
+                    Descartar seleção
+                  </button>
+                )}
+              </fieldset>
               <input type="hidden" name="nome" value={nome.trim()} />
               <input type="hidden" name="especieId" value={especie.id} />
               <input type="hidden" name="origemId" value={origem.id} />
               <input type="hidden" name="estiloId" value={estilo.id} />
-              <input
-                type="hidden"
-                name="periciaPrincipal"
-                value={periciaPrincipal}
-              />
+              <input type="hidden" name="periciaPrincipal" value={periciaPrincipal} />
+              <input type="hidden" name="talentoInicialId" value={talentoInicial.id} />
+
+              {edicao ? (
+                <>
+                  <input type="hidden" name="versaoFichaFeiticeiro" value={edicao.versao} />
+                  <input type="hidden" name="abaRetorno" value={edicao.aba} />
+                </>
+              ) : camposDetalhes.map(({ id }) => (
+                <textarea key={id} hidden readOnly name={`detalhe-${id}`} value={detalhes[id]} />
+              ))}
+
+              {!edicao && pacote && (
+                <input type="hidden" name="pacoteEquipamentoId" value={pacote.id} />
+              )}
+
+              <input type="hidden" name="tecnicaNome" value={tecnica.nome} />
+              <textarea hidden readOnly name="tecnicaConceito" value={tecnica.conceito} />
+              <textarea hidden readOnly name="tecnicaHabilidades" value={tecnica.habilidades} />
+              <textarea hidden readOnly name="tecnicaVotos" value={tecnica.votos} />
+
+              {atributosTecnicaJujutsu.map(({ id }) => (
+                <input
+                  key={id}
+                  type="hidden"
+                  name={`tecnica-atributo-${id}`}
+                  value={tecnica.atributosBase[id]}
+                />
+              ))}
 
               {camposOrigem.map(({ id }) => (
                 <input
@@ -496,29 +1028,24 @@ export default function FormularioPersonagem({ campanhaId }: Props) {
               ))}
 
               {extrasSelecionadas.map((pericia) => (
-                <input
-                  key={pericia}
-                  type="hidden"
-                  name="periciasExtras"
-                  value={pericia}
-                />
+                <input key={pericia} type="hidden" name="periciasExtras" value={pericia} />
               ))}
 
               {erro && <p role="alert">{erro}</p>}
 
               <button
                 type="button"
-                disabled={salvando}
-                onClick={() => setEtapa("estilo")}
+                disabled={preparandoRetrato || salvando}
+                onClick={() => setEtapa(edicao ? "talento" : "equipamentos")}
               >
                 Voltar
               </button>
               <button
                 type="submit"
-                disabled={salvando}
+                disabled={preparandoRetrato || salvando}
                 className="rounded-md bg-white p-2 text-black disabled:opacity-50"
               >
-                {salvando ? "Salvando..." : "Finalizar personagem"}
+                {salvando ? "Salvando..." : edicao ? "Salvar alterações" : "Finalizar personagem"}
               </button>
             </form>
           </>

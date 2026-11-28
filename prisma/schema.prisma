@@ -1,0 +1,42 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Campanha {
+  id            String         @id @default(uuid()) @db.Uuid
+  nome          String
+  sinopse       String?
+  sistema       String
+  codigoConvite String         @unique
+  mestreId      String         @db.Uuid
+  encerradaEm   DateTime?
+  participacoes Participacao[]
+}
+
+model Participacao {
+  campanhaId  String       @db.Uuid
+  usuarioId   String       @db.Uuid
+  campanha    Campanha     @relation(fields: [campanhaId], references: [id])
+  personagens Personagem[]
+
+  @@id([campanhaId, usuarioId])
+}
+
+model Personagem {
+  id           String       @id @default(uuid()) @db.Uuid
+  nome         String
+  dados        Json
+  campanhaId   String       @db.Uuid
+  usuarioId    String       @db.Uuid
+  participacao Participacao @relation(fields: [campanhaId, usuarioId], references: [campanhaId, usuarioId])
+}

@@ -1,0 +1,2 @@
+ALTER TABLE public."Campanha"
+ADD COLUMN IF NOT EXISTS "encerradaEm" TIMESTAMP(3);

@@ -1,46 +1,68 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { testarLogin } from "./actions";
 
 export default function Login() {
-
-const [mensagem, enviarFormulario] = useActionState(testarLogin, "");
+  const [mensagem, enviarFormulario, enviando] = useActionState(
+    testarLogin,
+    "",
+  );
 
   return (
+    <main className="vtt-auth-pagina">
+      <Link href="/" className="vtt-auth-voltar">
+        <span aria-hidden="true">←</span> Início
+      </Link>
 
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
+      <section className="vtt-auth-cartao" aria-labelledby="titulo-login">
+        <h1 id="titulo-login" className="text-3xl font-semibold">
+          Fazer login
+        </h1>
 
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
+        <form action={enviarFormulario} className="vtt-auth-formulario">
+          <div className="grid gap-2">
+            <label htmlFor="email">E-mail</label>
+            <input
+              id="email"
+              type="email"
+              name="email"
+              autoComplete="username"
+              required
+              className="vtt-auth-campo"
+            />
+          </div>
 
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
+          <div className="grid gap-2">
+            <label htmlFor="senha">Senha</label>
+            <input
+              id="senha"
+              type="password"
+              name="senha"
+              autoComplete="current-password"
+              required
+              className="vtt-auth-campo"
+            />
+          </div>
 
-            <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            FAZER LOGIN
-            </h1>
+          <button
+            type="submit"
+            className="vtt-auth-botao"
+            disabled={enviando}
+          >
+            {enviando ? "Entrando…" : "Entrar"}
+          </button>
 
-            <form action={enviarFormulario} className="flex flex-col gap-4"> 
-            
-                <div className="flex flex-col gap-4">
-                    <label htmlFor="email">E-mail</label>
-                    <input id="email" type="email" name="email" required className="border border-zinc-400 bg-white text-black p-2 rounded-full"/>
-                </div>
+          <p role="status" className="text-sm empty:absolute">
+            {mensagem}
+          </p>
+        </form>
 
-                <div className="flex flex-col gap-4">
-                    <label htmlFor="senha">Senha</label>
-                    <input id="senha" type="password" name="senha" required className="border border-zinc-400 bg-white text-black p-2 rounded-full"/>
-                </div>
-
-                <button type="submit" className="bg-white text-black rounded-full p-2">Entrar</button>  
-                <p role="status">{mensagem}</p>              
-
-            </form>
-
-        </div>
-
-      </main>
-
-    </div>
-
+        <p className="vtt-auth-alternativa">
+          Ainda não tem conta? <Link href="/cadastro">Criar conta</Link>
+        </p>
+      </section>
+    </main>
   );
 }

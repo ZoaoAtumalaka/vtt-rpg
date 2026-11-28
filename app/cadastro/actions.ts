@@ -44,5 +44,5 @@ if (error) {
   return "Não foi possível concluir o cadastro.";
 }
 
-return "Solicitação de cadastro enviada. Confira seu e-mail.";
+return "Conta criada com sucesso!";
 }

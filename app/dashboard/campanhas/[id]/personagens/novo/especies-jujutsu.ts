@@ -35,7 +35,7 @@ const catalogo = [
       {
         nome: "Sangue Predador",
         regras: [
-          "Gaste 6 PV para banhar sua arma ou técnica com seu sangue venenoso e ganhar +8 de dano amaldiçoado.",
+          "Gaste 1d6 PV para banhar sua arma ou técnica com seu sangue venenoso e ganhar +8 de dano amaldiçoado.",
           "O sangue também pode ter outros usos criativos.",
         ],
       },

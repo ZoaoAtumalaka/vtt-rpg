@@ -1,5 +1,4 @@
-import type { AtributoJujutsu } from "./atributos-jujutsu";
-
+import { atributosJujutsu, type AtributoJujutsu } from "./atributos-jujutsu";
 type NivelMinimo = 1 | 5 | 9;
 
 type AtributoTecnica =
@@ -433,4 +432,53 @@ if (estilo.escolhaDePericia.some((pericia) => pericia === periciaPrincipal)) {
     disponiveis: periciasJujutsu.filter((pericia) => !treinadas.has(pericia)),
     quantidadeExtras,
   };
+}
+
+export function descreverRequisitoTalento(requisito: RequisitoTalento): string {
+  if (requisito.tipo === "pericia") {
+    return requisito.treino === "especialista"
+      ? `nível Especialista em ${requisito.nome}`
+      : `treino em ${requisito.nome}`;
+  }
+
+  if (requisito.tipo === "atributo") {
+    const atributo = atributosJujutsu.find(({ id }) => id === requisito.id);
+    return `${atributo?.nome ?? requisito.id} +${requisito.minimo} ou mais`;
+  }
+
+  return `+${requisito.minimo} em ${requisito.id} na Ficha de Técnica`;
+}
+
+export function motivoBloqueioTalentoInicial(
+  talento: TalentoJujutsu,
+  periciasTreinadas: readonly string[],
+  atributosFinais: Readonly<Partial<Record<AtributoJujutsu, number>>>,
+): string | null {
+  if (talento.nivelMinimo !== 1) {
+    return `Disponível a partir do nível ${talento.nivelMinimo}.`;
+  }
+
+  const requisito = talento.requisito;
+
+  if (!requisito) {
+    return null;
+  }
+
+  if (
+    requisito.tipo === "pericia" &&
+    requisito.treino === "treinado" &&
+    periciasTreinadas.includes(requisito.nome)
+  ) {
+    return null;
+  }
+
+  if (requisito.tipo === "atributo") {
+    const valor = atributosFinais[requisito.id];
+
+    if (typeof valor === "number" && valor >= requisito.minimo) {
+      return null;
+    }
+  }
+
+  return `Requer ${descreverRequisitoTalento(requisito)}.`;
 }

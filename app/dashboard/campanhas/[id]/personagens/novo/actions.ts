@@ -4,11 +4,28 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import type { Prisma } from "../../../../../../generated/prisma/client";
 import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
+import { lerIdRetrato } from "../../../../../../lib/retrato-personagem";
+import { apagarRetrato, salvarRetrato, validarRetrato } from "../../../../../../lib/retratos-storage";
 import { atributosJujutsu, bonusIniciais } from "./atributos-jujutsu";
+import {
+  atributosTecnicaJujutsu,
+  atributosTecnicaZerados,
+  calcularAtributosTecnica,
+  motivoBloqueioComTecnica,
+  validarAtributosTecnica,
+} from "./atributos-tecnica-jujutsu";
+import { lerAjustesDoFormulario } from "../[personagemId]/combate-jujutsu";
+import { lerDetalhesDoFormulario } from "./detalhes-personagem";
+import { pacotesEquipamentoJujutsu } from "./equipamentos-jujutsu";
 import { especies } from "./especies-jujutsu";
-import { estilosJujutsu, prepararPericiasDoEstilo } from "./estilos-jujutsu";
+import {
+  estilosJujutsu,
+  prepararPericiasDoEstilo,
+  talentosGeraisIniciais,
+} from "./estilos-jujutsu";
 import {
   bonusDaOrigem,
   lerEscolhasOrigem,
@@ -23,6 +40,27 @@ export async function criarPersonagem(
   _estadoAnterior: string,
   formData: FormData,
 ): Promise<string> {
+  return salvarPersonagem(campanhaId, null, formData);
+}
+
+export async function editarPersonagem(
+  campanhaId: string,
+  personagemId: string,
+  _estadoAnterior: string,
+  formData: FormData,
+): Promise<string> {
+  if (typeof personagemId !== "string" || !formatoUuid.test(personagemId)) {
+    return "Personagem inválido.";
+  }
+
+  return salvarPersonagem(campanhaId, personagemId, formData);
+}
+
+async function salvarPersonagem(
+  campanhaId: string,
+  personagemId: string | null,
+  formData: FormData,
+): Promise<string> {
   const supabase = await criarClienteSupabase();
   const { data, error } = await supabase.auth.getClaims();
   const usuarioId = data?.claims.sub;
@@ -31,7 +69,7 @@ export async function criarPersonagem(
     redirect("/login");
   }
 
-  if (!formatoUuid.test(campanhaId)) {
+  if (typeof campanhaId !== "string" || !formatoUuid.test(campanhaId)) {
     return "Campanha inválida.";
   }
 
@@ -68,6 +106,7 @@ export async function criarPersonagem(
   const valoresPermitidos = bonusIniciais.map((bonus) => String(bonus));
   const valoresUsados = new Set<string>();
   const atributos: Record<string, number> = {};
+  const atributosFinais: Record<string, number> = {};
 
   for (const { id } of atributosJujutsu) {
     const valor = formData.get(`atributo-${id}`);
@@ -81,7 +120,9 @@ export async function criarPersonagem(
     }
 
     valoresUsados.add(valor);
-    atributos[id] = Number(valor);
+    const base = Number(valor);
+    atributos[id] = base;
+    atributosFinais[id] = base + bonusDaOrigem(origem.id, id, escolhasOrigem);
   }
 
   const estiloId = formData.get("estiloId");
@@ -102,14 +143,10 @@ export async function criarPersonagem(
     return "Escolha uma perícia principal válida para o estilo.";
   }
 
-  const intelecto =
-    (atributos.intelecto ?? 0) +
-    bonusDaOrigem(origem.id, "intelecto", escolhasOrigem);
-
   const treinoEstilo = prepararPericiasDoEstilo(
     estilo,
     periciasDaOrigem(origem, escolhasOrigem),
-    intelecto,
+    atributosFinais.intelecto ?? 0,
     periciaPrincipal,
   );
 
@@ -127,39 +164,368 @@ export async function criarPersonagem(
     return "Complete as perícias extras com opções diferentes e válidas.";
   }
 
+  const nomeTecnica = lerTexto(formData, "tecnicaNome");
+  const conceito = lerTexto(formData, "tecnicaConceito");
+  const habilidades = lerTexto(formData, "tecnicaHabilidades");
+  const votos = lerTexto(formData, "tecnicaVotos");
+
+  if (!nomeTecnica || !conceito) {
+    return "Preencha o nome e o conceito da técnica.";
+  }
+
+  if (!habilidades) {
+    return "Descreva a habilidade inicial da técnica.";
+  }
+
+  const atributosBase = { ...atributosTecnicaZerados };
+  for (const { id } of atributosTecnicaJujutsu) {
+    const valor = formData.get(`tecnica-atributo-${id}`);
+    if (typeof valor !== "string" || !/^[0-3]$/.test(valor)) {
+      return "Preencha cada atributo base de técnica com um inteiro de 0 a 3.";
+    }
+    atributosBase[id] = Number(valor);
+  }
+
+  const erroTecnica = validarAtributosTecnica(atributosBase, origem.id, escolhasOrigem);
+  if (erroTecnica) return erroTecnica;
+
+  const atributosTecnica = calcularAtributosTecnica(atributosBase, origem.id, escolhasOrigem);
+  const talentoInicialId = formData.get("talentoInicialId");
+  const talentoInicial = [...estilo.talentosIniciais, ...talentosGeraisIniciais]
+    .find((talento) => talento.id === talentoInicialId);
+
+  if (!talentoInicial) {
+    return "Escolha um talento inicial do seu estilo ou um Talento Geral.";
+  }
+
+  const motivoBloqueio = motivoBloqueioComTecnica(
+    talentoInicial,
+    [...treinoEstilo.treinadas, ...periciasExtras],
+    atributosFinais,
+    atributosTecnica,
+  );
+
+  if (motivoBloqueio !== null) {
+    return `${talentoInicial.nome} — ${motivoBloqueio}`;
+  }
+
+  const dadosFicha = {
+    especieId: especie.id,
+    atributos,
+    origemId: origem.id,
+    escolhasOrigem,
+    estiloId: estilo.id,
+    periciaPrincipal,
+    periciasExtras,
+    talentoInicialId: talentoInicial.id,
+    tecnica: { nome: nomeTecnica, conceito, atributosBase, habilidades, votos },
+  };
+  const caminhoCampanha = `/dashboard/campanhas/${campanhaId}`;
+
+  const imagemRecebida = formData.get("retrato");
+  const retrato = imagemRecebida instanceof File && imagemRecebida.size > 0 ? imagemRecebida : null;
+  if ((imagemRecebida !== null && !retrato) || (retrato && !(await validarRetrato(retrato)))) {
+    return "O retrato precisa ser um WebP quadrado de até 512 × 512 e 100 KB.";
+  }
+
+  if (personagemId !== null) {
+    if (retrato) {
+      const permitido = await prisma.personagem.findFirst({
+        where: {
+          id: personagemId,
+          campanhaId,
+          participacao: { is: { campanha: { is: { sistema: "Jujutsu" } } } },
+          OR: [
+            { usuarioId },
+            { participacao: { is: { campanha: { is: { mestreId: usuarioId } } } } },
+          ],
+        },
+        select: { id: true },
+      });
+      if (!permitido) return "Você não tem permissão para editar esta ficha.";
+    }
+
+    const novoRetratoId = retrato ? randomUUID() : null;
+    if (retrato && novoRetratoId) {
+      try {
+        await salvarRetrato(campanhaId, personagemId, novoRetratoId, retrato);
+      } catch (erro) {
+        console.warn("Falha ao enviar o retrato.", erro);
+        return "Não foi possível salvar o retrato. Confira a configuração do Storage ou tente novamente.";
+      }
+    }
+
+    const alteracoes = novoRetratoId ? { ...dadosFicha, retratoId: novoRetratoId } : dadosFicha;
+    const erroEdicao = await persistirEdicao(
+      campanhaId, personagemId, usuarioId, formData, alteracoes, nome,
+    );
+
+    if (erroEdicao) {
+      if (novoRetratoId) await apagarRetrato(campanhaId, personagemId, novoRetratoId);
+      return erroEdicao;
+    }
+
+    const caminhoFicha = `${caminhoCampanha}/personagens/${personagemId}`;
+    revalidatePath(caminhoCampanha);
+    revalidatePath(caminhoFicha);
+    redirect(formData.get("abaRetorno") === "tecnica" ? `${caminhoFicha}?aba=tecnica` : caminhoFicha);
+  }
+
+  const pacoteId = formData.get("pacoteEquipamentoId");
+  const pacote = pacotesEquipamentoJujutsu.find((opcao) => opcao.id === pacoteId);
+
+  if (!pacote) return "Escolha um pacote de equipamentos inicial.";
+
+  const filtroCampanha = {
+    id: campanhaId,
+    sistema: "Jujutsu",
+    mestreId: { not: usuarioId },
+    participacoes: { some: { usuarioId } },
+  };
+
   const campanha = await prisma.campanha.findFirst({
-    where: {
-      id: campanhaId,
-      sistema: "Jujutsu",
-      mestreId: { not: usuarioId },
-      participacoes: { some: { usuarioId } },
-    },
-    select: { id: true },
+    where: filtroCampanha,
+    select: { encerradaEm: true },
   });
 
   if (!campanha) {
     return "Você precisa ser jogador desta campanha para criar um personagem.";
   }
 
-  await prisma.personagem.create({
-    data: {
-      id: randomUUID(),
-      nome,
-      campanhaId: campanha.id,
-      usuarioId,
-      dados: {
-        especieId: especie.id,
-        atributos,
-        origemId: origem.id,
-        escolhasOrigem,
-        estiloId: estilo.id,
-        periciaPrincipal,
-        periciasExtras,
-      },
-    },
-  });
+  const mensagemEncerrada = "Esta campanha foi encerrada e não aceita novos personagens.";
+  if (campanha.encerradaEm) return mensagemEncerrada;
 
-  const caminhoCampanha = `/dashboard/campanhas/${campanha.id}`;
+  const novoPersonagemId = randomUUID();
+  const novoRetratoId = retrato ? randomUUID() : null;
+  if (retrato && novoRetratoId) {
+    try {
+      await salvarRetrato(campanhaId, novoPersonagemId, novoRetratoId, retrato);
+    } catch (erro) {
+      console.warn("Falha ao enviar o retrato.", erro);
+      return "Não foi possível salvar o retrato. Confira a configuração do Storage ou tente novamente.";
+    }
+  }
+
+  try {
+    const criado = await prisma.$transaction(
+      async (tx) => {
+        const ativa = await tx.campanha.findFirst({
+          where: { ...filtroCampanha, encerradaEm: null },
+          select: { id: true },
+        });
+
+        if (!ativa) return false;
+
+        await tx.personagem.create({
+          data: {
+            id: novoPersonagemId,
+            nome,
+            campanhaId: ativa.id,
+            usuarioId,
+            dados: {
+              ...dadosFicha,
+              ...(novoRetratoId ? { retratoId: novoRetratoId } : {}),
+              detalhes: lerDetalhesDoFormulario(formData),
+              pacoteEquipamentoId: pacote.id,
+              itensInventario: pacote.itens.map((item) => ({ ...item, id: randomUUID() })),
+            },
+          },
+        });
+
+        return true;
+      },
+      { isolationLevel: "Serializable" },
+    );
+
+    if (!criado) {
+      if (novoRetratoId) await apagarRetrato(campanhaId, novoPersonagemId, novoRetratoId);
+      return "A campanha foi encerrada ou sua participação mudou.";
+    }
+  } catch (erro) {
+    if (novoRetratoId) {
+      try {
+        const criado = await prisma.personagem.findFirst({
+          where: { id: novoPersonagemId, campanhaId, usuarioId },
+          select: { id: true },
+        });
+        if (!criado) await apagarRetrato(campanhaId, novoPersonagemId, novoRetratoId);
+      } catch (erroLimpeza) {
+        console.warn("Falha ao confirmar a criação do personagem após o envio do retrato.", erroLimpeza);
+      }
+    }
+    if (
+      typeof erro === "object" && erro !== null &&
+      "code" in erro && erro.code === "P2034"
+    ) {
+      return "A campanha está sendo atualizada. Atualize a página antes de tentar novamente.";
+    }
+    throw erro;
+  }
+
   revalidatePath(caminhoCampanha);
   redirect(caminhoCampanha);
+}
+
+function lerTexto(formData: FormData, campo: string) {
+  const valor = formData.get(campo);
+  return typeof valor === "string" ? valor.trim() : "";
+}
+
+export async function editarDetalhesPersonagem(
+  campanhaId: string,
+  personagemId: string,
+  _estadoAnterior: string,
+  formData: FormData,
+): Promise<string> {
+  if (
+    typeof campanhaId !== "string" ||
+    typeof personagemId !== "string" ||
+    !formatoUuid.test(campanhaId) ||
+    !formatoUuid.test(personagemId)
+  ) {
+    return "Ficha inválida.";
+  }
+
+  const supabase = await criarClienteSupabase();
+  const { data, error } = await supabase.auth.getClaims();
+  const usuarioId = data?.claims.sub;
+
+  if (error || !usuarioId) redirect("/login");
+
+  const erroEdicao = await persistirEdicao(
+    campanhaId,
+    personagemId,
+    usuarioId,
+    formData,
+    { detalhes: lerDetalhesDoFormulario(formData) },
+  );
+
+  if (erroEdicao) return erroEdicao;
+
+  const caminhoFicha = `/dashboard/campanhas/${campanhaId}/personagens/${personagemId}`;
+  revalidatePath(caminhoFicha);
+  redirect(`${caminhoFicha}?aba=detalhes`);
+}
+
+export async function editarCombatePersonagem(
+  campanhaId: string,
+  personagemId: string,
+  _estadoAnterior: string | null,
+  formData: FormData,
+): Promise<string> {
+  if (
+    typeof campanhaId !== "string" || !formatoUuid.test(campanhaId) ||
+    typeof personagemId !== "string" || !formatoUuid.test(personagemId)
+  ) return "Ficha inválida.";
+
+  const supabase = await criarClienteSupabase();
+  const { data, error } = await supabase.auth.getClaims();
+  const usuarioId = data?.claims.sub;
+  if (error || !usuarioId) redirect("/login");
+
+  const ajustesCombate = lerAjustesDoFormulario(formData);
+  if (!ajustesCombate) return "Preencha os quatro ajustes com números inteiros.";
+
+  const erro = await persistirEdicao(
+    campanhaId, personagemId, usuarioId, formData, { ajustesCombate },
+  );
+
+  if (erro) return erro;
+  revalidatePath(`/dashboard/campanhas/${campanhaId}/personagens/${personagemId}`);
+  return "";
+}
+
+async function persistirEdicao(
+  campanhaId: string,
+  personagemId: string,
+  usuarioId: string,
+  formData: FormData,
+  alteracoes: Prisma.InputJsonObject,
+  nome?: string,
+): Promise<string | null> {
+  const versaoEnviada = formData.get("versaoFichaFeiticeiro");
+  const versao =
+    typeof versaoEnviada === "string" && /^(0|[1-9]\d*)$/.test(versaoEnviada)
+      ? Number(versaoEnviada)
+      : NaN;
+
+  if (!Number.isSafeInteger(versao)) {
+    return "Abra a ficha novamente antes de editar.";
+  }
+
+  const filtroEdicao = {
+    id: personagemId,
+    campanhaId,
+    participacao: { is: { campanha: { is: { sistema: "Jujutsu" } } } },
+    OR: [
+      { usuarioId },
+      { participacao: { is: { campanha: { is: { mestreId: usuarioId } } } } },
+    ],
+  };
+
+  const mensagemConflito =
+    "A ficha mudou desde que você abriu a edição. Reabra a ficha antes de salvar.";
+
+  try {
+    const resultado = await prisma.$transaction(
+      async (tx) => {
+        const atual = await tx.personagem.findFirst({
+          where: filtroEdicao,
+          select: { dados: true },
+        });
+
+        if (!atual) return "sem-acesso";
+
+        const dadosAnteriores =
+          atual.dados &&
+          typeof atual.dados === "object" &&
+          !Array.isArray(atual.dados)
+            ? atual.dados
+            : {};
+
+        const valorVersao = dadosAnteriores.versaoFichaFeiticeiro;
+        const versaoAtual =
+          typeof valorVersao === "number" && Number.isSafeInteger(valorVersao)
+            ? valorVersao
+            : 0;
+
+        if (versao !== versaoAtual) return "conflito";
+
+        const alterado = await tx.personagem.updateMany({
+          where: filtroEdicao,
+          data: {
+            ...(nome !== undefined ? { nome } : {}),
+            dados: {
+              ...dadosAnteriores,
+              ...alteracoes,
+              versaoFichaFeiticeiro: versaoAtual + 1,
+            },
+          },
+        });
+
+        return alterado.count === 1
+          ? { retratoAnterior: alteracoes.retratoId ? lerIdRetrato(dadosAnteriores) : null }
+          : "sem-acesso";
+      },
+      { isolationLevel: "Serializable" },
+    );
+
+    if (resultado === "conflito") return mensagemConflito;
+    if (resultado === "sem-acesso") return "Você não tem permissão para editar esta ficha.";
+
+    if (resultado.retratoAnterior) {
+      await apagarRetrato(campanhaId, personagemId, resultado.retratoAnterior);
+    }
+    return null;
+  } catch (erro) {
+    if (
+      typeof erro === "object" &&
+      erro !== null &&
+      "code" in erro &&
+      erro.code === "P2034"
+    ) {
+      return mensagemConflito;
+    }
+    throw erro;
+  }
 }
