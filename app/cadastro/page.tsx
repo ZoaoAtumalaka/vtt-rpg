@@ -29,6 +29,7 @@ export default function Cadastro() {
               type="text"
               name="nome"
               autoComplete="name"
+              maxLength={80}
               required
               className="vtt-auth-campo"
             />
@@ -41,6 +42,7 @@ export default function Cadastro() {
               type="email"
               name="email"
               autoComplete="email"
+              maxLength={254}
               required
               className="vtt-auth-campo"
             />
@@ -53,6 +55,8 @@ export default function Cadastro() {
               type="password"
               name="senha"
               autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
               required
               className="vtt-auth-campo"
             />
@@ -71,6 +75,9 @@ export default function Cadastro() {
           </p>
         </form>
 
+        <p className="vtt-auth-alternativa">
+          <Link href="/confirmar-email">Reenviar confirmação de e-mail</Link>
+        </p>
         <p className="vtt-auth-alternativa">
           Já tem conta? <Link href="/login">Entrar</Link>
         </p>

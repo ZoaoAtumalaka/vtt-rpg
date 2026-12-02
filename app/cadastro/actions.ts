@@ -1,48 +1,30 @@
 "use server";
-import { criarClienteSupabase } from "../../lib/supabase/server";
+
+import { dicaSenha, emailValido, senhaValida } from "../../lib/senha";
+import { criarClienteTemporario } from "../../lib/supabase/conta";
 
 export async function validar(_mensagemAnterior: string, formData: FormData) {
   const nome = formData.get("nome");
-
-  if (typeof nome !== "string" || nome.trim() === "") {
-    return "Digite seu nome.";
-  }
-
   const senha = formData.get("senha");
-
-  if (typeof senha !== "string" || senha.length < 8) {
-    return "A senha precisa ter pelo menos 8 caracteres.";
-  }
-
-  const temMaiuscula = /[A-Z]/.test(senha);
-  const temMinuscula = /[a-z]/.test(senha);
-  const temNumero = /[0-9]/.test(senha);
-  const temEspecial = /[!@#$%&*?._-]/.test(senha);
-  
-  //senha forte maneira
-  if (!temMaiuscula || !temMinuscula || !temNumero || !temEspecial) {
-    return "Use uma maiúscula, uma minúscula, um número e um símbolo (!@#$%&*?._-)."; }
-
   const email = formData.get("email");
 
-if (typeof email !== "string" || email.trim() === "") {
-  return "Digite seu e-mail.";
-}
+  if (typeof nome !== "string" || !nome.trim() || nome.trim().length > 80) {
+    return "Digite um nome de até 80 caracteres.";
+  }
+  if (!emailValido(email)) return "Digite um e-mail válido.";
+  if (!senhaValida(senha)) return dicaSenha;
 
-const supabase = await criarClienteSupabase();
+  const supabase = criarClienteTemporario();
+  const { error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password: senha,
+    options: { data: { nome: nome.trim() } },
+  });
 
-const { error } = await supabase.auth.signUp({
-  email: email.trim(),
-  password: senha,
-  options: {
-    data: { nome: nome.trim() },
-  },
-});
+  if (error) {
+    console.warn("Erro no cadastro:", error.code);
+    return "Não foi possível concluir o cadastro. Confira seus dados ou tente novamente mais tarde.";
+  }
 
-if (error) {
-  console.error("Erro no cadastro:", error.code);
-  return "Não foi possível concluir o cadastro.";
-}
-
-return "Conta criada com sucesso!";
+  return "Confira sua caixa de entrada e o spam. Abra a mensagem do VTTETAS para confirmar seu e-mail.";
 }

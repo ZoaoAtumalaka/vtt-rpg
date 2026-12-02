@@ -1,8 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { Suspense, useActionState } from "react";
+import { useSearchParams } from "next/navigation";
 import { testarLogin } from "./actions";
+
+function StatusSenha() {
+  const senha = useSearchParams().get("senha");
+  return senha === "atualizada" ? (
+    <p role="status" className="mt-3 text-sm text-emerald-200">
+      Senha atualizada. Entre com sua nova senha.
+    </p>
+  ) : null;
+}
 
 export default function Login() {
   const [mensagem, enviarFormulario, enviando] = useActionState(
@@ -20,6 +30,8 @@ export default function Login() {
         <h1 id="titulo-login" className="text-3xl font-semibold">
           Fazer login
         </h1>
+
+        <Suspense fallback={null}><StatusSenha /></Suspense>
 
         <form action={enviarFormulario} className="vtt-auth-formulario">
           <div className="grid gap-2">
@@ -59,6 +71,12 @@ export default function Login() {
           </p>
         </form>
 
+        <p className="vtt-auth-alternativa">
+          <Link href="/esqueci-senha">Esqueci minha senha</Link>
+        </p>
+        <p className="vtt-auth-alternativa">
+          <Link href="/confirmar-email">Reenviar confirmação de e-mail</Link>
+        </p>
         <p className="vtt-auth-alternativa">
           Ainda não tem conta? <Link href="/cadastro">Criar conta</Link>
         </p>

@@ -34,7 +34,12 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getClaims();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) {
+    const login = NextResponse.redirect(new URL("/login", request.url), 303);
+    for (const cookie of resposta.cookies.getAll()) login.cookies.set(cookie);
+    return login;
+  }
 
   return resposta;
 }

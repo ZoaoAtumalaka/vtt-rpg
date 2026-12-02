@@ -70,9 +70,14 @@ async function ConteudoDashboard({ searchParams }: Props) {
             </Link>
           </div>
 
-          <form action={sair} className="vtt-dashboard-sair">
-            <button type="submit" className="vtt-inicio-login">Sair</button>
-          </form>
+          <div className="vtt-dashboard-sair flex items-center gap-1">
+            <Link href="/dashboard/perfil" className="vtt-inicio-login max-[540px]:px-2">
+              Meu perfil
+            </Link>
+            <form action={sair}>
+              <button type="submit" className="vtt-inicio-login max-[540px]:px-2">Sair</button>
+            </form>
+          </div>
         </nav>
       </header>
 

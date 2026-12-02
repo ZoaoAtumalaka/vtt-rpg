@@ -6,6 +6,7 @@ import { personagemEstaMorto } from "../../../../lib/estado-personagem";
 import { prisma } from "../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
 import { especies } from "./personagens/novo/especies-jujutsu";
+import JogadoresCampanha from "./jogadores-campanha";
 import EncerrarCampanha from "./encerrar-campanha";
 import ResumoPersonagensMestre from "./resumo-personagens-mestre";
 
@@ -30,8 +31,8 @@ async function DetalhesCampanha({ params }: Props) {
   await connection();
 
   const supabase = await criarClienteSupabase();
-  const { data, error } = await supabase.auth.getClaims();
-  const usuarioId = data?.claims.sub;
+  const { data: { user }, error } = await supabase.auth.getUser();
+  const usuarioId = user?.id;
 
   if (error || !usuarioId) {
     redirect("/login");
@@ -112,7 +113,12 @@ async function DetalhesCampanha({ params }: Props) {
       </header>
 
       {souMestre ? (
-        <ResumoPersonagensMestre campanhaId={id} />
+        <>
+          <Suspense fallback={<p className="mb-7">Carregando jogadores…</p>}>
+            <JogadoresCampanha campanhaId={id} mestreId={usuarioId} />
+          </Suspense>
+          <ResumoPersonagensMestre campanhaId={id} />
+        </>
       ) : (
         <section aria-labelledby="meus-personagens">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

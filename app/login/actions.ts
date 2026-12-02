@@ -20,18 +20,15 @@ export async function testarLogin(
 
   const supabase = await criarClienteSupabase();
 
-    const { error } = await supabase.auth.signInWithPassword({
+  const { error } = await supabase.auth.signInWithPassword({
     email: email.trim(),
     password: senha,
-    });
+  });
 
-    if (error) {
-    return "Não foi possível entrar. Confira o e-mail e a senha.";
-    }
+  if (error?.code === "email_not_confirmed") {
+    return "Confirme seu e-mail antes de entrar. Você pode pedir outro link abaixo.";
+  }
+  if (error) return "Não foi possível entrar. Confira o e-mail e a senha.";
 
-    if (error) {
-        return "Não foi possível entrar. Confira o e-mail e a senha.";
-    }
-
-    redirect("/dashboard");
+  redirect("/dashboard");
 }
