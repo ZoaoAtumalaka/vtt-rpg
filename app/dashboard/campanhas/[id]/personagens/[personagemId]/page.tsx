@@ -35,6 +35,8 @@ import InventarioPersonagem from "./inventario-personagem";
 import { calcularCombate, lerAjustesCombate } from "./combate-jujutsu";
 import PainelCombate from "./painel-combate";
 import PainelRecursos from "./painel-recursos";
+import PainelShikigamis from "./painel-shikigamis";
+import { lerShikigamis, talentoDeShikigami } from "./shikigamis-jujutsu";
 import ProgressaoPersonagem from "./progressao-personagem";
 import {
   bonusRecursosDaProgressao, calcularProgressaoFicha, grausDeTreino, talentosDaProgressao,
@@ -167,14 +169,11 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   const consulta = await searchParams;
   const abaTecnica = fichaJujutsu && consulta.aba === "tecnica";
   const abaDetalhes = fichaJujutsu && consulta.aba === "detalhes";
-  const modoEdicao = consulta.editar === "1" && !abaDetalhes;
-  const layoutEmPaineis = fichaJujutsu && !modoEdicao;
   const caminhoCampanha = `/dashboard/campanhas/${campanhaId}`;
   const caminhoFicha = `${caminhoCampanha}/personagens/${personagemId}`;
   const caminhoTecnica = `${caminhoFicha}?aba=tecnica`;
   const caminhoDetalhes = `${caminhoFicha}?aba=detalhes`;
-  const caminhoAba = abaTecnica ? caminhoTecnica : caminhoFicha;
-  const caminhoEdicao = `${caminhoAba}${abaTecnica ? "&" : "?"}editar=1`;
+  const caminhoShikigamis = `${caminhoFicha}?aba=shikigamis`;
 
   const dados = personagem.dados;
   const dadosFicha =
@@ -185,6 +184,16 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   const retratoUrl = retratoId ? urlRetrato(campanhaId, personagemId, retratoId) : undefined;
 
   const contexto = calcularProgressaoFicha(dadosFicha);
+  const tecnica = lerTecnicaSalva(dadosFicha?.tecnica);
+  const atributosTecnicaFinais = tecnica ? contexto.atributosTecnica : null;
+  const talentoShikigami = fichaJujutsu ? talentoDeShikigami(atributosTecnicaFinais) : null;
+  const abaShikigamis = Boolean(talentoShikigami) && consulta.aba === "shikigamis";
+  const abaFeiticeiro = !abaTecnica && !abaDetalhes && !abaShikigamis;
+  const modoEdicao = consulta.editar === "1" && (abaFeiticeiro || abaTecnica);
+  const layoutEmPaineis = fichaJujutsu && !modoEdicao;
+  const caminhoAba = abaTecnica ? caminhoTecnica : caminhoFicha;
+  const caminhoEdicao = `${caminhoAba}${abaTecnica ? "&" : "?"}editar=1`;
+
   const talentosAdquiridos = talentosDaProgressao(contexto.progressao);
   const especieId = dadosFicha?.especieId;
   const especie =
@@ -193,7 +202,10 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
       : undefined;
 
   const recursos = especie
-    ? calcularRecursosJujutsu(especie, dadosFicha?.recursosGastos, bonusRecursosDaProgressao(contexto.progressao))
+    ? calcularRecursosJujutsu(
+        especie, dadosFicha?.recursosGastos, bonusRecursosDaProgressao(contexto.progressao),
+        dadosFicha?.recursosAjustesMaximos,
+      )
     : null;
 
   const origemId = dadosFicha?.origemId;
@@ -267,8 +279,6 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
         )
       : null;
 
-  const tecnica = lerTecnicaSalva(dadosFicha?.tecnica);
-  const atributosTecnicaFinais = tecnica ? contexto.atributosTecnica : null;
   const detalhes = lerDetalhesSalvos(dadosFicha?.detalhes);
   const versaoSalva = dadosFicha?.versaoFichaFeiticeiro;
   const versao =
@@ -362,7 +372,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                 </dl>
               )}
 
-              {!abaDetalhes && (
+              {(abaFeiticeiro || abaTecnica) && (
                 <Link
                   href={modoEdicao ? caminhoAba : caminhoEdicao}
                   className="vtt-inicio-botao mt-4"
@@ -421,8 +431,8 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
             >
               <Link
                 href={caminhoFicha}
-                aria-current={!abaTecnica && !abaDetalhes ? "page" : undefined}
-                className={classeAba(!abaTecnica && !abaDetalhes)}
+                aria-current={abaFeiticeiro ? "page" : undefined}
+                className={classeAba(abaFeiticeiro)}
               >
                 Ficha do Feiticeiro
               </Link>
@@ -442,6 +452,12 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
               >
                 Detalhes
               </Link>
+              {talentoShikigami && (
+                <Link href={caminhoShikigamis} aria-current={abaShikigamis ? "page" : undefined}
+                  className={classeAba(abaShikigamis)}>
+                  Shikigamis
+                </Link>
+              )}
             </nav>
           )}
 
@@ -576,7 +592,16 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
             </section>
           )}
 
-          {layoutEmPaineis && !abaTecnica && !abaDetalhes && (
+          {abaShikigamis && talentoShikigami && (
+            <PainelShikigamis
+              campanhaId={campanhaId}
+              personagemId={personagemId}
+              talento={talentoShikigami.nome}
+              shikigamis={lerShikigamis(dadosFicha?.shikigamis)}
+            />
+          )}
+
+          {layoutEmPaineis && abaFeiticeiro && (
             <div className="vtt-ficha-grade">
               <section>
                 <h2 className="text-xl font-bold">Atributos</h2>

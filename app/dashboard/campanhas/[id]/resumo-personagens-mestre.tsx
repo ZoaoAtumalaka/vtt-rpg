@@ -34,6 +34,7 @@ function resumirFicha(dados: unknown) {
         especie,
         ficha?.recursosGastos,
         bonusRecursosDaProgressao(progressao),
+        ficha?.recursosAjustesMaximos,
       )
     : null;
 

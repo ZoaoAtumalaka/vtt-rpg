@@ -9,8 +9,10 @@ import { especies } from "../novo/especies-jujutsu";
 import { bonusRecursosDaProgressao, lerProgressao } from "./progressao-jujutsu";
 import {
   calcularRecursosJujutsu,
+  lerAjustesMaximos,
   lerRecursosGastos,
   limiteAtualDoRecurso,
+  maiorMaximoDeRecurso,
   recursosJujutsu,
 } from "./recursos-jujutsu";
 
@@ -42,8 +44,25 @@ export async function ajustarRecursoPersonagem(
     ({ id }) => acao === `${id}-gastar` || acao === `${id}-recuperar`,
   );
 
-  if (!recurso) return "Escolha um ajuste válido.";
-  const delta = acao === `${recurso.id}-gastar` ? -1 : 1;
+  const ajustandoMaximos = acao === "maximos" || acao === "restaurar-maximos";
+  if (!recurso && !ajustandoMaximos) return "Escolha um ajuste válido.";
+  const delta = acao === `${recurso?.id}-gastar` ? -1 : 1;
+  const novosMaximos = new Map<string, number | null>();
+
+  if (ajustandoMaximos) {
+    for (const { id } of recursosJujutsu) {
+      const valor = formData.get(`maximo-${id}`);
+      if (acao === "restaurar-maximos") {
+        novosMaximos.set(id, null);
+      } else if (valor !== "" && valor !== null) {
+        if (typeof valor !== "string" || !/^\d+$/.test(valor) || Number(valor) > maiorMaximoDeRecurso) {
+          return "Informe máximos inteiros entre 0 e 9999.";
+        }
+        novosMaximos.set(id, Number(valor));
+      }
+    }
+    if (!novosMaximos.size) return "Preencha pelo menos um máximo.";
+  }
 
   const filtro = {
     id: personagemId,
@@ -75,23 +94,41 @@ export async function ajustarRecursoPersonagem(
 
           const gastos = lerRecursosGastos(dadosFicha.recursosGastos);
           const bonus = bonusRecursosDaProgressao(lerProgressao(dadosFicha.progressao));
-          const { atual, maximo } = calcularRecursosJujutsu(especie, gastos, bonus)[recurso.id];
-          const limite = limiteAtualDoRecurso(recurso.id, maximo);
-          const novoAtual = Math.min(limite, Math.max(0, atual + delta));
+          const ajustes = lerAjustesMaximos(dadosFicha.recursosAjustesMaximos);
+          const recursos = calcularRecursosJujutsu(especie, gastos, bonus, ajustes);
 
-          if (novoAtual !== atual) {
-            const alterado = await tx.personagem.updateMany({
-              where: filtro,
-              data: {
-                dados: {
-                  ...dadosFicha,
-                  recursosGastos: { ...gastos, [recurso.id]: maximo - novoAtual },
-                },
-              },
-            });
-
-            if (alterado.count !== 1) return "sem-acesso";
+          if (recurso) {
+            const { atual, maximo } = recursos[recurso.id];
+            const limite = limiteAtualDoRecurso(recurso.id, maximo);
+            const novoAtual = Math.min(limite, Math.max(0, atual + delta));
+            if (novoAtual === atual) return "salvo";
+            gastos[recurso.id] = maximo - novoAtual;
+          } else {
+            const recursosBase = calcularRecursosJujutsu(especie, null, bonus);
+            for (const { id } of recursosJujutsu) {
+              const informado = novosMaximos.get(id);
+              if (informado === undefined) continue;
+              const base = recursosBase[id].maximo;
+              const novoMaximo = informado ?? base;
+              const { atual, maximo } = recursos[id];
+              const novoAtual = novoMaximo < maximo ? Math.min(atual, novoMaximo) : atual;
+              ajustes[id] = novoMaximo - base;
+              if (novoMaximo !== maximo) gastos[id] = novoMaximo - novoAtual;
+            }
           }
+
+          const alterado = await tx.personagem.updateMany({
+            where: filtro,
+            data: {
+              dados: {
+                ...dadosFicha,
+                recursosGastos: gastos,
+                ...(!recurso && { recursosAjustesMaximos: ajustes }),
+              },
+            },
+          });
+
+          if (alterado.count !== 1) return "sem-acesso";
 
           return "salvo";
         },
