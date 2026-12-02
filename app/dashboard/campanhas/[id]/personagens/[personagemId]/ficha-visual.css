@@ -579,3 +579,320 @@
     grid-template-columns: minmax(0, 1fr) 7rem;
   }
 }
+/* Painéis de consulta da ficha de Jujutsu */
+.vtt-ficha.vtt-ficha-ampla {
+  width: min(100%, 104rem);
+  padding: 0.75rem clamp(0.75rem, 2vw, 1.75rem) 3rem;
+}
+
+.vtt-ficha-paineis,
+.vtt-ficha-paineis > *,
+.vtt-ficha-paineis .vtt-ficha-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.vtt-ficha-paineis {
+  align-items: start;
+}
+
+.vtt-ficha-paineis .vtt-ficha-cabecalho {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0;
+  padding: clamp(0.9rem, 1.5vw, 1.25rem);
+}
+
+.vtt-ficha-paineis .vtt-ficha-cabecalho-com-retrato {
+  grid-template-columns: minmax(0, 1fr) clamp(4.5rem, 16vw, 6.5rem);
+}
+
+.vtt-ficha-paineis .vtt-ficha-cabecalho h1 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+
+.vtt-ficha-paineis .vtt-ficha-contexto {
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.vtt-ficha-paineis .vtt-ficha-identidade {
+  gap: 0.4rem 1rem;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.vtt-ficha-paineis .vtt-ficha-progressao {
+  grid-column: 1 / -1;
+}
+
+.vtt-ficha-paineis .vtt-ficha-progressao > div > div:first-child {
+  justify-content: flex-start;
+}
+
+.vtt-ficha-paineis .vtt-ficha-progressao > div > div:first-child > span {
+  padding: 0.4rem 0.55rem;
+  font-size: 0.95rem;
+}
+
+.vtt-ficha-paineis .vtt-ficha-abas {
+  margin: 0;
+}
+
+.vtt-ficha-paineis .vtt-ficha-aba {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding-inline: 0.65rem;
+  text-align: center;
+}
+
+.vtt-ficha-paineis .vtt-ficha-painel,
+.vtt-ficha-paineis .vtt-ficha-grade > section {
+  padding: clamp(0.85rem, 1.4vw, 1.15rem);
+}
+
+.vtt-ficha-centro {
+  container: ficha-centro / inline-size;
+}
+
+@container ficha-centro (min-width: 30rem) {
+  .vtt-ficha-paineis .vtt-ficha-grade {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .vtt-ficha-grade:not(:has(.vtt-ficha-combate details[open])) > section:first-child {
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+}
+
+.vtt-ficha-paineis .vtt-ficha-grade:has(.vtt-ficha-combate details[open]) {
+  align-items: start;
+}
+
+.vtt-ficha-combate {
+  container: ficha-combate / inline-size;
+}
+
+.vtt-ficha-combate form > div {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.vtt-ficha-combate form label,
+.vtt-ficha-combate form input[type="number"] {
+  min-width: 0;
+}
+
+.vtt-ficha-combate form input[type="number"] {
+  width: 100%;
+}
+
+@container ficha-combate (min-width: 20rem) {
+  .vtt-ficha-combate form > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.vtt-ficha-paineis .vtt-ficha-recursos {
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.vtt-ficha-paineis .vtt-ficha-recurso {
+  padding: 0.6rem;
+}
+
+.vtt-ficha-paineis .vtt-ficha-equipaveis {
+  margin-top: 0.65rem;
+}
+
+.vtt-ficha-paineis .vtt-ficha-inventario [role="group"] > div:first-child {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vtt-ficha-paineis .vtt-ficha-inventario [role="group"] > div:first-child > label:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 54rem) {
+  .vtt-ficha-paineis {
+    grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
+  }
+
+  .vtt-ficha-consulta {
+    grid-column: 2;
+  }
+
+  .vtt-ficha-paineis .vtt-ficha-resumo {
+    position: sticky;
+    top: 0.75rem;
+    grid-row: 1 / span 2;
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .vtt-ficha-paineis .vtt-ficha-cabecalho {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .vtt-ficha-paineis .vtt-ficha-retrato {
+    grid-row: 1;
+    max-width: 7.5rem;
+  }
+
+  .vtt-ficha-paineis .vtt-ficha-identidade,
+  .vtt-ficha-paineis .vtt-ficha-progressao > div > div:first-child {
+    justify-content: center;
+  }
+}
+
+@media (min-width: 72rem) {
+  .vtt-ficha-paineis {
+    grid-template-columns:
+      minmax(15rem, 1fr)
+      minmax(0, 2.2fr)
+      minmax(17rem, 1.15fr);
+  }
+
+  .vtt-ficha-paineis .vtt-ficha-resumo {
+    grid-row: auto;
+  }
+
+  .vtt-ficha-paineis .vtt-ficha-consulta {
+    position: sticky;
+    top: 0.75rem;
+    grid-column: auto;
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* Temas da ficha */
+.vtt-ficha-barra,
+.vtt-ficha-temas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.vtt-ficha-barra {
+  gap: 0.35rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.vtt-ficha-barra .vtt-ficha-voltar {
+  margin: 0;
+}
+
+.vtt-ficha-temas {
+  gap: 0.4rem;
+}
+
+.vtt-ficha-temas [data-tema="dourado"] { --amostra: #efbe61; }
+.vtt-ficha-temas [data-tema="oceano"] { --amostra: #83d4ff; }
+.vtt-ficha-temas [data-tema="ametista"] { --amostra: #d6b6ff; }
+
+.vtt-ficha-temas button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 0.6rem;
+  background: #171519;
+  color: #eee8e3;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.vtt-ficha-temas button span {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--amostra);
+}
+
+.vtt-ficha-temas button:hover,
+.vtt-ficha-temas button[aria-pressed="true"] {
+  border-color: var(--amostra);
+  background: color-mix(in srgb, var(--amostra) 15%, #171519);
+}
+
+.vtt-ficha-temas button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--amostra);
+}
+
+.vtt-ficha-temas button:focus-visible {
+  outline: 2px solid var(--amostra);
+  outline-offset: 3px;
+}
+
+.vtt-ficha:has(.vtt-ficha-temas [data-tema="oceano"][aria-pressed="true"]) {
+  --ficha-titulo: #bceaff;
+  --ficha-base: #111f2d;
+  --ficha-elevado: #1b3245;
+  --ficha-borda: #436580;
+  --ficha-papel: #1b3852;
+  --vtt-acento: #8ed8ff;
+}
+
+.vtt-ficha:has(.vtt-ficha-temas [data-tema="ametista"][aria-pressed="true"]) {
+  --ficha-titulo: #eddaff;
+  --ficha-base: #21182e;
+  --ficha-elevado: #352545;
+  --ficha-borda: #654d7f;
+  --ficha-papel: #47305d;
+  --vtt-acento: #d9b7ff;
+}
+
+.vtt-ficha:has(.vtt-ficha-temas :is([data-tema="oceano"], [data-tema="ametista"])[aria-pressed="true"]) {
+  background: radial-gradient(ellipse at 45% 0%, color-mix(in srgb, var(--ficha-papel) 75%, transparent), transparent 70%);
+  border-radius: 1rem;
+
+  & .vtt-ficha-cabecalho {
+    border-color: var(--ficha-borda);
+    background:
+      linear-gradient(145deg, var(--ficha-papel), var(--ficha-base)),
+      url("/imgs/papel-navbar.webp") center / cover;
+    background-blend-mode: color, normal;
+    background-color: var(--ficha-papel);
+  }
+
+  & :is(.vtt-ficha-abas, .vtt-ficha-painel, .vtt-ficha-grade > section) {
+    border-color: var(--ficha-borda);
+    background: var(--ficha-base);
+  }
+
+  & :is(.vtt-ficha-item, .vtt-ficha-recurso, .vtt-ficha-inventario [role="group"], .vtt-ficha-combate dl > div) {
+    border-color: var(--ficha-borda);
+    background: var(--ficha-elevado);
+  }
+
+  & .vtt-ficha-atributo {
+    background: color-mix(in srgb, var(--tom-atributo) 17%, var(--ficha-base));
+  }
+
+  & :is(.vtt-ficha-voltar, .vtt-ficha-contexto, .vtt-ficha-identidade dt, .vtt-ficha-painel h2, .vtt-ficha-grade > section h2, .vtt-ficha-item h4, .vtt-ficha-pericias h3, .vtt-ficha-progressao > div > div:first-child > span) {
+    color: var(--ficha-titulo);
+  }
+
+  & :is(.vtt-ficha-aba-ativa, .vtt-ficha-aba:hover, .vtt-ficha-progressao > div > div:first-child > span) {
+    background: var(--ficha-elevado);
+    color: var(--ficha-titulo);
+  }
+
+  & :is(.vtt-inicio-botao, .vtt-ficha-progressao > div > div:first-child button) {
+    background: var(--vtt-acento);
+    color: var(--ficha-base);
+  }
+}

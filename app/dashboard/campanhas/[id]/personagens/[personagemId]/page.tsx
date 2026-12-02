@@ -40,6 +40,7 @@ import {
   bonusRecursosDaProgressao, calcularProgressaoFicha, grausDeTreino, talentosDaProgressao,
 } from "./progressao-jujutsu";
 import { calcularRecursosJujutsu } from "./recursos-jujutsu";
+import TemaFicha from "./tema-ficha";
 import "./ficha-visual.css";
 
 type Props = {
@@ -167,6 +168,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   const abaTecnica = fichaJujutsu && consulta.aba === "tecnica";
   const abaDetalhes = fichaJujutsu && consulta.aba === "detalhes";
   const modoEdicao = consulta.editar === "1" && !abaDetalhes;
+  const layoutEmPaineis = fichaJujutsu && !modoEdicao;
   const caminhoCampanha = `/dashboard/campanhas/${campanhaId}`;
   const caminhoFicha = `${caminhoCampanha}/personagens/${personagemId}`;
   const caminhoTecnica = `${caminhoFicha}?aba=tecnica`;
@@ -181,7 +183,6 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   const morto = personagemEstaMorto(dadosFicha);
   const retratoId = lerIdRetrato(dadosFicha);
   const retratoUrl = retratoId ? urlRetrato(campanhaId, personagemId, retratoId) : undefined;
-  const mostrarRetrato = Boolean(retratoUrl && fichaJujutsu && !abaTecnica && !abaDetalhes && !modoEdicao);
 
   const contexto = calcularProgressaoFicha(dadosFicha);
   const talentosAdquiridos = talentosDaProgressao(contexto.progressao);
@@ -330,347 +331,369 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
     : [];
 
   return (
-    <main className="vtt-ficha">
-      <Link href={caminhoCampanha} className="vtt-ficha-voltar">
-        Voltar à campanha
-      </Link>
+    <main className={layoutEmPaineis ? "vtt-ficha vtt-ficha-ampla" : "vtt-ficha"}>
+      <div className="vtt-ficha-barra">
+        <Link href={caminhoCampanha} className="vtt-ficha-voltar">
+          Voltar à campanha
+        </Link>
+        {fichaJujutsu && <TemaFicha personagemId={personagem.id} />}
+      </div>
 
-      <header className={`vtt-auth-cartao vtt-ficha-cabecalho${modoEdicao ? " vtt-ficha-cabecalho-edicao" : ""}${mostrarRetrato ? " vtt-ficha-cabecalho-com-retrato" : ""}`}>
-        <div className="min-w-0">
-          <h1 className="text-3xl font-bold">{personagem.nome}</h1>
-          {campanha.encerradaEm && (
-            <p className="mt-2 text-sm font-semibold text-[#ffe0a1]">Campanha encerrada</p>
-          )}
-          {morto && (
-            <p className="mt-2 inline-flex rounded-md bg-rose-950 px-2 py-1 text-sm font-semibold text-rose-100">
-              Morto
-            </p>
-          )}
-          <p className="vtt-ficha-contexto">{campanha.nome} · {campanha.sistema}</p>
+      <div className={layoutEmPaineis ? "vtt-ficha-paineis" : undefined}>
+        <div className={layoutEmPaineis ? "vtt-ficha-resumo" : undefined}>
+          <header className={`vtt-auth-cartao vtt-ficha-cabecalho${modoEdicao ? " vtt-ficha-cabecalho-edicao" : ""}${layoutEmPaineis && retratoUrl ? " vtt-ficha-cabecalho-com-retrato" : ""}`}>
+            <div className="min-w-0">
+              <h1 className="text-3xl font-bold">{personagem.nome}</h1>
+              {campanha.encerradaEm && (
+                <p className="mt-2 text-sm font-semibold text-[#ffe0a1]">Campanha encerrada</p>
+              )}
+              {morto && (
+                <p className="mt-2 inline-flex rounded-md bg-rose-950 px-2 py-1 text-sm font-semibold text-rose-100">
+                  Morto
+                </p>
+              )}
+              <p className="vtt-ficha-contexto">{campanha.nome} · {campanha.sistema}</p>
 
-          {fichaJujutsu && (
-            <dl className="vtt-ficha-identidade">
-              <div><dt>Origem</dt><dd>{origem?.nome ?? "—"}</dd></div>
-              <div><dt>Espécie</dt><dd>{especie?.nome ?? "—"}</dd></div>
-              <div><dt>Estilo</dt><dd>{estilo?.nome ?? "—"}</dd></div>
-            </dl>
-          )}
+              {fichaJujutsu && (
+                <dl className="vtt-ficha-identidade">
+                  <div><dt>Origem</dt><dd>{origem?.nome ?? "—"}</dd></div>
+                  <div><dt>Espécie</dt><dd>{especie?.nome ?? "—"}</dd></div>
+                  <div><dt>Estilo</dt><dd>{estilo?.nome ?? "—"}</dd></div>
+                </dl>
+              )}
 
-          {!abaDetalhes && (
-            <Link
-              href={modoEdicao ? caminhoAba : caminhoEdicao}
-              className="vtt-inicio-botao mt-4"
-            >
-              {modoEdicao ? "Cancelar edição" : "Editar"}
-            </Link>
+              {!abaDetalhes && (
+                <Link
+                  href={modoEdicao ? caminhoAba : caminhoEdicao}
+                  className="vtt-inicio-botao mt-4"
+                >
+                  {modoEdicao ? "Cancelar edição" : "Editar"}
+                </Link>
+              )}
+            </div>
+
+            {layoutEmPaineis && retratoUrl && (
+              <Image
+                src={retratoUrl}
+                alt={`Retrato de ${personagem.nome}`}
+                width={160}
+                height={160}
+                unoptimized
+                className="vtt-ficha-retrato"
+              />
+            )}
+
+            {layoutEmPaineis && (
+              <div className="vtt-ficha-progressao">
+                <ProgressaoPersonagem
+                  key={`${personagem.id}-${contexto.nivel}`}
+                  campanhaId={campanhaId}
+                  personagemId={personagem.id}
+                  contexto={contexto}
+                />
+              </div>
+            )}
+          </header>
+
+          {layoutEmPaineis && (
+            <div className="vtt-ficha-painel vtt-ficha-recursos-painel">
+              {recursos ? (
+                <PainelRecursos
+                  campanhaId={campanhaId}
+                  personagemId={personagem.id}
+                  recursos={recursos}
+                />
+              ) : (
+                <>
+                  <h2 className="text-xl font-bold">Recursos</h2>
+                  <p className="mt-2 text-sm">Escolha a espécie em Editar para calcular os recursos.</p>
+                </>
+              )}
+            </div>
           )}
         </div>
 
-        {mostrarRetrato && retratoUrl && (
-          <Image
-            src={retratoUrl}
-            alt={`Retrato de ${personagem.nome}`}
-            width={160}
-            height={160}
-            unoptimized
-            className="vtt-ficha-retrato"
-          />
-        )}
+        <div className={layoutEmPaineis ? "vtt-ficha-centro" : undefined}>
+          {layoutEmPaineis && (
+            <nav
+              aria-label="Abas da ficha"
+              className="vtt-ficha-abas"
+            >
+              <Link
+                href={caminhoFicha}
+                aria-current={!abaTecnica && !abaDetalhes ? "page" : undefined}
+                className={classeAba(!abaTecnica && !abaDetalhes)}
+              >
+                Ficha do Feiticeiro
+              </Link>
 
-        {fichaJujutsu && !modoEdicao && (
-          <div className="vtt-ficha-progressao">
-            <ProgressaoPersonagem
-              key={`${personagem.id}-${contexto.nivel}`}
-              campanhaId={campanhaId}
-              personagemId={personagem.id}
-              contexto={contexto}
-            />
-          </div>
-        )}
-      </header>
+              <Link
+                href={caminhoTecnica}
+                aria-current={abaTecnica ? "page" : undefined}
+                className={classeAba(abaTecnica)}
+              >
+                Ficha da Técnica
+              </Link>
 
-      {fichaJujutsu && !modoEdicao && (
-        <nav
-          aria-label="Abas da ficha"
-          className="vtt-ficha-abas"
-        >
-          <Link
-            href={caminhoFicha}
-            aria-current={!abaTecnica && !abaDetalhes ? "page" : undefined}
-            className={classeAba(!abaTecnica && !abaDetalhes)}
-          >
-            Ficha do Feiticeiro
-          </Link>
+              <Link
+                href={caminhoDetalhes}
+                aria-current={abaDetalhes ? "page" : undefined}
+                className={classeAba(abaDetalhes)}
+              >
+                Detalhes
+              </Link>
+            </nav>
+          )}
 
-          <Link
-            href={caminhoTecnica}
-            aria-current={abaTecnica ? "page" : undefined}
-            className={classeAba(abaTecnica)}
-          >
-            Ficha da Técnica
-          </Link>
+          {modoEdicao && (
+            <section className="vtt-ficha-painel vtt-ficha-edicao" aria-label="Editar ficha">
+              {fichaJujutsu ? (
+                <FormularioPersonagem
+                  key={`${personagem.id}-${versao}-${abaTecnica ? "tecnica" : "feiticeiro"}`}
+                  campanhaId={campanhaId}
+                  edicao={{
+                    personagemId: personagem.id,
+                    versao,
+                    aba: abaTecnica ? "tecnica" : "feiticeiro",
+                    tecnica,
+                    retratoUrl,
+                    nome: personagem.nome,
+                    atributos: Object.fromEntries(
+                      atributosJujutsu.map(({ id }) => {
+                        const valor = atributos?.[id];
+                        return [id, typeof valor === "number" ? String(valor) : ""];
+                      }),
+                    ),
+                    especieId: especie?.id ?? "",
+                    origemId: origem?.id ?? "",
+                    escolhasOrigem: escolhasOrigem ?? {},
+                    estiloId: estilo?.id ?? "",
+                    periciaPrincipal,
+                    periciasExtras,
+                    talentoInicialId: talentoInicial?.id ?? "",
+                  }}
+                />
+              ) : (
+                <div>
+                  <FormularioEditarNome
+                    campanhaId={campanhaId}
+                    personagemId={personagem.id}
+                    nomeAtual={personagem.nome}
+                  />
+                </div>
+              )}
+            </section>
+          )}
 
-          <Link
-            href={caminhoDetalhes}
-            aria-current={abaDetalhes ? "page" : undefined}
-            className={classeAba(abaDetalhes)}
-          >
-            Detalhes
-          </Link>
-        </nav>
-      )}
+          {abaTecnica && !modoEdicao && (
+            <section className="vtt-ficha-painel vtt-ficha-texto">
+              {tecnica && atributosTecnicaFinais ? (
+                <>
+                  <h2 className="text-xl font-bold">{tecnica.nome}</h2>
+                  <p className="mt-2 whitespace-pre-wrap break-words">{tecnica.conceito}</p>
 
-      {modoEdicao && (
-        <section className="vtt-ficha-painel vtt-ficha-edicao" aria-label="Editar ficha">
-          {fichaJujutsu ? (
-            <FormularioPersonagem
-              key={`${personagem.id}-${versao}-${abaTecnica ? "tecnica" : "feiticeiro"}`}
-              campanhaId={campanhaId}
-              edicao={{
-                personagemId: personagem.id,
-                versao,
-                aba: abaTecnica ? "tecnica" : "feiticeiro",
-                tecnica,
-                retratoUrl,
-                nome: personagem.nome,
-                atributos: Object.fromEntries(
-                  atributosJujutsu.map(({ id }) => {
-                    const valor = atributos?.[id];
-                    return [id, typeof valor === "number" ? String(valor) : ""];
-                  }),
-                ),
-                especieId: especie?.id ?? "",
-                origemId: origem?.id ?? "",
-                escolhasOrigem: escolhasOrigem ?? {},
-                estiloId: estilo?.id ?? "",
-                periciaPrincipal,
-                periciasExtras,
-                talentoInicialId: talentoInicial?.id ?? "",
-              }}
-            />
-          ) : (
-            <div>
-              <FormularioEditarNome
+                  <h3 className="mt-6 font-semibold">Atributos da técnica</h3>
+                  <ul className="vtt-ficha-atributos-grade">
+                    {atributosTecnicaJujutsu.map(({ id, nome }) => {
+                      const base = tecnica.atributosBase[id];
+                      const total = atributosTecnicaFinais[id];
+                      const bonus = bonusDaOrigemNaTecnica(origem?.id ?? "", id, escolhasOrigem);
+
+                      return (
+                        <CartaoAtributo
+                          key={id}
+                          id={id}
+                          nome={nome}
+                          total={total}
+                          base={base}
+                          origem={bonus}
+                          progressao={total - base - bonus}
+                        />
+                      );
+                    })}
+                  </ul>
+
+                  <section className="mt-6" aria-labelledby="talentos-tecnica">
+                    <h3 id="talentos-tecnica" className="font-semibold">Talentos</h3>
+                    {talentosTecnica.length > 0 ? (
+                      <ul className="mt-3 grid gap-2">
+                        {talentosTecnica.map(({ atributo, nome, descricao }) => (
+                          <li key={atributo} className="vtt-ficha-item">
+                            <div className="flex flex-wrap items-baseline gap-2">
+                              <h4 className="font-semibold">{nome}</h4>
+                              <span className="vtt-tag-bronze rounded px-2 py-0.5 text-xs">
+                                {atributo}
+                              </span>
+                            </div>
+                            <p className="mt-1">{descricao}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2">Nenhum talento desbloqueado pelos atributos da técnica.</p>
+                    )}
+                  </section>
+
+                  <h3 className="mt-6 font-semibold">Habilidades</h3>
+                  <p className="vtt-ficha-item mt-2 whitespace-pre-wrap">
+                    {tecnica.habilidades || "Nenhuma habilidade registrada."}
+                  </p>
+
+                  {contexto.progressao.evolucoes.map(({ tecnica: desenvolvimento }, indice) =>
+                    desenvolvimento && (
+                      <div key={indice} className="vtt-ficha-item mt-3">
+                        <h4 className="font-semibold">{desenvolvimento.nome}</h4>
+                        <p className="text-sm text-zinc-300">
+                          Nível {indice + 2} · Expansão {desenvolvimento.tipo} · {desenvolvimento.custo} PEA
+                          {desenvolvimento.modificador && ` · ${desenvolvimento.modificador}`}
+                        </p>
+                        <p className="mt-1 whitespace-pre-wrap break-words">{desenvolvimento.descricao}</p>
+                      </div>
+                    ),
+                  )}
+
+                  <h3 className="mt-6 font-semibold">Votos Vinculativos</h3>
+                  <p className="mt-2 whitespace-pre-wrap break-words">
+                    {tecnica.votos || "Nenhum voto registrado."}
+                  </p>
+                </>
+              ) : (
+                <p>Esta ficha ainda não tem uma técnica registrada. Use Editar para preenchê-la.</p>
+              )}
+            </section>
+          )}
+
+          {abaDetalhes && (
+            <section className="vtt-ficha-painel vtt-ficha-texto vtt-ficha-detalhes" aria-labelledby="titulo-detalhes">
+              <h2 id="titulo-detalhes" className="text-xl font-bold">Detalhes do personagem</h2>
+              <FormularioDetalhes
+                key={`${personagem.id}-${versao}`}
                 campanhaId={campanhaId}
                 personagemId={personagem.id}
-                nomeAtual={personagem.nome}
+                versao={versao}
+                detalhes={detalhes}
               />
-            </div>
+            </section>
           )}
-        </section>
-      )}
 
-      {abaTecnica && !modoEdicao && (
-        <section className="vtt-ficha-painel vtt-ficha-texto">
-          {tecnica && atributosTecnicaFinais ? (
-            <>
-              <h2 className="text-xl font-bold">{tecnica.nome}</h2>
-              <p className="mt-2 whitespace-pre-wrap break-words">{tecnica.conceito}</p>
+          {layoutEmPaineis && !abaTecnica && !abaDetalhes && (
+            <div className="vtt-ficha-grade">
+              <section>
+                <h2 className="text-xl font-bold">Atributos</h2>
 
-              <h3 className="mt-6 font-semibold">Atributos da técnica</h3>
-              <ul className="vtt-ficha-atributos-grade">
-                {atributosTecnicaJujutsu.map(({ id, nome }) => {
-                  const base = tecnica.atributosBase[id];
-                  const total = atributosTecnicaFinais[id];
-                  const bonus = bonusDaOrigemNaTecnica(origem?.id ?? "", id, escolhasOrigem);
+                <ul className="vtt-ficha-atributos-grade">
+                  {atributosJujutsu.map(({ id, nome }) => {
+                    const base = atributos?.[id];
+                    if (typeof base !== "number") {
+                      return <CartaoAtributo key={id} id={id} nome={nome} />;
+                    }
 
-                  return (
-                    <CartaoAtributo
-                      key={id}
-                      id={id}
-                      nome={nome}
-                      total={total}
-                      base={base}
-                      origem={bonus}
-                      progressao={total - base - bonus}
-                    />
-                  );
-                })}
-              </ul>
-
-              <section className="mt-6" aria-labelledby="talentos-tecnica">
-                <h3 id="talentos-tecnica" className="font-semibold">Talentos</h3>
-                {talentosTecnica.length > 0 ? (
-                  <ul className="mt-3 grid gap-2">
-                    {talentosTecnica.map(({ atributo, nome, descricao }) => (
-                      <li key={atributo} className="vtt-ficha-item">
-                        <div className="flex flex-wrap items-baseline gap-2">
-                          <h4 className="font-semibold">{nome}</h4>
-                          <span className="vtt-tag-bronze rounded px-2 py-0.5 text-xs">
-                            {atributo}
-                          </span>
-                        </div>
-                        <p className="mt-1">{descricao}</p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2">Nenhum talento desbloqueado pelos atributos da técnica.</p>
-                )}
+                    const bonus = origem ? bonusDaOrigem(origem.id, id, escolhasOrigem) : 0;
+                    const total = contexto.atributosFinais[id] ?? base + bonus;
+                    return (
+                      <CartaoAtributo
+                        key={id}
+                        id={id}
+                        nome={nome}
+                        total={total}
+                        base={base}
+                        origem={bonus}
+                        progressao={total - base - bonus}
+                      />
+                    );
+                  })}
+                </ul>
               </section>
 
-              <h3 className="mt-6 font-semibold">Habilidades</h3>
-              <p className="vtt-ficha-item mt-2 whitespace-pre-wrap">
-                {tecnica.habilidades || "Nenhuma habilidade registrada."}
-              </p>
+              <div className="vtt-ficha-painel vtt-ficha-combate">
+                <PainelCombate
+                  campanhaId={campanhaId}
+                  personagemId={personagem.id}
+                  versao={versao}
+                  valores={combate}
+                />
+              </div>
 
-              {contexto.progressao.evolucoes.map(({ tecnica: desenvolvimento }, indice) =>
-                desenvolvimento && (
-                  <div key={indice} className="vtt-ficha-item mt-3">
-                    <h4 className="font-semibold">{desenvolvimento.nome}</h4>
-                    <p className="text-sm text-zinc-300">
-                      Nível {indice + 2} · Expansão {desenvolvimento.tipo} · {desenvolvimento.custo} PEA
-                      {desenvolvimento.modificador && ` · ${desenvolvimento.modificador}`}
-                    </p>
-                    <p className="mt-1 whitespace-pre-wrap break-words">{desenvolvimento.descricao}</p>
-                  </div>
-                ),
-              )}
+              <section className="vtt-ficha-largo" aria-labelledby="titulo-pericias">
+                <h2 id="titulo-pericias" className="text-xl font-bold">Perícias</h2>
 
-              <h3 className="mt-6 font-semibold">Votos Vinculativos</h3>
-              <p className="mt-2 whitespace-pre-wrap break-words">
-                {tecnica.votos || "Nenhum voto registrado."}
-              </p>
-            </>
-          ) : (
-            <p>Esta ficha ainda não tem uma técnica registrada. Use Editar para preenchê-la.</p>
+                <div className="vtt-ficha-pericias">
+                  {periciasPorGrau.map(({ nome, grau, pericias }) => (
+                    <section key={grau} className="vtt-ficha-item">
+                      <h3 className="font-semibold">
+                        {nome} <span>{exibirBonus(grau * 2)}</span>
+                      </h3>
+                      {pericias.length > 0 ? (
+                        <ul>
+                          {pericias.map((pericia) => <li key={pericia}>{pericia}</li>)}
+                        </ul>
+                      ) : (
+                        <p className="vtt-ficha-pericias-vazio">Nenhuma perícia neste grau.</p>
+                      )}
+                    </section>
+                  ))}
+                </div>
+              </section>
+            </div>
           )}
-        </section>
-      )}
+        </div>
 
-      {abaDetalhes && (
-        <section className="vtt-ficha-painel vtt-ficha-texto vtt-ficha-detalhes" aria-labelledby="titulo-detalhes">
-          <h2 id="titulo-detalhes" className="text-xl font-bold">Detalhes do personagem</h2>
-          <FormularioDetalhes
-            key={`${personagem.id}-${versao}`}
-            campanhaId={campanhaId}
-            personagemId={personagem.id}
-            versao={versao}
-            detalhes={detalhes}
-          />
-        </section>
-      )}
-
-      {fichaJujutsu && !modoEdicao && !abaTecnica && !abaDetalhes && (
-        <div className="vtt-ficha-grade">
-          <div className="vtt-ficha-painel vtt-ficha-largo">
-            {recursos ? (
-              <PainelRecursos
+        {layoutEmPaineis && (
+          <aside className="vtt-ficha-consulta" aria-label="Equipamentos e talentos">
+            <div className="vtt-ficha-painel vtt-ficha-inventario">
+              <InventarioPersonagem
+                key={personagem.id}
                 campanhaId={campanhaId}
                 personagemId={personagem.id}
-                recursos={recursos}
+                itens={itensInventario}
+                versao={versaoInventario}
+                capacidade={capacidade}
               />
-            ) : (
-              <p>Escolha a espécie em Editar para calcular os recursos.</p>
-            )}
-          </div>
-
-          <div className="vtt-ficha-painel vtt-ficha-combate">
-            <PainelCombate
-              campanhaId={campanhaId}
-              personagemId={personagem.id}
-              versao={versao}
-              valores={combate}
-            />
-          </div>
-
-          <section>
-            <h2 className="text-xl font-bold">Atributos</h2>
-
-            <ul className="vtt-ficha-atributos-grade">
-              {atributosJujutsu.map(({ id, nome }) => {
-                const base = atributos?.[id];
-                if (typeof base !== "number") {
-                  return <CartaoAtributo key={id} id={id} nome={nome} />;
-                }
-
-                const bonus = origem ? bonusDaOrigem(origem.id, id, escolhasOrigem) : 0;
-                const total = contexto.atributosFinais[id] ?? base + bonus;
-                return (
-                  <CartaoAtributo
-                    key={id}
-                    id={id}
-                    nome={nome}
-                    total={total}
-                    base={base}
-                    origem={bonus}
-                    progressao={total - base - bonus}
-                  />
-                );
-              })}
-            </ul>
-          </section>
-
-          <section className="vtt-ficha-largo" aria-labelledby="titulo-pericias">
-            <h2 id="titulo-pericias" className="text-xl font-bold">Perícias</h2>
-
-            <div className="vtt-ficha-pericias">
-              {periciasPorGrau.map(({ nome, grau, pericias }) => (
-                <section key={grau} className="vtt-ficha-item">
-                  <h3 className="font-semibold">
-                    {nome} <span>{exibirBonus(grau * 2)}</span>
-                  </h3>
-                  {pericias.length > 0 ? (
-                    <ul>
-                      {pericias.map((pericia) => <li key={pericia}>{pericia}</li>)}
-                    </ul>
-                  ) : (
-                    <p className="vtt-ficha-pericias-vazio">Nenhuma perícia neste grau.</p>
-                  )}
-                </section>
-              ))}
             </div>
 
             {estilo && (
-              <dl className="vtt-ficha-equipaveis">
-                <div><dt>Armaduras</dt><dd>{estilo.armaduras}</dd></div>
-                <div><dt>Armas</dt><dd>{estilo.armas}</dd></div>
-              </dl>
+              <section className="vtt-ficha-painel" aria-labelledby="titulo-equipaveis">
+                <h2 id="titulo-equipaveis" className="text-xl font-bold">Armas e armaduras</h2>
+                <dl className="vtt-ficha-equipaveis">
+                  <div><dt>Armaduras</dt><dd>{estilo.armaduras}</dd></div>
+                  <div><dt>Armas</dt><dd>{estilo.armas}</dd></div>
+                </dl>
+              </section>
             )}
-          </section>
 
-          <section className="vtt-ficha-largo scroll-mt-6" aria-labelledby="talentos">
-            <h2 id="talentos" className="text-xl font-bold">Talentos</h2>
+            <section className="vtt-ficha-painel" aria-labelledby="talentos">
+              <h2 id="talentos" className="text-xl font-bold">Talentos</h2>
 
-            {talentos.length > 0 ? (
-              <ul className="mt-3 grid gap-2">
-                {talentos.map(({ chave, nome, categoria, tag, detalhes }) => (
-                  <li key={chave} className="vtt-ficha-item">
-                    <div className="flex flex-wrap items-baseline gap-2">
-                      <h3 className="font-semibold">{nome}</h3>
-                      <span className={`rounded px-2 py-0.5 text-xs ${classesTagTalento[categoria]}`}>
-                        {tag}
-                      </span>
-                    </div>
-                    {detalhes.length === 1 ? (
-                      <p className="mt-1">{detalhes[0]}</p>
-                    ) : detalhes.length > 1 && (
-                      <ul className="mt-1 list-disc space-y-1 pl-5">
-                        {detalhes.map((detalhe, indice) => (
-                          <li key={indice}>{detalhe}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2">Esta ficha ainda não tem talentos registrados.</p>
-            )}
-          </section>
+              {talentos.length > 0 ? (
+                <ul className="mt-3 grid gap-2">
+                  {talentos.map(({ chave, nome, categoria, tag, detalhes }) => (
+                    <li key={chave} className="vtt-ficha-item">
+                      <div className="flex flex-wrap items-baseline gap-2">
+                        <h3 className="font-semibold">{nome}</h3>
+                        <span className={`rounded px-2 py-0.5 text-xs ${classesTagTalento[categoria]}`}>
+                          {tag}
+                        </span>
+                      </div>
+                      {detalhes.length === 1 ? (
+                        <p className="mt-1">{detalhes[0]}</p>
+                      ) : detalhes.length > 1 && (
+                        <ul className="mt-1 list-disc space-y-1 pl-5">
+                          {detalhes.map((detalhe, indice) => (
+                            <li key={indice}>{detalhe}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2">Esta ficha ainda não tem talentos registrados.</p>
+              )}
+            </section>
+          </aside>
+        )}
+      </div>
 
-          <div className="vtt-ficha-painel vtt-ficha-largo vtt-ficha-inventario">
-            <InventarioPersonagem
-              key={personagem.id}
-              campanhaId={campanhaId}
-              personagemId={personagem.id}
-              itens={itensInventario}
-              versao={versaoInventario}
-              capacidade={capacidade}
-            />
-          </div>
-        </div>
-      )}
       {!modoEdicao && (
         <DestinoPersonagem
           key={`${personagemId}-${morto}`}
