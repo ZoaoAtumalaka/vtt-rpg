@@ -8,6 +8,8 @@ import {
 } from "../novo/estilos-jujutsu";
 import { bonusDaOrigem, lerEscolhasOrigem, origensJujutsu, periciasDaOrigem } from "../novo/origens-jujutsu";
 
+import { lerAtributosDaRestricao } from "../novo/peculiaridades-jujutsu";
+
 export const expPorNivel = 10;
 export const nivelMaximo = 10;
 export const pontosPorNivel = 10;
@@ -105,6 +107,8 @@ export function talentosDaProgressao(progressao: ProgressaoJujutsu) {
 
 export function calcularProgressaoFicha(dados: Record<string, unknown> | null) {
   const ficha = dados ?? {};
+  const restricaoCelestial = ficha.peculiaridadeId === "restricao-celestial";
+  const atributosRestricao = restricaoCelestial ? lerAtributosDaRestricao(ficha.atributosRestricao) : [];
   const progressao = lerProgressao(ficha.progressao);
   const nivel = progressao.evolucoes.length + 1;
   const proximo = nivel + 1;
@@ -117,7 +121,7 @@ export function calcularProgressaoFicha(dados: Record<string, unknown> | null) {
   const tecnica = lerTecnicaSalva(ficha.tecnica);
   const atributosFinais = Object.fromEntries(atributosJujutsu.map(({ id }) => {
     const valor = base[id];
-    return [id, (typeof valor === "number" ? valor : 0) + bonusDaOrigem(origem?.id ?? "", id, escolhas)];
+    return [id, (typeof valor === "number" ? valor : 0) + bonusDaOrigem(origem?.id ?? "", id, escolhas) + Number(atributosRestricao.includes(id))];
   }));
   const treino = estilo && origem
     ? prepararPericiasDoEstilo(
@@ -130,7 +134,7 @@ export function calcularProgressaoFicha(dados: Record<string, unknown> | null) {
     : [];
   const treinadas = new Set([...(treino?.treinadas ?? []), ...textos(ficha.periciasExtras)]);
   const ranks = Object.fromEntries(pericias.map((nome) => [nome, treinadas.has(nome) ? 1 : 0]));
-  const atributosTecnica = tecnica
+  const atributosTecnica = tecnica && !restricaoCelestial
     ? calcularAtributosTecnica(tecnica.atributosBase, origem?.id ?? "", escolhas)
     : { ...atributosTecnicaZerados };
   const ataque = { fisico: 0, amaldicoado: 0 };
@@ -139,7 +143,7 @@ export function calcularProgressaoFicha(dados: Record<string, unknown> | null) {
   progressao.evolucoes.forEach((evolucao, indice) => {
     if ((indice + 2) % 2 === 0) {
       const atributo = atributosTecnicaJujutsu.find(({ id }) => id === evolucao.atributoId);
-      if (atributo) atributosTecnica[atributo.id] += 1;
+      if (atributo && !restricaoCelestial) atributosTecnica[atributo.id] += 1;
       if (evolucao.ataque === "fisico" || evolucao.ataque === "amaldicoado") ataque[evolucao.ataque] += 2;
       if (evolucao.defesa === "fisico" || evolucao.defesa === "amaldicoado") defesa[evolucao.defesa] += 2;
     } else {
@@ -163,7 +167,7 @@ export function calcularProgressaoFicha(dados: Record<string, unknown> | null) {
     .filter((talento) => talento.nivelMinimo === faixa && !adquiridos.has(talento.id));
 
   return {
-    progressao, nivel, proximo, pronto, atributosFinais, atributosTecnica, ranks,
+    progressao, nivel, proximo, pronto, atributosFinais, atributosTecnica, ranks, restricaoCelestial,
     ataque, defesa, disponiveis, talentos,
   };
 }
@@ -208,7 +212,8 @@ export function validarEvolucao(contexto: ContextoProgressao, formulario: FormDa
   const proximo = contexto.proximo;
   const pvBruto = formulario.get("pv");
   const pv = typeof pvBruto === "string" && /^(10|[0-9])$/.test(pvBruto) ? Number(pvBruto) : NaN;
-  const atributoId = texto(formulario.get("atributoId"));
+  const atributoId = proximo % 2 === 0 && contexto.restricaoCelestial
+    ? "" : texto(formulario.get("atributoId"));
 
   if (!Number.isInteger(pv)) return "Distribua os 10 pontos entre PV e PEA.";
   const evolucao: Evolucao = {
@@ -216,7 +221,9 @@ export function validarEvolucao(contexto: ContextoProgressao, formulario: FormDa
   };
 
   if (proximo % 2 === 0) {
-    if (!atributosTecnicaJujutsu.some(({ id }) => id === atributoId)) return "Escolha um atributo de técnica.";
+    if (!contexto.restricaoCelestial && !atributosTecnicaJujutsu.some(({ id }) => id === atributoId)) {
+      return "Escolha um atributo de técnica.";
+    }
     const ataque = texto(formulario.get("ataque"));
     const defesa = texto(formulario.get("defesa"));
     if (!tiposDeCombate.some(({ id }) => id === ataque) || !tiposDeCombate.some(({ id }) => id === defesa)) {
@@ -233,7 +240,7 @@ export function validarEvolucao(contexto: ContextoProgressao, formulario: FormDa
       return "Descreva a habilidade nova ou a camada adicionada.";
     }
     if (!Number.isInteger(custo) || custo > tetoDaHabilidade(proximo)) {
-      return `O custo precisa ser um inteiro entre 0 e ${tetoDaHabilidade(proximo)} PEA.`;
+      return `O custo precisa ser um inteiro entre 0 e ${tetoDaHabilidade(proximo)} ${contexto.restricaoCelestial ? "PE" : "PEA"}.`;
     }
     if (tipo === "horizontal") {
       if (!modificadoresHorizontais.includes(modificador)) return "Escolha o modificador da expansão horizontal.";

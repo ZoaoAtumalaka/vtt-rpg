@@ -23,6 +23,7 @@ import {
   talentosGeraisIniciais,
 } from "../novo/estilos-jujutsu";
 import FormularioPersonagem from "../novo/formulario-personagem";
+import { lerAtributosDaRestricao, lerPeculiaridade } from "../novo/peculiaridades-jujutsu";
 import {
   bonusDaOrigem,
   lerEscolhasOrigem,
@@ -71,13 +72,14 @@ const simbolosAtributos = {
   "energia-positiva": "✦",
 };
 
-function CartaoAtributo({ id, nome, total, base, origem = 0, progressao = 0 }: {
+function CartaoAtributo({ id, nome, total, base, origem = 0, progressao = 0, peculiaridade = 0 }: {
   id: keyof typeof simbolosAtributos;
   nome: string;
   total?: number;
   base?: number;
   origem?: number;
   progressao?: number;
+  peculiaridade?: number;
 }) {
   return (
     <li className="vtt-ficha-atributo" data-atributo={id}>
@@ -90,10 +92,11 @@ function CartaoAtributo({ id, nome, total, base, origem = 0, progressao = 0 }: {
       <strong className="vtt-ficha-atributo-valor">
         {total === undefined ? "—" : exibirBonus(total)}
       </strong>
-      {base !== undefined && (origem !== 0 || progressao !== 0) && (
+      {base !== undefined && (origem !== 0 || progressao !== 0 || peculiaridade !== 0) && (
         <small>
           {exibirBonus(base)} base
           {origem !== 0 && ` · ${exibirBonus(origem)} origem`}
+          {peculiaridade !== 0 && ` · ${exibirBonus(peculiaridade)} Restrição Celestial`}
           {progressao !== 0 && ` · ${exibirBonus(progressao)} progressão`}
         </small>
       )}
@@ -184,6 +187,8 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   const retratoUrl = retratoId ? urlRetrato(campanhaId, personagemId, retratoId) : undefined;
 
   const contexto = calcularProgressaoFicha(dadosFicha);
+  const peculiaridade = lerPeculiaridade(dadosFicha?.peculiaridadeId);
+  const atributosRestricao = contexto.restricaoCelestial ? lerAtributosDaRestricao(dadosFicha?.atributosRestricao) : [];
   const tecnica = lerTecnicaSalva(dadosFicha?.tecnica);
   const atributosTecnicaFinais = tecnica ? contexto.atributosTecnica : null;
   const talentoShikigami = fichaJujutsu ? talentoDeShikigami(atributosTecnicaFinais) : null;
@@ -369,6 +374,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                   <div><dt>Origem</dt><dd>{origem?.nome ?? "—"}</dd></div>
                   <div><dt>Espécie</dt><dd>{especie?.nome ?? "—"}</dd></div>
                   <div><dt>Estilo</dt><dd>{estilo?.nome ?? "—"}</dd></div>
+                  {peculiaridade && <div><dt>Peculiaridade</dt><dd>{peculiaridade.nome}</dd></div>}
                 </dl>
               )}
 
@@ -412,6 +418,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                   campanhaId={campanhaId}
                   personagemId={personagem.id}
                   recursos={recursos}
+                  restricaoCelestial={contexto.restricaoCelestial}
                 />
               ) : (
                 <>
@@ -442,7 +449,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                 aria-current={abaTecnica ? "page" : undefined}
                 className={classeAba(abaTecnica)}
               >
-                Ficha da Técnica
+                {contexto.restricaoCelestial ? "Arte Marcial" : "Ficha da Técnica"}
               </Link>
 
               <Link
@@ -474,6 +481,8 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                     tecnica,
                     retratoUrl,
                     nome: personagem.nome,
+                    peculiaridadeId: peculiaridade?.id,
+                    atributosRestricao,
                     atributos: Object.fromEntries(
                       atributosJujutsu.map(({ id }) => {
                         const valor = atributos?.[id];
@@ -513,7 +522,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                     {atributosTecnicaJujutsu.map(({ id, nome }) => {
                       const base = tecnica.atributosBase[id];
                       const total = atributosTecnicaFinais[id];
-                      const bonus = bonusDaOrigemNaTecnica(origem?.id ?? "", id, escolhasOrigem);
+                      const bonus = contexto.restricaoCelestial ? 0 : bonusDaOrigemNaTecnica(origem?.id ?? "", id, escolhasOrigem);
 
                       return (
                         <CartaoAtributo
@@ -560,7 +569,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                       <div key={indice} className="vtt-ficha-item mt-3">
                         <h4 className="font-semibold">{desenvolvimento.nome}</h4>
                         <p className="text-sm text-zinc-300">
-                          Nível {indice + 2} · Expansão {desenvolvimento.tipo} · {desenvolvimento.custo} PEA
+                          Nível {indice + 2} · Expansão {desenvolvimento.tipo} · {desenvolvimento.custo} {contexto.restricaoCelestial ? "PE" : "PEA"}
                           {desenvolvimento.modificador && ` · ${desenvolvimento.modificador}`}
                         </p>
                         <p className="mt-1 whitespace-pre-wrap break-words">{desenvolvimento.descricao}</p>
@@ -582,6 +591,12 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
           {abaDetalhes && (
             <section className="vtt-ficha-painel vtt-ficha-texto vtt-ficha-detalhes" aria-labelledby="titulo-detalhes">
               <h2 id="titulo-detalhes" className="text-xl font-bold">Detalhes do personagem</h2>
+              {peculiaridade && (
+                <div className="vtt-ficha-item mt-3">
+                  <h3 className="font-semibold">{peculiaridade.nome}</h3>
+                  <p className="mt-1 text-sm">{peculiaridade.descricao}</p>
+                </div>
+              )}
               <FormularioDetalhes
                 key={`${personagem.id}-${versao}`}
                 campanhaId={campanhaId}
@@ -614,7 +629,8 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                     }
 
                     const bonus = origem ? bonusDaOrigem(origem.id, id, escolhasOrigem) : 0;
-                    const total = contexto.atributosFinais[id] ?? base + bonus;
+                    const bonusRestricao = Number(atributosRestricao.includes(id));
+                    const total = contexto.atributosFinais[id] ?? base + bonus + bonusRestricao;
                     return (
                       <CartaoAtributo
                         key={id}
@@ -623,7 +639,8 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                         total={total}
                         base={base}
                         origem={bonus}
-                        progressao={total - base - bonus}
+                        peculiaridade={bonusRestricao}
+                        progressao={total - base - bonus - bonusRestricao}
                       />
                     );
                   })}

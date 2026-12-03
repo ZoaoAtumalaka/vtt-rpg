@@ -33,6 +33,8 @@ import {
   periciasDaOrigem,
 } from "./origens-jujutsu";
 
+import { lerAtributosDaRestricao, lerPeculiaridade } from "./peculiaridades-jujutsu";
+
 const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export async function criarPersonagem(
@@ -87,6 +89,24 @@ async function salvarPersonagem(
     return "Escolha uma espécie válida.";
   }
 
+  const peculiaridadeRecebida = formData.get("peculiaridadeId");
+  const peculiaridade = lerPeculiaridade(peculiaridadeRecebida);
+  if ((peculiaridadeRecebida && !peculiaridade) || peculiaridade?.indisponivel) {
+    return "Escolha uma Peculiaridade disponível para esta ficha.";
+  }
+  if (peculiaridade && especie.id !== "humano") {
+    return "Esta Peculiaridade exige a espécie Humano.";
+  }
+
+  const restricaoCelestial = peculiaridade?.id === "restricao-celestial";
+  const bonusRecebidos = formData.getAll("atributosRestricao");
+  const atributosRestricao = lerAtributosDaRestricao(bonusRecebidos);
+  if (restricaoCelestial
+    ? atributosRestricao.length !== 3 || bonusRecebidos.length !== 3
+    : bonusRecebidos.length !== 0) {
+    return "Escolha três atributos diferentes para a Restrição Celestial.";
+  }
+
   const origemId = formData.get("origemId");
   const origem = origensJujutsu.find((opcao) => opcao.id === origemId);
 
@@ -122,7 +142,7 @@ async function salvarPersonagem(
     valoresUsados.add(valor);
     const base = Number(valor);
     atributos[id] = base;
-    atributosFinais[id] = base + bonusDaOrigem(origem.id, id, escolhasOrigem);
+    atributosFinais[id] = base + bonusDaOrigem(origem.id, id, escolhasOrigem) + Number(atributosRestricao.includes(id));
   }
 
   const estiloId = formData.get("estiloId");
@@ -157,7 +177,7 @@ async function salvarPersonagem(
 
   if (
     periciasExtras.length !== extrasRecebidas.length ||
-    periciasExtras.length !== treinoEstilo.quantidadeExtras ||
+    periciasExtras.length !== treinoEstilo.quantidadeExtras + (restricaoCelestial ? 3 : 0) ||
     new Set(periciasExtras).size !== periciasExtras.length ||
     !periciasExtras.every((pericia) => treinoEstilo.disponiveis.includes(pericia))
   ) {
@@ -186,10 +206,14 @@ async function salvarPersonagem(
     atributosBase[id] = Number(valor);
   }
 
-  const erroTecnica = validarAtributosTecnica(atributosBase, origem.id, escolhasOrigem);
+  if (restricaoCelestial && Object.values(atributosBase).some((valor) => valor !== 0)) {
+    return "Os atributos de técnica da Restrição Celestial ficam em zero.";
+  }
+
+  const erroTecnica = restricaoCelestial ? null : validarAtributosTecnica(atributosBase, origem.id, escolhasOrigem);
   if (erroTecnica) return erroTecnica;
 
-  const atributosTecnica = calcularAtributosTecnica(atributosBase, origem.id, escolhasOrigem);
+  const atributosTecnica = restricaoCelestial ? atributosTecnicaZerados : calcularAtributosTecnica(atributosBase, origem.id, escolhasOrigem);
   const talentoInicialId = formData.get("talentoInicialId");
   const talentoInicial = [...estilo.talentosIniciais, ...talentosGeraisIniciais]
     .find((talento) => talento.id === talentoInicialId);
@@ -211,6 +235,8 @@ async function salvarPersonagem(
 
   const dadosFicha = {
     especieId: especie.id,
+    peculiaridadeId: peculiaridade?.id ?? null,
+    atributosRestricao,
     atributos,
     origemId: origem.id,
     escolhasOrigem,
@@ -490,6 +516,9 @@ async function persistirEdicao(
             : 0;
 
         if (versao !== versaoAtual) return "conflito";
+        if (nome !== undefined && (dadosAnteriores.peculiaridadeId ?? null) !== alteracoes.peculiaridadeId) {
+          return "peculiaridade-inalterada";
+        }
 
         const alterado = await tx.personagem.updateMany({
           where: filtroEdicao,
@@ -510,6 +539,7 @@ async function persistirEdicao(
       { isolationLevel: "Serializable" },
     );
 
+    if (resultado === "peculiaridade-inalterada") return "A Peculiaridade é definida na criação da ficha.";
     if (resultado === "conflito") return mensagemConflito;
     if (resultado === "sem-acesso") return "Você não tem permissão para editar esta ficha.";
 

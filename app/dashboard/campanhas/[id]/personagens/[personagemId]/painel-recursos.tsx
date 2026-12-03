@@ -9,11 +9,12 @@ type Props = {
   campanhaId: string;
   personagemId: string;
   recursos: EstadoDosRecursos;
+  restricaoCelestial?: boolean;
 };
 
 const classeBotao = "vtt-ficha-recurso-botao";
 
-export default function PainelRecursos({ campanhaId, personagemId, recursos }: Props) {
+export default function PainelRecursos({ campanhaId, personagemId, recursos, restricaoCelestial }: Props) {
   const [erro, ajustar, salvando] = useActionState(
     ajustarRecursoPersonagem.bind(null, campanhaId, personagemId),
     "",
@@ -24,6 +25,9 @@ export default function PainelRecursos({ campanhaId, personagemId, recursos }: P
     "",
   );
   const ocupado = salvando || salvandoMaximos;
+  const definicoes = recursosJujutsu.map((recurso) => restricaoCelestial && recurso.id === "pea"
+    ? { ...recurso, nome: "PE", descricao: "Pontos de Energia" }
+    : recurso);
 
   return (
     <>
@@ -31,7 +35,7 @@ export default function PainelRecursos({ campanhaId, personagemId, recursos }: P
         <h2 id="titulo-recursos" className="text-xl font-bold">Recursos</h2>
 
         <div className="vtt-ficha-recursos">
-          {recursosJujutsu.map(({ id, nome, descricao }) => {
+          {definicoes.map(({ id, nome, descricao }) => {
             const { atual, maximo } = recursos[id];
             const acima = Math.max(0, atual - maximo);
             const preenchimento = maximo > 0
@@ -91,7 +95,7 @@ export default function PainelRecursos({ campanhaId, personagemId, recursos }: P
         <form action={ajustarMaximos} className="mt-3 space-y-3" aria-busy={salvandoMaximos}>
           <p className="text-sm">Preencha só os máximos que quer mudar. O ajuste acompanha a progressão.</p>
           <div className="vtt-ficha-campos">
-            {recursosJujutsu.map(({ id, nome }) => (
+            {definicoes.map(({ id, nome }) => (
               <label key={id}>
                 {nome} máximo
                 <input type="number" name={`maximo-${id}`} min={0} max={maiorMaximoDeRecurso}

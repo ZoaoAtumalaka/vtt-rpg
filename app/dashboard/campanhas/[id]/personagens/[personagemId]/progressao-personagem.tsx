@@ -19,6 +19,8 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
   const exp = progressao.exp;
   const prontoParaEvoluir = exp === expPorNivel && nivel < nivelMaximo;
   const nivelPar = proximo % 2 === 0;
+  const evoluiAtributo = !nivelPar || !contexto.restricaoCelestial;
+  const energia = contexto.restricaoCelestial ? "PE" : "PEA";
   const janela = useRef<HTMLDialogElement>(null);
   const [pv, setPv] = useState(0);
   const [atributoId, setAtributoId] = useState("");
@@ -44,7 +46,7 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
     motivo: motivoTalentoDaEvolucao(contexto, talento, atributoId, pericias),
   }));
   const talentoValido = opcoesTalento.some(({ talento, motivo }) => talento.id === talentoId && !motivo);
-  const prontoParaSalvar = Boolean(atributoId) &&
+  const prontoParaSalvar = (!evoluiAtributo || Boolean(atributoId)) &&
     (nivelPar || (pericias.length === limitePericias && talentoValido));
 
   return (
@@ -98,7 +100,7 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
               <input type="hidden" name="expAtual" value={exp} />
 
               <fieldset className="rounded-lg border border-zinc-700 p-3">
-                <legend className="px-1 font-semibold">Distribua +{pontosPorNivel} entre PV e PEA máximos</legend>
+                <legend className="px-1 font-semibold">Distribua +{pontosPorNivel} entre PV e {energia} máximos</legend>
                 <label className="grid gap-1">
                   Pontos em PV
                   <select name="pv" value={pv} className={campo} onChange={(e) => setPv(Number(e.target.value))}>
@@ -107,22 +109,24 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
                     ))}
                   </select>
                 </label>
-                <p className="mt-2 text-sm">PV +{pv} · PEA +{pontosPorNivel - pv}</p>
+                <p className="mt-2 text-sm">PV +{pv} · {energia} +{pontosPorNivel - pv}</p>
               </fieldset>
 
-              <label className="grid gap-1">
-                +1 em um atributo {nivelPar ? "de técnica" : "do feiticeiro"}
-                <select name="atributoId" className={campo} required value={atributoId} onChange={(e) => {
-                  setAtributoId(e.target.value);
-                  setPericias([]);
-                  setTalentoId("");
-                }}>
-                  <option value="">Selecione</option>
-                  {(nivelPar ? atributosTecnicaJujutsu : atributosJujutsu).map(({ id, nome }) => (
-                    <option key={id} value={id}>{nome}</option>
-                  ))}
-                </select>
-              </label>
+              {evoluiAtributo && (
+                <label className="grid gap-1">
+                  +1 em um atributo {nivelPar ? "de técnica" : "do feiticeiro"}
+                  <select name="atributoId" className={campo} required value={atributoId} onChange={(e) => {
+                    setAtributoId(e.target.value);
+                    setPericias([]);
+                    setTalentoId("");
+                  }}>
+                    <option value="">Selecione</option>
+                    {(nivelPar ? atributosTecnicaJujutsu : atributosJujutsu).map(({ id, nome }) => (
+                      <option key={id} value={id}>{nome}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               {nivelPar ? (
                 <>
@@ -145,7 +149,7 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
                   </fieldset>
 
                   <fieldset className="grid gap-2 rounded-lg border border-zinc-700 p-3">
-                    <legend className="px-1 font-semibold">Desenvolvimento de técnica</legend>
+                    <legend className="px-1 font-semibold">{contexto.restricaoCelestial ? "Desenvolvimento de arte marcial" : "Desenvolvimento de técnica"}</legend>
                     <label className="grid gap-1">
                       Expansão
                       <select name="tipo" className={campo} value={tipo} onChange={(e) => setTipo(e.target.value)}>
@@ -155,9 +159,9 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
                     </label>
                     <p className="text-sm">
                       {tipo === "vertical"
-                        ? "Crie uma habilidade que venha da regra central da sua técnica."
+                        ? (contexto.restricaoCelestial ? "Crie uma habilidade para a sua arte marcial." : "Crie uma habilidade que venha da regra central da sua técnica.")
                         : "Escolha um modificador que a habilidade ainda não tenha e some ao custo atual."}
-                      {" "}Teto neste nível: {tetoDaHabilidade(proximo)} PEA.
+                      {" "}Teto neste nível: {tetoDaHabilidade(proximo)} {energia}.
                     </p>
                     <label className="grid gap-1">
                       {tipo === "vertical" ? "Nome da habilidade nova" : "Nome da habilidade existente"}
@@ -173,7 +177,7 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
                       </label>
                     )}
                     <label className="grid gap-1">
-                      Custo total em PEA
+                      Custo total em {energia}
                       <input name="custo" type="number" min={0} max={tetoDaHabilidade(proximo)} step={1} className={campo} required />
                     </label>
                     <label className="grid gap-1">

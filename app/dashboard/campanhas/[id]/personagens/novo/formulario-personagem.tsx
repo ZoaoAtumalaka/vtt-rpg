@@ -46,8 +46,11 @@ import {
   resumoEscolhasOrigem,
 } from "./origens-jujutsu";
 
+import { lerPeculiaridade, peculiaridadesJujutsu } from "./peculiaridades-jujutsu";
+
 const etapasCriacao = [
   "identidade",
+  "peculiaridade",
   "atributos",
   "especie",
   "origem",
@@ -73,6 +76,8 @@ type Props = {
     tecnica: TecnicaJujutsu | null;
     retratoUrl?: string;
     nome: string;
+    peculiaridadeId?: string;
+    atributosRestricao?: AtributoJujutsu[];
     atributos: Partial<Record<AtributoJujutsu, string>>;
     especieId: string;
     origemId: string;
@@ -93,6 +98,10 @@ function exibirBonus(valor: number) {
 export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
   const [etapa, setEtapa] = useState<Etapa>(edicao?.aba === "tecnica" ? "conceito-tecnica" : "identidade");
   const [nome, setNome] = useState(edicao?.nome ?? "");
+  const [peculiaridadeId, setPeculiaridadeId] = useState(edicao?.peculiaridadeId ?? "");
+  const [atributosRestricao, setAtributosRestricao] = useState<AtributoJujutsu[]>(edicao?.atributosRestricao ?? []);
+  const peculiaridade = lerPeculiaridade(peculiaridadeId);
+  const restricaoCelestial = peculiaridadeId === "restricao-celestial";
   const [atributos, setAtributos] = useState<Record<AtributoJujutsu, string>>({
     vigor: edicao?.atributos.vigor ?? "",
     agilidade: edicao?.atributos.agilidade ?? "",
@@ -172,16 +181,18 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
   const atributosPreenchidos = atributosJujutsu.every(
     ({ id }) => bonusIniciais.some((bonus) => String(bonus) === atributos[id]),
-  ) && new Set(Object.values(atributos)).size === atributosJujutsu.length;
+  ) && new Set(Object.values(atributos)).size === atributosJujutsu.length
+    && (!restricaoCelestial || atributosRestricao.length === 3);
 
   const atributosFinais = Object.fromEntries(
     atributosJujutsu.map(({ id }) => [
       id,
-      Number(atributos[id]) + bonusDaOrigem(origemId, id, escolhasValidas),
+      Number(atributos[id]) + bonusDaOrigem(origemId, id, escolhasValidas)
+        + Number(restricaoCelestial && atributosRestricao.includes(id)),
     ]),
   );
 
-  const treinoEstilo =
+  const treinoNormal =
     estilo && origem && escolhasValidas
       ? prepararPericiasDoEstilo(
           estilo,
@@ -191,6 +202,10 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
         )
       : null;
 
+  const treinoEstilo = treinoNormal && {
+    ...treinoNormal,
+    quantidadeExtras: treinoNormal.quantidadeExtras + (restricaoCelestial ? 3 : 0),
+  };
   const extrasSelecionadas = treinoEstilo
     ? [...new Set(periciasExtras)]
         .filter((pericia) => treinoEstilo.disponiveis.includes(pericia))
@@ -213,11 +228,11 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
     ...extrasSelecionadas,
   ];
 
-  const atributosTecnicaFinais = calcularAtributosTecnica(
+  const atributosTecnicaFinais = restricaoCelestial ? atributosTecnicaZerados : calcularAtributosTecnica(
     tecnica.atributosBase, origemId, escolhasValidas,
   );
   const pontosRestantes = pontosTecnicaIniciais - pontosUsadosNaTecnica(tecnica.atributosBase);
-  const erroTecnica = validarAtributosTecnica(tecnica.atributosBase, origemId, escolhasValidas);
+  const erroTecnica = restricaoCelestial ? null : validarAtributosTecnica(tecnica.atributosBase, origemId, escolhasValidas);
   const tecnicaCompleta = Boolean(
     tecnica.nome.trim() && tecnica.conceito.trim() && tecnica.habilidades.trim() && !erroTecnica,
   );
@@ -273,26 +288,30 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
     </div>
   ) : null;
 
-  const numeroDaEtapa = etapasCriacao.indexOf(etapa) + 1;
+  const etapas: readonly Etapa[] = restricaoCelestial
+    ? etapasCriacao.filter((item) => item !== "atributos-tecnica")
+    : etapasCriacao;
+  const numeroDaEtapa = etapas.indexOf(etapa) + 1;
+  const tituloEtapa = (titulo: string) => edicao ? titulo : `${numeroDaEtapa}. ${titulo}`;
 
   return (
     <section className="mt-6 flex flex-col gap-3">
       {!edicao && (
         <div className="vtt-criacao-progresso">
           <label htmlFor="progresso-criacao">
-            Etapa {numeroDaEtapa} de {etapasCriacao.length}
+            Etapa {numeroDaEtapa} de {etapas.length}
           </label>
           <progress
             id="progresso-criacao"
             value={numeroDaEtapa}
-            max={etapasCriacao.length}
+            max={etapas.length}
           />
         </div>
       )}
 
       {etapa === "identidade" && (
         <>
-          <h2 className="text-xl font-bold">1. Identidade</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Identidade")}</h2>
 
           <label htmlFor="nome">Nome do personagem</label>
           <input
@@ -306,16 +325,48 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           <button
             type="button"
             disabled={!nome.trim()}
-            onClick={() => setEtapa("atributos")}
+            onClick={() => setEtapa(edicao ? "atributos" : "peculiaridade")}
           >
             Continuar
           </button>
         </>
       )}
 
+      {etapa === "peculiaridade" && !edicao && (
+        <>
+          <h2 className="text-xl font-bold">{tituloEtapa("Peculiaridades")}</h2>
+          <fieldset className="grid gap-3">
+            <legend className="mb-2">Escolha no máximo uma Peculiaridade.</legend>
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-700 p-3">
+              <input type="radio" name="peculiaridade-opcao" checked={peculiaridadeId === ""}
+                onChange={() => setPeculiaridadeId("")} />
+              <span className="font-semibold">Sem Peculiaridade</span>
+            </label>
+            {peculiaridadesJujutsu.map((opcao) => (
+              <label key={opcao.id} className="flex items-start gap-3 rounded-lg border border-zinc-700 p-3">
+                <input type="radio" name="peculiaridade-opcao" value={opcao.id}
+                  checked={peculiaridadeId === opcao.id} disabled={opcao.indisponivel !== null}
+                  onChange={() => {
+                    setPeculiaridadeId(opcao.id);
+                    setEspecieId("humano");
+                  }} />
+                <span className="grid gap-1">
+                  <strong>{opcao.nome}</strong>
+                  <span className="text-sm">{opcao.requisitos}</span>
+                  <span className="text-sm">{opcao.descricao}</span>
+                  {opcao.indisponivel && <span className="text-sm font-semibold">{opcao.indisponivel}</span>}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <button type="button" onClick={() => setEtapa("identidade")}>Voltar</button>
+          <button type="button" onClick={() => setEtapa("atributos")}>Continuar</button>
+        </>
+      )}
+
       {etapa === "atributos" && (
         <>
-          <h2 className="text-xl font-bold">2. Atributos</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Atributos")}</h2>
           <p>Distribua os valores +3, +2, 0 e −1. Use cada valor uma vez.</p>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -350,7 +401,22 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
             ))}
           </div>
 
-          <button type="button" onClick={() => setEtapa("identidade")}>Voltar</button>
+          {restricaoCelestial && (
+            <fieldset className="grid gap-2">
+              <legend className="mb-2">Restrição Celestial · +1 em três atributos ({atributosRestricao.length}/3)</legend>
+              {atributosJujutsu.map(({ id, nome }) => (
+                <label key={id} className="flex items-center gap-2">
+                  <input type="checkbox" checked={atributosRestricao.includes(id)}
+                    disabled={!atributosRestricao.includes(id) && atributosRestricao.length >= 3}
+                    onChange={(evento) => setAtributosRestricao((atuais) => evento.target.checked
+                      ? [...atuais, id]
+                      : atuais.filter((item) => item !== id))} />
+                  {nome}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <button type="button" onClick={() => setEtapa(edicao ? "identidade" : "peculiaridade")}>Voltar</button>
           <button
             type="button"
             disabled={!atributosPreenchidos}
@@ -363,7 +429,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "especie" && (
         <>
-          <h2 className="text-xl font-bold">3. Espécie</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Espécie")}</h2>
           <label htmlFor="especie">Escolha uma espécie</label>
           <select
             id="especie"
@@ -373,7 +439,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             <option value="">Selecione uma opção</option>
             {especies.map((opcao) => (
-              <option key={opcao.id} value={opcao.id}>{opcao.nome}</option>
+              <option key={opcao.id} value={opcao.id} disabled={Boolean(peculiaridade) && opcao.id !== "humano"}>{opcao.nome}</option>
             ))}
           </select>
 
@@ -392,7 +458,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "origem" && (
         <>
-          <h2 className="text-xl font-bold">4. Origem</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Origem")}</h2>
           <label htmlFor="origem">Escolha uma origem</label>
           <select
             id="origem"
@@ -453,7 +519,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "estilo" && (
         <>
-          <h2 className="text-xl font-bold">5. Estilo e perícias</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Estilo e perícias")}</h2>
           <label htmlFor="estilo">Escolha um estilo</label>
           <select
             id="estilo"
@@ -546,9 +612,9 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "conceito-tecnica" && (
         <>
-          <h2 className="text-xl font-bold">6. Nome e conceito da técnica</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa(restricaoCelestial ? "Nome e conceito da arte marcial" : "Nome e conceito da técnica")}</h2>
 
-          <label htmlFor="tecnica-nome">Nome da técnica</label>
+          <label htmlFor="tecnica-nome">{restricaoCelestial ? "Nome da arte marcial" : "Nome da técnica"}</label>
           <input
             id="tecnica-nome"
             className={classeCampo}
@@ -561,8 +627,9 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
           <label htmlFor="tecnica-conceito">Conceito</label>
           <p id="tecnica-conceito-ajuda">
-            Descreva a regra central, o que ativa a técnica e o que ela não consegue fazer.
-            Você também pode registrar a origem da ideia e a assinatura sensorial.
+            {restricaoCelestial
+              ? "Descreva a especialidade da sua arte marcial, como ela funciona e os limites dela."
+              : "Descreva a regra central, o que ativa a técnica e os limites dela. Você também pode registrar a origem da ideia e a assinatura sensorial."}
           </p>
           <textarea
             id="tecnica-conceito"
@@ -580,7 +647,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           <button
             type="button"
             disabled={!estiloCompleto || !tecnica.nome.trim() || !tecnica.conceito.trim()}
-            onClick={() => setEtapa("atributos-tecnica")}
+            onClick={() => setEtapa(restricaoCelestial ? "habilidades-tecnica" : "atributos-tecnica")}
           >
             Continuar
           </button>
@@ -594,7 +661,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "atributos-tecnica" && (
         <>
-          <h2 className="text-xl font-bold">7. Atributos e talentos da técnica</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Atributos e talentos da técnica")}</h2>
           <p>Distribua 5 pontos base. Cada atributo final deve ficar entre 0 e +3.</p>
           <p aria-live="polite">
             {pontosRestantes >= 0
@@ -650,11 +717,15 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "habilidades-tecnica" && (
         <>
-          <h2 className="text-xl font-bold">8. Habilidades da técnica</h2>
-          <GuiaHabilidades
-            limite={limiteHabilidades}
-            energiaPositiva={atributosTecnicaFinais["energia-positiva"]}
-          />
+          <h2 className="text-xl font-bold">{tituloEtapa(restricaoCelestial ? "Habilidades da arte marcial" : "Habilidades da técnica")}</h2>
+          {restricaoCelestial ? (
+            <p>Descreva as habilidades da sua arte marcial. Use PE nos custos e os atributos do feiticeiro nos testes.</p>
+          ) : (
+            <GuiaHabilidades
+              limite={limiteHabilidades}
+              energiaPositiva={atributosTecnicaFinais["energia-positiva"]}
+            />
+          )}
           <label htmlFor="tecnica-habilidades">Descreva suas habilidades</label>
           <textarea
             id="tecnica-habilidades"
@@ -666,7 +737,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
               setTecnica((atual) => ({ ...atual, habilidades }));
             }}
           />
-          <button type="button" onClick={() => setEtapa("atributos-tecnica")}>Voltar</button>
+          <button type="button" onClick={() => setEtapa(restricaoCelestial ? "conceito-tecnica" : "atributos-tecnica")}>Voltar</button>
           <button
             type="button"
             disabled={!tecnica.habilidades.trim()}
@@ -679,7 +750,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "votos-tecnica" && (
         <>
-          <h2 className="text-xl font-bold">9. Votos Vinculativos</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Votos Vinculativos")}</h2>
           <GuiaVotos limite={limiteVotos} />
           <label htmlFor="tecnica-votos">Descreva seus votos (opcional)</label>
           <textarea
@@ -708,7 +779,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "talento" && estiloCompleto && tecnicaCompleta && (
         <>
-          <h2 className="text-xl font-bold">10. Talento inicial</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Talento inicial")}</h2>
           <p>Escolha um talento do seu estilo ou um Talento Geral.</p>
 
           {gruposTalentos.map((grupo) => (
@@ -759,7 +830,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "detalhes" && !edicao && (
         <>
-          <h2 className="text-xl font-bold">11. Detalhes do personagem</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Detalhes do personagem")}</h2>
 
           {camposDetalhes.map(({ id, nome }) => (
             <div key={id} className="grid gap-1">
@@ -784,7 +855,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "equipamentos" && !edicao && (
         <>
-          <h2 className="text-xl font-bold">12. Equipamentos iniciais</h2>
+          <h2 className="text-xl font-bold">{tituloEtapa("Equipamentos iniciais")}</h2>
           <label htmlFor="pacote-equipamento">Escolha seu pacote de equipamento</label>
           <select
             id="pacote-equipamento"
@@ -835,8 +906,9 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
         (edicao || pacote) &&
         talentoInicial && (
           <>
-            <h2 className="text-xl font-bold">{edicao ? "11. Revisão" : "13. Revisão"}</h2>
+            <h2 className="text-xl font-bold">{tituloEtapa("Revisão")}</h2>
             <p>Nome: {nome.trim()}</p>
+            {peculiaridade && <p>Peculiaridade · {peculiaridade.nome}</p>}
 
             <div>
               <h3 className="font-bold">Atributos</h3>
@@ -844,13 +916,16 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
                 {atributosJujutsu.map(({ id, nome: nomeAtributo }) => {
                   const base = Number(atributos[id]);
                   const bonus = bonusDaOrigem(origem.id, id, escolhasValidas);
+                  const bonusRestricao = restricaoCelestial && atributosRestricao.includes(id);
 
                   return (
                     <li key={id}>
-                      {nomeAtributo}: {exibirBonus(base + bonus)}
-                      {bonus !== 0 && (
+                      {nomeAtributo}: {exibirBonus(atributosFinais[id])}
+                      {(bonus !== 0 || bonusRestricao) && (
                         <span className="text-sm text-zinc-300">
-                          {" "}({exibirBonus(base)} base, {exibirBonus(bonus)} de origem)
+                          {" "}({exibirBonus(base)} base
+                          {bonus !== 0 && `, ${exibirBonus(bonus)} de origem`}
+                          {bonusRestricao && ", +1 de Restrição Celestial"})
                         </span>
                       )}
                     </li>
@@ -882,7 +957,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
             </div>
 
             <div className="grid gap-2">
-              <h3 className="font-bold">Ficha da Técnica</h3>
+              <h3 className="font-bold">{restricaoCelestial ? "Arte Marcial" : "Ficha da Técnica"}</h3>
               <p className="font-semibold">{tecnica.nome.trim()}</p>
               <p className="whitespace-pre-wrap break-words">{tecnica.conceito.trim()}</p>
               <ul className="grid gap-1 sm:grid-cols-2">
@@ -976,6 +1051,10 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
                 )}
               </fieldset>
               <input type="hidden" name="nome" value={nome.trim()} />
+              <input type="hidden" name="peculiaridadeId" value={peculiaridadeId} />
+              {restricaoCelestial && atributosRestricao.map((id) => (
+                <input key={id} type="hidden" name="atributosRestricao" value={id} />
+              ))}
               <input type="hidden" name="especieId" value={especie.id} />
               <input type="hidden" name="origemId" value={origem.id} />
               <input type="hidden" name="estiloId" value={estilo.id} />
@@ -1005,7 +1084,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
                   key={id}
                   type="hidden"
                   name={`tecnica-atributo-${id}`}
-                  value={tecnica.atributosBase[id]}
+                  value={restricaoCelestial ? 0 : tecnica.atributosBase[id]}
                 />
               ))}
 

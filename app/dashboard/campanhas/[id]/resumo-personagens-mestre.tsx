@@ -27,7 +27,7 @@ function lerObjeto(valor: unknown): Record<string, unknown> | null {
 function resumirFicha(dados: unknown) {
   const ficha = lerObjeto(dados);
   const atributosBase = lerObjeto(ficha?.atributos);
-  const { nivel, progressao, atributosFinais } = calcularProgressaoFicha(ficha);
+  const { nivel, progressao, atributosFinais, restricaoCelestial } = calcularProgressaoFicha(ficha);
   const especie = especies.find((opcao) => opcao.id === ficha?.especieId);
   const recursos = especie
     ? calcularRecursosJujutsu(
@@ -41,6 +41,7 @@ function resumirFicha(dados: unknown) {
   return {
     nivel,
     recursos,
+    restricaoCelestial,
     atributos: atributosJujutsu.map(({ id, nome }) => {
       const valor = typeof atributosBase?.[id] === "number" ? atributosFinais[id] : undefined;
       return { id, nome, valor };
@@ -130,7 +131,7 @@ export default async function ResumoPersonagensMestre({
 
                           return (
                             <div key={id} data-recurso={id} className="vtt-mestre-recurso">
-                              <dt className="text-xs">{nome}</dt>
+                              <dt className="text-xs">{id === "pea" && resumo.restricaoCelestial ? "PE" : nome}</dt>
                               <dd className="font-semibold tabular-nums">
                                 {recurso ? `${recurso.atual} / ${recurso.maximo}` : "—"}
                               </dd>
