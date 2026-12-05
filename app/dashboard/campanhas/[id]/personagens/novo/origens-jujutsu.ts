@@ -15,7 +15,7 @@ export const origensJujutsu = [
     pericias: ["Performance", "Máquinas", "Saber (Atualidades)", "Saber (Artes)"],
     talento: "Arte em Forma",
     descricao:
-      "Em um Descanso Ocupado, você pode usar a tarefa Forjar. Faça um teste de Máquinas para melhorar até três itens por descanso.",
+      "Em um Descanso Ocupado, você pode usar a tarefa Forjar. Faça um teste de Máquinas para melhorar até dois itens distintos por descanso.",
   },
   {
     id: "atleta",

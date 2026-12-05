@@ -108,8 +108,8 @@ export function TalentosDaTecnica({ valores }: { valores: ValoresTecnica }) {
       <h3 className="font-semibold">Talentos da técnica</h3>
       {talentos.length ? (
         <ul className="mt-2 grid gap-2">
-          {talentos.map(({ atributo, nome, descricao }) => (
-            <li key={atributo} className="rounded-lg bg-zinc-900/90 p-3 text-zinc-100">
+          {talentos.map(({ atributo, minimo, nome, descricao }) => (
+            <li key={`${atributo}-${minimo}`} className="rounded-lg bg-zinc-900/90 p-3 text-zinc-100">
               <p className="font-semibold">{nome}</p>
               <p className="text-sm text-zinc-300">{atributo}</p>
               <p>{descricao}</p>

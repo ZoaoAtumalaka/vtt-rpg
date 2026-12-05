@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { totalEspacos, validarItensInventario, type ItemInventario } from "../novo/equipamentos-jujutsu";
 import { salvarInventarioPersonagem } from "./inventario-actions";
+import PainelRecolhivel from "./painel-recolhivel";
 
 type Linha = Omit<ItemInventario, "quantidade" | "espacos"> & {
   quantidade: string;
@@ -117,10 +118,8 @@ export default function InventarioPersonagem({
   }
 
   return (
-    <section className="mt-6" aria-labelledby="titulo-inventario">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="titulo-inventario" className="text-xl font-bold">Inventário</h2>
-
+    <PainelRecolhivel titulo="Inventário" className="vtt-ficha-inventario">
+      <div className="flex justify-end">
         <button
           type="button"
           onClick={adicionarItem}
@@ -211,6 +210,6 @@ export default function InventarioPersonagem({
           )}
         </div>
       )}
-    </section>
+    </PainelRecolhivel>
   );
 }

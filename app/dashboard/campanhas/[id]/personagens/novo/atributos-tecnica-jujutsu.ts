@@ -144,7 +144,7 @@ type TalentoTecnica = { minimo: number; nome: string; descricao: string };
 const talentosPorAtributo: Record<AtributoTecnicaJujutsu, TalentoTecnica[]> = {
   liberacao: [
     { minimo: 1, nome: "Canalização Amaldiçoada", descricao: "Gaste 2 PEA e 1 ação para imbuir seu próximo ataque. Ele se torna amaldiçoado e ganha 1 dado de dano. Você também pode imbuir objetos e locais." },
-    { minimo: 3, nome: "Fortificação", descricao: "Gaste 4 PEA ao defender com Bloqueio para aumentar em 15% a negação de dano." },
+    { minimo: 3, nome: "Fortificação", descricao: "Por 4 PEA, seus Bloqueios bem-sucedidos reduzem 3 pontos adicionais de dano." },
     { minimo: 5, nome: "Liberação Negra", descricao: "Ao realizar um Flash Negro, entre na Zona por 4 turnos. A cada turno, recupere 8 PV e 8 PEA e ganhe +2 nos testes." },
   ],
   shikigamis: [
@@ -170,12 +170,11 @@ const talentosPorAtributo: Record<AtributoTecnicaJujutsu, TalentoTecnica[]> = {
 };
 
 export function talentosDaTecnica(valores: ValoresTecnica) {
-  return atributosTecnicaJujutsu.flatMap(({ id, nome }) => {
-    const talento = [...talentosPorAtributo[id]].reverse().find(
-      (opcao) => valores[id] >= opcao.minimo,
-    );
-    return talento ? [{ atributo: nome, ...talento }] : [];
-  });
+  return atributosTecnicaJujutsu.flatMap(({ id, nome }) =>
+    talentosPorAtributo[id]
+      .filter(({ minimo }) => valores[id] >= minimo)
+      .map((talento) => ({ atributo: nome, ...talento })),
+  );
 }
 
 export function limiteInicialDeHabilidades(

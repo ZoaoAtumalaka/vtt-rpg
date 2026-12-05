@@ -21,6 +21,7 @@ import { especies } from "../novo/especies-jujutsu";
 import {
   estilosJujutsu,
   talentosGeraisIniciais,
+  todosTalentosIniciais,
 } from "../novo/estilos-jujutsu";
 import FormularioPersonagem from "../novo/formulario-personagem";
 import { lerAtributosDaRestricao, lerPeculiaridade } from "../novo/peculiaridades-jujutsu";
@@ -35,7 +36,11 @@ import FormularioEditarNome from "./formulario-editar-nome";
 import InventarioPersonagem from "./inventario-personagem";
 import { calcularCombate, lerAjustesCombate } from "./combate-jujutsu";
 import PainelCombate from "./painel-combate";
+import { AtributosDoNucleo, EscolherTalentoCoringa, NomeDoNucleo } from "./formulario-nucleo";
+import { calcularTalentoCoringa } from "./talento-coringa";
+import { especieComNucleos, lerNucleos, numerosNucleos } from "./nucleos-jujutsu";
 import PainelRecursos from "./painel-recursos";
+import PainelRecolhivel from "./painel-recolhivel";
 import PainelShikigamis from "./painel-shikigamis";
 import { lerShikigamis, talentoDeShikigami } from "./shikigamis-jujutsu";
 import ProgressaoPersonagem from "./progressao-personagem";
@@ -193,7 +198,16 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   const atributosTecnicaFinais = tecnica ? contexto.atributosTecnica : null;
   const talentoShikigami = fichaJujutsu ? talentoDeShikigami(atributosTecnicaFinais) : null;
   const abaShikigamis = Boolean(talentoShikigami) && consulta.aba === "shikigamis";
-  const abaFeiticeiro = !abaTecnica && !abaDetalhes && !abaShikigamis;
+  const corpoAmaldicoado = fichaJujutsu && dadosFicha?.especieId === especieComNucleos;
+  const nucleos = lerNucleos(dadosFicha?.nucleos);
+  const nucleosExtras = numerosNucleos.filter((numero) => numero !== 1);
+  const nucleoExtra = corpoAmaldicoado
+    ? nucleosExtras.find((numero) => consulta.aba === `nucleo-${numero}`)
+    : undefined;
+  const numeroNucleo = nucleoExtra ?? 1;
+  const nucleo = nucleos[numeroNucleo];
+  const abaFeiticeiro = !abaTecnica && !abaDetalhes && !abaShikigamis && !nucleoExtra;
+  const abaAtributos = abaFeiticeiro || Boolean(nucleoExtra);
   const modoEdicao = consulta.editar === "1" && (abaFeiticeiro || abaTecnica);
   const layoutEmPaineis = fichaJujutsu && !modoEdicao;
   const caminhoAba = abaTecnica ? caminhoTecnica : caminhoFicha;
@@ -236,6 +250,8 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
       ? atributosSalvos
       : null;
 
+  const atributosDaAba = nucleo.atributos ?? atributos;
+
   const estiloId = dadosFicha?.estiloId;
   const estilo =
     fichaJujutsu && typeof estiloId === "string"
@@ -263,11 +279,14 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   const talentoInicialId = dadosFicha?.talentoInicialId;
   const talentoInicial =
     fichaJujutsu && typeof talentoInicialId === "string"
-      ? (
-          estilo?.talentosIniciais.find((talento) => talento.id === talentoInicialId) ??
-          talentosGeraisIniciais.find((talento) => talento.id === talentoInicialId)
-        )
+      ? (corpoAmaldicoado ? todosTalentosIniciais : [...(estilo?.talentosIniciais ?? []), ...talentosGeraisIniciais])
+        .find(({ id }) => id === talentoInicialId)
       : undefined;
+
+  const coringa = corpoAmaldicoado && dadosFicha ? calcularTalentoCoringa(dadosFicha, numeroNucleo) : null;
+  const talentoDaForma = coringa
+    ? coringa.atual && !coringa.atual.motivo ? coringa.atual : undefined
+    : talentoInicial;
 
   const itensInventario = validarItensInventario(dadosFicha?.itensInventario) ?? [];
   const versaoInventarioSalva = dadosFicha?.versaoInventario;
@@ -275,12 +294,13 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
     typeof versaoInventarioSalva === "number" && Number.isSafeInteger(versaoInventarioSalva)
       ? versaoInventarioSalva
       : 0;
-  const vigorBase = atributos?.vigor;
+  const vigorBase = atributosDaAba?.vigor;
+  const contextoDaForma = coringa?.contexto ?? contexto;
   const capacidade =
     typeof vigorBase === "number"
       ? capacidadeInventario(
-          contexto.atributosFinais.vigor ?? vigorBase,
-          talentosAdquiridos.some(({ id }) => id === "bem-equipado") ? "bem-equipado" : talentoInicial?.id,
+          contextoDaForma.atributosFinais.vigor ?? vigorBase,
+          talentosAdquiridos.some(({ id }) => id === "bem-equipado") ? "bem-equipado" : talentoDaForma?.id,
         )
       : null;
 
@@ -295,7 +315,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
     origem?.id,
     escolhasOrigem?.combate,
     contexto,
-    lerAjustesCombate(dadosFicha?.ajustesCombate),
+    nucleo.ajustesCombate ?? lerAjustesCombate(dadosFicha?.ajustesCombate),
   );
 
   const talentos: TalentoDaFicha[] = (especie?.habilidades ?? []).map(
@@ -318,13 +338,13 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
     });
   }
 
-  if (talentoInicial) {
+  if (talentoDaForma) {
     talentos.push({
       chave: "inicial",
-      nome: talentoInicial.nome,
+      nome: talentoDaForma.nome,
       categoria: "inicial",
-      tag: "Talento inicial",
-      detalhes: [talentoInicial.descricao],
+      tag: coringa ? "Talento Coringa" : "Talento inicial",
+      detalhes: [talentoDaForma.descricao],
     });
   }
 
@@ -352,12 +372,20 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
           Voltar à campanha
         </Link>
         {fichaJujutsu && <TemaFicha personagemId={personagem.id} />}
+        {(abaFeiticeiro || abaTecnica) && (
+          <Link
+            href={modoEdicao ? caminhoAba : caminhoEdicao}
+            className="vtt-inicio-botao vtt-ficha-acao-editar"
+          >
+            {modoEdicao ? "Cancelar edição" : "Editar"}
+          </Link>
+        )}
       </div>
 
       <div className={layoutEmPaineis ? "vtt-ficha-paineis" : undefined}>
         <div className={layoutEmPaineis ? "vtt-ficha-resumo" : undefined}>
           <header className={`vtt-auth-cartao vtt-ficha-cabecalho${modoEdicao ? " vtt-ficha-cabecalho-edicao" : ""}${layoutEmPaineis && retratoUrl ? " vtt-ficha-cabecalho-com-retrato" : ""}`}>
-            <div className="min-w-0">
+            <div className="vtt-ficha-apresentacao min-w-0">
               <h1 className="text-3xl font-bold">{personagem.nome}</h1>
               {campanha.encerradaEm && (
                 <p className="mt-2 text-sm font-semibold text-[#ffe0a1]">Campanha encerrada</p>
@@ -368,35 +396,26 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                 </p>
               )}
               <p className="vtt-ficha-contexto">{campanha.nome} · {campanha.sistema}</p>
-
-              {fichaJujutsu && (
-                <dl className="vtt-ficha-identidade">
-                  <div><dt>Origem</dt><dd>{origem?.nome ?? "—"}</dd></div>
-                  <div><dt>Espécie</dt><dd>{especie?.nome ?? "—"}</dd></div>
-                  <div><dt>Estilo</dt><dd>{estilo?.nome ?? "—"}</dd></div>
-                  {peculiaridade && <div><dt>Peculiaridade</dt><dd>{peculiaridade.nome}</dd></div>}
-                </dl>
-              )}
-
-              {(abaFeiticeiro || abaTecnica) && (
-                <Link
-                  href={modoEdicao ? caminhoAba : caminhoEdicao}
-                  className="vtt-inicio-botao mt-4"
-                >
-                  {modoEdicao ? "Cancelar edição" : "Editar"}
-                </Link>
-              )}
             </div>
 
             {layoutEmPaineis && retratoUrl && (
               <Image
                 src={retratoUrl}
                 alt={`Retrato de ${personagem.nome}`}
-                width={160}
-                height={160}
+                width={192}
+                height={192}
                 unoptimized
                 className="vtt-ficha-retrato"
               />
+            )}
+
+            {fichaJujutsu && (
+              <dl className="vtt-ficha-identidade">
+                <div><dt>Origem</dt><dd>{origem?.nome ?? "—"}</dd></div>
+                <div><dt>Espécie</dt><dd>{especie?.nome ?? "—"}</dd></div>
+                <div><dt>Estilo</dt><dd>{estilo?.nome ?? "—"}</dd></div>
+                {peculiaridade && <div><dt>Peculiaridade</dt><dd>{peculiaridade.nome}</dd></div>}
+              </dl>
             )}
 
             {layoutEmPaineis && (
@@ -441,8 +460,16 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                 aria-current={abaFeiticeiro ? "page" : undefined}
                 className={classeAba(abaFeiticeiro)}
               >
-                Ficha do Feiticeiro
+                {corpoAmaldicoado ? nucleos[1].nome ?? "Núcleo 1" : "Ficha do Feiticeiro"}
               </Link>
+
+              {corpoAmaldicoado && nucleosExtras.map((numero) => (
+                <Link key={numero} href={`${caminhoFicha}?aba=nucleo-${numero}`}
+                  aria-current={numeroNucleo === numero ? "page" : undefined}
+                  className={classeAba(numeroNucleo === numero)}>
+                  {nucleos[numero].nome ?? `Núcleo ${numero}`}
+                </Link>
+              ))}
 
               <Link
                 href={caminhoTecnica}
@@ -511,9 +538,9 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
           )}
 
           {abaTecnica && !modoEdicao && (
-            <section className="vtt-ficha-painel vtt-ficha-texto">
-              {tecnica && atributosTecnicaFinais ? (
-                <>
+            tecnica && atributosTecnicaFinais ? (
+              <>
+                <section className="vtt-ficha-painel vtt-ficha-texto">
                   <h2 className="text-xl font-bold">{tecnica.nome}</h2>
                   <p className="mt-2 whitespace-pre-wrap break-words">{tecnica.conceito}</p>
 
@@ -537,30 +564,30 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                       );
                     })}
                   </ul>
+                </section>
 
-                  <section className="mt-6" aria-labelledby="talentos-tecnica">
-                    <h3 id="talentos-tecnica" className="font-semibold">Talentos</h3>
-                    {talentosTecnica.length > 0 ? (
-                      <ul className="mt-3 grid gap-2">
-                        {talentosTecnica.map(({ atributo, nome, descricao }) => (
-                          <li key={atributo} className="vtt-ficha-item">
-                            <div className="flex flex-wrap items-baseline gap-2">
-                              <h4 className="font-semibold">{nome}</h4>
-                              <span className="vtt-tag-bronze rounded px-2 py-0.5 text-xs">
-                                {atributo}
-                              </span>
-                            </div>
-                            <p className="mt-1">{descricao}</p>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-2">Nenhum talento desbloqueado pelos atributos da técnica.</p>
-                    )}
-                  </section>
+                <PainelRecolhivel titulo="Talentos da técnica" className="vtt-ficha-texto">
+                  {talentosTecnica.length > 0 ? (
+                    <ul className="grid gap-2">
+                      {talentosTecnica.map(({ atributo, minimo, nome, descricao }) => (
+                        <li key={`${atributo}-${minimo}`} className="vtt-ficha-item">
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <h4 className="font-semibold">{nome}</h4>
+                            <span className="vtt-tag-bronze rounded px-2 py-0.5 text-xs">
+                              {atributo}
+                            </span>
+                          </div>
+                          <p className="mt-1">{descricao}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>Nenhum talento desbloqueado pelos atributos da técnica.</p>
+                  )}
+                </PainelRecolhivel>
 
-                  <h3 className="mt-6 font-semibold">Habilidades</h3>
-                  <p className="vtt-ficha-item mt-2 whitespace-pre-wrap">
+                <PainelRecolhivel titulo="Habilidades" className="vtt-ficha-texto">
+                  <p className="vtt-ficha-item whitespace-pre-wrap break-words">
                     {tecnica.habilidades || "Nenhuma habilidade registrada."}
                   </p>
 
@@ -576,16 +603,20 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                       </div>
                     ),
                   )}
+                </PainelRecolhivel>
 
-                  <h3 className="mt-6 font-semibold">Votos Vinculativos</h3>
+                <section className="vtt-ficha-painel vtt-ficha-texto">
+                  <h2 className="text-xl font-bold">Votos Vinculativos</h2>
                   <p className="mt-2 whitespace-pre-wrap break-words">
                     {tecnica.votos || "Nenhum voto registrado."}
                   </p>
-                </>
-              ) : (
+                </section>
+              </>
+            ) : (
+              <section className="vtt-ficha-painel vtt-ficha-texto">
                 <p>Esta ficha ainda não tem uma técnica registrada. Use Editar para preenchê-la.</p>
-              )}
-            </section>
+              </section>
+            )
           )}
 
           {abaDetalhes && (
@@ -616,21 +647,34 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
             />
           )}
 
-          {layoutEmPaineis && abaFeiticeiro && (
+          {layoutEmPaineis && corpoAmaldicoado && abaAtributos && (
+            <NomeDoNucleo key={`nome-nucleo-${numeroNucleo}`} campanhaId={campanhaId} personagemId={personagem.id}
+              numero={numeroNucleo} nome={nucleo.nome} />
+          )}
+
+          {layoutEmPaineis && coringa && abaAtributos && (
+            <EscolherTalentoCoringa key={`talento-coringa-${numeroNucleo}`} campanhaId={campanhaId} personagemId={personagem.id}
+              numero={numeroNucleo} grupos={coringa.grupos} atual={coringa.atual} />
+          )}
+
+          {layoutEmPaineis && abaAtributos && (
             <div className="vtt-ficha-grade">
               <section>
                 <h2 className="text-xl font-bold">Atributos</h2>
 
                 <ul className="vtt-ficha-atributos-grade">
                   {atributosJujutsu.map(({ id, nome }) => {
-                    const base = atributos?.[id];
+                    const base = atributosDaAba?.[id];
                     if (typeof base !== "number") {
                       return <CartaoAtributo key={id} id={id} nome={nome} />;
                     }
 
                     const bonus = origem ? bonusDaOrigem(origem.id, id, escolhasOrigem) : 0;
                     const bonusRestricao = Number(atributosRestricao.includes(id));
-                    const total = contexto.atributosFinais[id] ?? base + bonus + bonusRestricao;
+                    const basePrincipal = atributos?.[id];
+                    const progressao = (contexto.atributosFinais[id] ?? 0)
+                      - (typeof basePrincipal === "number" ? basePrincipal : 0) - bonus - bonusRestricao;
+                    const total = base + bonus + bonusRestricao + progressao;
                     return (
                       <CartaoAtributo
                         key={id}
@@ -640,15 +684,24 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                         base={base}
                         origem={bonus}
                         peculiaridade={bonusRestricao}
-                        progressao={total - base - bonus - bonusRestricao}
+                        progressao={progressao}
                       />
                     );
                   })}
                 </ul>
+                {nucleoExtra && !nucleo.atributos && (
+                  <p className="mt-3 text-sm">Usa os atributos do primeiro núcleo até você salvar uma distribuição própria.</p>
+                )}
+                {nucleoExtra && (
+                  <AtributosDoNucleo key={nucleoExtra} campanhaId={campanhaId} personagemId={personagem.id}
+                    numero={nucleoExtra} atributos={atributosDaAba} />
+                )}
               </section>
 
               <div className="vtt-ficha-painel vtt-ficha-combate">
                 <PainelCombate
+                  key={numeroNucleo}
+                  nucleo={nucleoExtra}
                   campanhaId={campanhaId}
                   personagemId={personagem.id}
                   versao={versao}
@@ -682,32 +735,27 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
 
         {layoutEmPaineis && (
           <aside className="vtt-ficha-consulta" aria-label="Equipamentos e talentos">
-            <div className="vtt-ficha-painel vtt-ficha-inventario">
-              <InventarioPersonagem
-                key={personagem.id}
-                campanhaId={campanhaId}
-                personagemId={personagem.id}
-                itens={itensInventario}
-                versao={versaoInventario}
-                capacidade={capacidade}
-              />
-            </div>
+            <InventarioPersonagem
+              key={personagem.id}
+              campanhaId={campanhaId}
+              personagemId={personagem.id}
+              itens={itensInventario}
+              versao={versaoInventario}
+              capacidade={capacidade}
+            />
 
             {estilo && (
-              <section className="vtt-ficha-painel" aria-labelledby="titulo-equipaveis">
-                <h2 id="titulo-equipaveis" className="text-xl font-bold">Armas e armaduras</h2>
+              <PainelRecolhivel titulo="Armas e armaduras">
                 <dl className="vtt-ficha-equipaveis">
                   <div><dt>Armaduras</dt><dd>{estilo.armaduras}</dd></div>
                   <div><dt>Armas</dt><dd>{estilo.armas}</dd></div>
                 </dl>
-              </section>
+              </PainelRecolhivel>
             )}
 
-            <section className="vtt-ficha-painel" aria-labelledby="talentos">
-              <h2 id="talentos" className="text-xl font-bold">Talentos</h2>
-
+            <PainelRecolhivel titulo="Talentos">
               {talentos.length > 0 ? (
-                <ul className="mt-3 grid gap-2">
+                <ul className="grid gap-2">
                   {talentos.map(({ chave, nome, categoria, tag, detalhes }) => (
                     <li key={chave} className="vtt-ficha-item">
                       <div className="flex flex-wrap items-baseline gap-2">
@@ -729,9 +777,9 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2">Esta ficha ainda não tem talentos registrados.</p>
+                <p>Esta ficha ainda não tem talentos registrados.</p>
               )}
-            </section>
+            </PainelRecolhivel>
           </aside>
         )}
       </div>

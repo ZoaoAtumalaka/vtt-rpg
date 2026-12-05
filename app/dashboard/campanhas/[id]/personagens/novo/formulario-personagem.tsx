@@ -34,6 +34,7 @@ import { especies } from "./especies-jujutsu";
 import {
   descreverRequisitoTalento,
   estilosJujutsu,
+  gruposDeTalentosIniciais,
   prepararPericiasDoEstilo,
   talentosGeraisIniciais,
 } from "./estilos-jujutsu";
@@ -47,6 +48,8 @@ import {
 } from "./origens-jujutsu";
 
 import { lerPeculiaridade, peculiaridadesJujutsu } from "./peculiaridades-jujutsu";
+
+import { especieComNucleos } from "../[personagemId]/nucleos-jujutsu";
 
 const etapasCriacao = [
   "identidade",
@@ -239,11 +242,13 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
   const limiteHabilidades = limiteInicialDeHabilidades(origemId, escolhasValidas);
   const limiteVotos = origemId === "figura-religiosa" ? 5 : 3;
 
+  const editandoCoringaExistente = edicao?.especieId === especieComNucleos &&
+    especieId === especieComNucleos && Boolean(edicao.talentoInicialId);
   const gruposTalentos = estilo
-    ? [
+    ? (especieId === especieComNucleos ? gruposDeTalentosIniciais : [
         { nome: `Talentos de ${estilo.nome}`, talentos: estilo.talentosIniciais },
         { nome: "Talentos Gerais", talentos: talentosGeraisIniciais },
-      ].map((grupo) => ({
+      ]).map((grupo) => ({
         nome: grupo.nome,
         opcoes: grupo.talentos.map((talento) => ({
           talento,
@@ -260,7 +265,9 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
   const talentoInicial = gruposTalentos
     .flatMap((grupo) => grupo.opcoes)
     .find(
-      ({ talento, motivo }) => talento.id === talentoInicialId && motivo === null,
+      ({ talento, motivo }) => editandoCoringaExistente
+        ? talento.id === edicao.talentoInicialId
+        : talento.id === talentoInicialId && motivo === null,
     )?.talento;
 
   const pacote = pacotesEquipamentoJujutsu.find((opcao) => opcao.id === pacoteId);
@@ -444,6 +451,9 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           </select>
 
           {especie && <DetalhesEspecie especie={especie} />}
+          {!edicao && especie?.id === especieComNucleos && (
+            <p className="text-sm">Depois de criar o personagem, abra as abas Núcleo 2 e Núcleo 3 para nomear e ajustar cada forma.</p>
+          )}
 
           <button type="button" onClick={() => setEtapa("atributos")}>Voltar</button>
           <button
@@ -541,6 +551,9 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
             <>
               <p>{estilo.descricao}</p>
               <p>Armas: {estilo.armas} · Armaduras: {estilo.armaduras}</p>
+              <p className="w-fit rounded-md bg-blue-900 px-3 py-2 text-sm font-bold text-white">
+                Escolha o valor de Intelecto{estilo.bonusPericiasExtras > 0 && ` + ${estilo.bonusPericiasExtras}`} em perícias para ser treinado.
+              </p>
               <p>Perícias fixas do estilo: {estilo.periciasFixas.join(", ")}</p>
 
               {estilo.escolhaDePericia.length > 0 && (
@@ -569,6 +582,10 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
                     Perícias extras ({extrasSelecionadas.length}/
                     {treinoEstilo.quantidadeExtras})
                   </legend>
+
+                  {atributosFinais.intelecto <= 0 && (
+                    <p className="text-sm sm:col-span-2">Intelecto {exibirBonus(atributosFinais.intelecto)} garante 1 perícia extra.</p>
+                  )}
 
                   {treinoEstilo.disponiveis.map((pericia) => {
                     const selecionada = extrasSelecionadas.includes(pericia);
@@ -779,10 +796,16 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
       {etapa === "talento" && estiloCompleto && tecnicaCompleta && (
         <>
-          <h2 className="text-xl font-bold">{tituloEtapa("Talento inicial")}</h2>
-          <p>Escolha um talento do seu estilo ou um Talento Geral.</p>
+          <h2 className="text-xl font-bold">{tituloEtapa(especieId === especieComNucleos ? "Talento Coringa do Núcleo 1" : "Talento inicial")}</h2>
+          {editandoCoringaExistente ? (
+            <p>{talentoInicial?.nome}. Para trocar, use Escolher Talento no Núcleo 1.</p>
+          ) : (
+            <p>{especieId === especieComNucleos
+              ? "Escolha um Talento Inicial de qualquer Estilo ou um Talento Geral."
+              : "Escolha um talento do seu estilo ou um Talento Geral."}</p>
+          )}
 
-          {gruposTalentos.map((grupo) => (
+          {!editandoCoringaExistente && gruposTalentos.map((grupo) => (
             <fieldset key={grupo.nome} className="grid gap-2">
               <legend className="mb-2 font-semibold">{grupo.nome}</legend>
 

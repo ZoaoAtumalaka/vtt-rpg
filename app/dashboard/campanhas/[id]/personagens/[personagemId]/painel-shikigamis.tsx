@@ -71,6 +71,14 @@ export default function PainelShikigamis({
       <div>
         <h2 id="titulo-shikigamis" className="text-xl font-bold">Shikigamis</h2>
         <p className="text-sm">{talento}</p>
+        <details className="mt-2 text-sm">
+          <summary className="cursor-pointer underline">Invocar e comandar</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>Invocar custa 1 Ação mais PEA igual ao nível do Shikigami. O limite ativo é metade do nível do feiticeiro, arredondada pra cima. Menor ocupa 1 espaço e Maior ocupa 2.</li>
+            <li>No seu turno, gaste 1 Ação para comandar 1 ação de um Shikigami. Ações ou PEA adicionais de uma habilidade saem do feiticeiro. Talentos que exigem Reação usam a sua.</li>
+            <li>Sem comando, o Shikigami fica no lugar e se defende. Conte os ataques dele junto dos seus para a penalidade de ataques múltiplos do turno.</li>
+          </ul>
+        </details>
       </div>
 
       {shikigamis.length === 0 && <p className="text-sm">Nenhum shikigami registrado.</p>}

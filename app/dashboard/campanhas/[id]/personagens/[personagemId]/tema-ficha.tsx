@@ -6,6 +6,8 @@ const temas = [
   { id: "dourado", nome: "Dourado" },
   { id: "oceano", nome: "Azul oceano" },
   { id: "ametista", nome: "Ametista" },
+  { id: "esmeralda", nome: "Esmeralda" },
+  { id: "carmesim", nome: "Vermelho carmesim" },
 ] as const;
 
 type Tema = (typeof temas)[number]["id"];

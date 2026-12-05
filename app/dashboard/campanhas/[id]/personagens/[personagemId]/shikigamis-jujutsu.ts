@@ -12,7 +12,7 @@ export type CampoShikigami = (typeof camposShikigami)[number]["id"];
 export type Shikigami = Record<CampoShikigami, string> & { id: string; revisao: number };
 
 export function talentoDeShikigami(valores: ValoresTecnica | null) {
-  return valores && talentosDaTecnica(valores).find(({ atributo }) => atributo === "Shikigamis");
+  return valores && talentosDaTecnica(valores).filter(({ atributo }) => atributo === "Shikigamis").at(-1);
 }
 
 export function lerShikigamis(valor: unknown): Shikigami[] {

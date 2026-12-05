@@ -10,6 +10,8 @@ import { bonusDaOrigem, lerEscolhasOrigem, origensJujutsu, periciasDaOrigem } fr
 
 import { lerAtributosDaRestricao } from "../novo/peculiaridades-jujutsu";
 
+import { especieComNucleos, lerNucleos } from "./nucleos-jujutsu";
+
 export const expPorNivel = 10;
 export const nivelMaximo = 10;
 export const pontosPorNivel = 10;
@@ -163,6 +165,11 @@ export function calcularProgressaoFicha(dados: Record<string, unknown> | null) {
   const disponiveis = pericias.filter((pericia) => (ranks[pericia] ?? 0) < 4);
   const faixa = proximo < 5 ? 1 : proximo < 9 ? 5 : 9;
   const adquiridos = new Set([ficha.talentoInicialId, ...progressao.evolucoes.map(({ talentoId }) => talentoId)]);
+  if (ficha.especieId === especieComNucleos) {
+    const nucleos = lerNucleos(ficha.nucleos);
+    adquiridos.add(nucleos[2].talentoCoringaId);
+    adquiridos.add(nucleos[3].talentoCoringaId);
+  }
   const talentos = [...(estilo?.talentos ?? []), ...talentosGeraisJujutsu]
     .filter((talento) => talento.nivelMinimo === faixa && !adquiridos.has(talento.id));
 

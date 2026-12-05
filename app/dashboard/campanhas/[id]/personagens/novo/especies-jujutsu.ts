@@ -53,8 +53,8 @@ const catalogo = [
         regras: [
           "Você abriga até 3 núcleos. Cada núcleo tem sua própria distribuição de atributos.",
           "Os núcleos compartilham a mesma técnica e os mesmos recursos, incluindo PV, PEA e PD. Ao trocar de forma, o dano sofrido é mantido proporcionalmente.",
-          "Escolha um espaço de talento da ficha. Cada núcleo pode vincular um talento diferente a esse espaço, inclusive de outro estilo, desde que cumpra os pré-requisitos.",
-          "No seu turno, gaste 1 Ação e 3 PEA para manifestar outro núcleo disponível.",
+          "O Talento Inicial de Estilo ou Geral é seu Talento Coringa. Cada núcleo escolhe um Talento Inicial diferente, inclusive de outro Estilo, se cumprir os pré-requisitos. Os talentos de Origem, Espécie e progressão são compartilhados.",
+          "No seu turno, gaste 1 Ação e 2 PEA para manifestar outro núcleo disponível.",
           "Ao cair a 0 PV, o núcleo ativo é destruído. Se outro núcleo estiver intacto, você assume essa forma imediatamente com 1 PV. Você morre se o último núcleo for destruído.",
         ],
       },

@@ -133,7 +133,7 @@ const talentosGuardiao = [
   ),
   talento(
     "lutador-de-sumo", "Lutador de Sumô", 5,
-    "Quando passar em uma ação de defesa com Bloqueio, aumente em 20% o dano reduzido.",
+    "Seus Bloqueios bem-sucedidos reduzem 3 pontos adicionais de dano. Seu Bloqueio base passa de 3 para 6.",
   ),
   talento(
     "presenca-esmagadora", "Presença Esmagadora", 5,
@@ -369,6 +369,13 @@ export const estilosJujutsu = catalogoEstilos.map((estilo) => ({
 export const talentosGeraisIniciais = talentosGeraisJujutsu.filter(
   (talento) => talento.nivelMinimo === 1,
 );
+
+export const gruposDeTalentosIniciais = [
+  ...estilosJujutsu.map(({ nome, talentosIniciais }) => ({ nome, talentos: talentosIniciais })),
+  { nome: "Talentos Gerais", talentos: talentosGeraisIniciais },
+];
+
+export const todosTalentosIniciais = gruposDeTalentosIniciais.flatMap(({ talentos }) => talentos);
 
 export function quantidadePericiasExtras(
   estilo: (typeof estilosJujutsu)[number],

@@ -3,6 +3,7 @@ export const camposDetalhes = [
   { id: "personalidade", nome: "Personalidade" },
   { id: "aparencia", nome: "Aparência" },
   { id: "anotacoes", nome: "Anotações gerais" },
+  { id: "aliados", nome: "Aliados" },
 ] as const;
 
 export type CampoDetalhe = (typeof camposDetalhes)[number]["id"];
@@ -13,6 +14,7 @@ export const detalhesVazios: DetalhesPersonagem = {
   personalidade: "",
   aparencia: "",
   anotacoes: "",
+  aliados: "",
 };
 
 export function lerDetalhesSalvos(valor: unknown): DetalhesPersonagem {

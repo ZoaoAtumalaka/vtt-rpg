@@ -17,6 +17,8 @@ import {
   motivoBloqueioComTecnica,
   validarAtributosTecnica,
 } from "./atributos-tecnica-jujutsu";
+import { lerProgressao } from "../[personagemId]/progressao-jujutsu";
+import { especieComNucleos, lerNucleos } from "../[personagemId]/nucleos-jujutsu";
 import { lerAjustesDoFormulario } from "../[personagemId]/combate-jujutsu";
 import { lerDetalhesDoFormulario } from "./detalhes-personagem";
 import { pacotesEquipamentoJujutsu } from "./equipamentos-jujutsu";
@@ -25,6 +27,7 @@ import {
   estilosJujutsu,
   prepararPericiasDoEstilo,
   talentosGeraisIniciais,
+  todosTalentosIniciais,
 } from "./estilos-jujutsu";
 import {
   bonusDaOrigem,
@@ -215,11 +218,14 @@ async function salvarPersonagem(
 
   const atributosTecnica = restricaoCelestial ? atributosTecnicaZerados : calcularAtributosTecnica(atributosBase, origem.id, escolhasOrigem);
   const talentoInicialId = formData.get("talentoInicialId");
-  const talentoInicial = [...estilo.talentosIniciais, ...talentosGeraisIniciais]
+  const catalogoInicial = especie.id === especieComNucleos
+    ? todosTalentosIniciais
+    : [...estilo.talentosIniciais, ...talentosGeraisIniciais];
+  const talentoInicial = catalogoInicial
     .find((talento) => talento.id === talentoInicialId);
 
   if (!talentoInicial) {
-    return "Escolha um talento inicial do seu estilo ou um Talento Geral.";
+    return "Escolha um Talento Inicial válido para a ficha.";
   }
 
   const motivoBloqueio = motivoBloqueioComTecnica(
@@ -229,8 +235,9 @@ async function salvarPersonagem(
     atributosTecnica,
   );
 
-  if (motivoBloqueio !== null) {
-    return `${talentoInicial.nome} — ${motivoBloqueio}`;
+  const erroTalentoInicial = motivoBloqueio ? `${talentoInicial.nome} · ${motivoBloqueio}` : null;
+  if (erroTalentoInicial && (personagemId === null || especie.id !== especieComNucleos)) {
+    return erroTalentoInicial;
   }
 
   const dadosFicha = {
@@ -283,7 +290,7 @@ async function salvarPersonagem(
 
     const alteracoes = novoRetratoId ? { ...dadosFicha, retratoId: novoRetratoId } : dadosFicha;
     const erroEdicao = await persistirEdicao(
-      campanhaId, personagemId, usuarioId, formData, alteracoes, nome,
+      campanhaId, personagemId, usuarioId, formData, alteracoes, nome, erroTalentoInicial,
     );
 
     if (erroEdicao) {
@@ -468,6 +475,7 @@ async function persistirEdicao(
   formData: FormData,
   alteracoes: Prisma.InputJsonObject,
   nome?: string,
+  erroTalentoInicial?: string | null,
 ): Promise<string | null> {
   const versaoEnviada = formData.get("versaoFichaFeiticeiro");
   const versao =
@@ -520,6 +528,20 @@ async function persistirEdicao(
           return "peculiaridade-inalterada";
         }
 
+        if (erroTalentoInicial && (dadosAnteriores.especieId !== especieComNucleos ||
+          dadosAnteriores.talentoInicialId !== alteracoes.talentoInicialId)) {
+          return "talento-invalido";
+        }
+
+        if (alteracoes.especieId === especieComNucleos && alteracoes.talentoInicialId !== dadosAnteriores.talentoInicialId) {
+          const id = alteracoes.talentoInicialId;
+          const nucleos = lerNucleos(dadosAnteriores.nucleos);
+          if (nucleos[2].talentoCoringaId === id || nucleos[3].talentoCoringaId === id ||
+            lerProgressao(dadosAnteriores.progressao).evolucoes.some(({ talentoId }) => talentoId === id)) {
+            return "coringa-repetido";
+          }
+        }
+
         const alterado = await tx.personagem.updateMany({
           where: filtroEdicao,
           data: {
@@ -539,6 +561,8 @@ async function persistirEdicao(
       { isolationLevel: "Serializable" },
     );
 
+    if (resultado === "talento-invalido") return erroTalentoInicial ?? "Talento inválido.";
+    if (resultado === "coringa-repetido") return "Escolha um talento diferente dos outros núcleos e dos talentos de progressão.";
     if (resultado === "peculiaridade-inalterada") return "A Peculiaridade é definida na criação da ficha.";
     if (resultado === "conflito") return mensagemConflito;
     if (resultado === "sem-acesso") return "Você não tem permissão para editar esta ficha.";

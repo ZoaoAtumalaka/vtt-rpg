@@ -29,9 +29,19 @@ export default function FormularioDetalhes({
       {camposDetalhes.map(({ id, nome }) => (
         <div key={id} className="grid gap-1">
           <label htmlFor={`detalhe-${id}`}>{nome} (opcional)</label>
+          {id === "aliados" && (
+            <details id="regras-aliados" className="text-sm">
+              <summary className="cursor-pointer underline">Como funcionam os Aliados</summary>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>Registre nome, Apoio, Habilidade e Complicação de cada aliado. Ele atua através do feiticeiro que acompanha e usa o custo descrito na Habilidade.</li>
+                <li>Na primeira exposição à Complicação em cada cena, role 1d6. Com 1 ou 2, o aliado fica Incapacitado até o fim da cena e perde Apoio e Habilidade nesse período.</li>
+              </ul>
+            </details>
+          )}
           <textarea
             id={`detalhe-${id}`}
             name={`detalhe-${id}`}
+            placeholder={id === "aliados" ? "Nome, Apoio, Habilidade e Complicação" : undefined}
             defaultValue={detalhes[id]}
             rows={6}
             className="rounded-md bg-white p-2 text-black"
