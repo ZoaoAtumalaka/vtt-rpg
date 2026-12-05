@@ -40,6 +40,7 @@ import { AtributosDoNucleo, EscolherTalentoCoringa, NomeDoNucleo } from "./formu
 import { calcularTalentoCoringa } from "./talento-coringa";
 import { especieComNucleos, lerNucleos, numerosNucleos } from "./nucleos-jujutsu";
 import PainelRecursos from "./painel-recursos";
+import HabilidadeEditavel from "./habilidade-editavel";
 import PainelRecolhivel from "./painel-recolhivel";
 import PainelShikigamis from "./painel-shikigamis";
 import { lerShikigamis, talentoDeShikigami } from "./shikigamis-jujutsu";
@@ -587,22 +588,26 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                 </PainelRecolhivel>
 
                 <PainelRecolhivel titulo="Habilidades" className="vtt-ficha-texto">
-                  <p className="vtt-ficha-item whitespace-pre-wrap break-words">
-                    {tecnica.habilidades || "Nenhuma habilidade registrada."}
-                  </p>
+                  <div className="grid gap-3">
+                    <HabilidadeEditavel
+                      campanhaId={campanhaId}
+                      personagemId={personagemId}
+                      habilidade={{ descricao: tecnica.habilidades, evolucao: null }}
+                      energia={contexto.restricaoCelestial ? "PE" : "PEA"}
+                    />
 
-                  {contexto.progressao.evolucoes.map(({ tecnica: desenvolvimento }, indice) =>
-                    desenvolvimento && (
-                      <div key={indice} className="vtt-ficha-item mt-3">
-                        <h4 className="font-semibold">{desenvolvimento.nome}</h4>
-                        <p className="text-sm text-zinc-300">
-                          Nível {indice + 2} · Expansão {desenvolvimento.tipo} · {desenvolvimento.custo} {contexto.restricaoCelestial ? "PE" : "PEA"}
-                          {desenvolvimento.modificador && ` · ${desenvolvimento.modificador}`}
-                        </p>
-                        <p className="mt-1 whitespace-pre-wrap break-words">{desenvolvimento.descricao}</p>
-                      </div>
-                    ),
-                  )}
+                    {contexto.progressao.evolucoes.map(({ tecnica: desenvolvimento }, indice) =>
+                      desenvolvimento && (
+                        <HabilidadeEditavel
+                          key={indice}
+                          campanhaId={campanhaId}
+                          personagemId={personagemId}
+                          habilidade={{ descricao: desenvolvimento.descricao, evolucao: { indice, ...desenvolvimento } }}
+                          energia={contexto.restricaoCelestial ? "PE" : "PEA"}
+                        />
+                      ),
+                    )}
+                  </div>
                 </PainelRecolhivel>
 
                 <section className="vtt-ficha-painel vtt-ficha-texto">

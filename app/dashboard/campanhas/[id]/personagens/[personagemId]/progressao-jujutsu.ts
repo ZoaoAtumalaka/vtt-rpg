@@ -190,6 +190,10 @@ export function tetoDaHabilidade(nivel: number) {
   return 5 + 2 * Math.floor(nivel / 2);
 }
 
+export function custoMinimoExpansaoHorizontal(modificador: string) {
+  return modificador === "Ataque à Distância" || modificador === "Aumento de Dano" ? 1 : 2;
+}
+
 export function motivoTalentoDaEvolucao(
   contexto: ContextoProgressao,
   talento: ContextoProgressao["talentos"][number],
@@ -251,7 +255,7 @@ export function validarEvolucao(contexto: ContextoProgressao, formulario: FormDa
     }
     if (tipo === "horizontal") {
       if (!modificadoresHorizontais.includes(modificador)) return "Escolha o modificador da expansão horizontal.";
-      const minimo = modificador === "Ataque à Distância" || modificador === "Aumento de Dano" ? 1 : 2;
+      const minimo = custoMinimoExpansaoHorizontal(modificador);
       if (custo < minimo) return "O custo total precisa incluir o custo do modificador.";
     }
 
