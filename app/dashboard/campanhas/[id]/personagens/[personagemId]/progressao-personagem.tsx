@@ -3,18 +3,23 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { atributosJujutsu } from "../novo/atributos-jujutsu";
 import { atributosTecnicaJujutsu } from "../novo/atributos-tecnica-jujutsu";
-import { confirmarEvolucao, ganharExperiencia } from "./progressao-actions";
+import { confirmarEvolucao, ganharExperiencia, removerExperiencia } from "./progressao-actions";
 import {
   expPorNivel, grausDeTreino, modificadoresHorizontais, motivoTalentoDaEvolucao,
   nivelMaximo, pontosPorNivel, quantidadeAprimoramentos, tetoDaHabilidade, tiposDeCombate,
   type ContextoProgressao,
 } from "./progressao-jujutsu";
 
-type Props = { campanhaId: string; personagemId: string; contexto: ContextoProgressao };
+type Props = {
+  campanhaId: string;
+  personagemId: string;
+  contexto: ContextoProgressao;
+  podeRemoverExp: boolean;
+};
 const campo = "w-full rounded-md border border-zinc-600 bg-zinc-950 p-2 text-white";
 const botao = "rounded-md bg-white px-3 py-2 text-sm font-semibold text-black disabled:opacity-50";
 
-export default function ProgressaoPersonagem({ campanhaId, personagemId, contexto }: Props) {
+export default function ProgressaoPersonagem({ campanhaId, personagemId, contexto, podeRemoverExp }: Props) {
   const { nivel, proximo, progressao, pronto } = contexto;
   const exp = progressao.exp;
   const prontoParaEvoluir = exp === expPorNivel && nivel < nivelMaximo;
@@ -30,6 +35,9 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
 
   const [erroExp, adicionarExp, adicionandoExp] = useActionState(
     ganharExperiencia.bind(null, campanhaId, personagemId), "",
+  );
+  const [erroRemocao, tirarExp, removendoExp] = useActionState(
+    removerExperiencia.bind(null, campanhaId, personagemId), "",
   );
   const [erroEvolucao, evoluir, evoluindo] = useActionState(
     confirmarEvolucao.bind(null, campanhaId, personagemId), "",
@@ -49,6 +57,17 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
   const prontoParaSalvar = (!evoluiAtributo || Boolean(atributoId)) &&
     (nivelPar || (pericias.length === limitePericias && talentoValido));
 
+  const controleRemoverExp = podeRemoverExp && exp > 0 && nivel < nivelMaximo && (
+    <form action={tirarExp}>
+      <input type="hidden" name="nivelAtual" value={nivel} />
+      <input type="hidden" name="expAtual" value={exp} />
+      <button type="submit" disabled={removendoExp || adicionandoExp || evoluindo} className={botao}
+        aria-label="Remover 1 EXP">
+        −1 EXP
+      </button>
+    </form>
+  );
+
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
@@ -61,6 +80,7 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
             <button
               type="button"
               className={botao}
+              disabled={removendoExp}
               onClick={() => {
                 const dialog = janela.current;
                 if (dialog && !dialog.open) dialog.showModal();
@@ -72,11 +92,13 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
             <form action={adicionarExp}>
               <input type="hidden" name="nivelAtual" value={nivel} />
               <input type="hidden" name="expAtual" value={exp} />
-              <button type="submit" disabled={adicionandoExp} className={botao}>+1 EXP</button>
+              <button type="submit" disabled={adicionandoExp || removendoExp} className={botao}>+1 EXP</button>
             </form>
           )
         )}
+        {controleRemoverExp}
       </div>
+      {erroRemocao && <p className="mt-1 text-sm text-amber-300" role="alert">{erroRemocao}</p>}
       {erroExp && !prontoParaEvoluir && <p className="mt-1 text-sm text-amber-300" role="alert">{erroExp}</p>}
 
       {prontoParaEvoluir && (
@@ -91,6 +113,9 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
               Fechar
             </button>
           </div>
+
+          {controleRemoverExp && <div className="mt-3">{controleRemoverExp}</div>}
+          {erroRemocao && <p className="mt-1 text-sm text-amber-300" role="alert">{erroRemocao}</p>}
 
           {!pronto ? (
             <p className="mt-4">Complete a ficha do feiticeiro e da técnica pelo botão Editar para liberar a evolução.</p>
@@ -238,7 +263,7 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
               )}
 
               {erroEvolucao && <p role="alert" className="text-sm text-amber-300">{erroEvolucao}</p>}
-              <button type="submit" className={botao} disabled={evoluindo || !prontoParaSalvar}>
+              <button type="submit" className={botao} disabled={evoluindo || removendoExp || !prontoParaSalvar}>
                 {evoluindo ? "Salvando…" : "Confirmar evolução"}
               </button>
             </form>

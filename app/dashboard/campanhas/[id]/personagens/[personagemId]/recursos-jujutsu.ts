@@ -1,7 +1,7 @@
 export const recursosJujutsu = [
-  { id: "pv", nome: "PV", descricao: "(PV) Pontos de Vida" },
-  { id: "pea", nome: "PEA", descricao: "(PEA) Pontos de Energia Amaldiçoada" },
-  { id: "pd", nome: "PD", descricao: "(PD) Pontos de Determinação" },
+  { id: "pv", nome: "PV", descricao: "Pontos de Vida" },
+  { id: "pea", nome: "PEA", descricao: "Pontos de Energia Amaldiçoada" },
+  { id: "pd", nome: "PD", descricao: "Pontos de Determinação" },
 ] as const;
 
 export type RecursoJujutsu = (typeof recursosJujutsu)[number]["id"];
@@ -18,6 +18,16 @@ export type EstadoDosRecursos = Record<RecursoJujutsu, {
 
 export function limiteAtualDoRecurso(id: RecursoJujutsu, maximo: number) {
   return id === "pd" ? maximo : Number.MAX_SAFE_INTEGER;
+}
+
+export type AjusteDeRecurso = { id: RecursoJujutsu; delta: -1 | 1 };
+
+export const maximoDeAjustesPorEnvio = 100;
+
+export function aplicarAjusteDeRecurso(recursos: EstadoDosRecursos, { id, delta }: AjusteDeRecurso) {
+  const { atual, maximo } = recursos[id];
+  const novoAtual = Math.min(limiteAtualDoRecurso(id, maximo), Math.max(0, atual + delta));
+  return atual === novoAtual ? recursos : { ...recursos, [id]: { atual: novoAtual, maximo } };
 }
 
 export function lerRecursosGastos(valor: unknown): Record<RecursoJujutsu, number> {

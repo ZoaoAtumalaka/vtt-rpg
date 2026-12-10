@@ -66,20 +66,8 @@ function exibirBonus(valor: number) {
   return valor > 0 ? `+${valor}` : String(valor);
 }
 
-const simbolosAtributos = {
-  vigor: "✊",
-  agilidade: "⚡",
-  intelecto: "🧠",
-  emocao: "♥",
-  liberacao: "🔥",
-  shikigamis: "🐾",
-  barreiras: "🛡️",
-  "anti-dominio": "🔒",
-  "energia-positiva": "✦",
-};
-
 function CartaoAtributo({ id, nome, total, base, origem = 0, progressao = 0, peculiaridade = 0 }: {
-  id: keyof typeof simbolosAtributos;
+  id: (typeof atributosJujutsu)[number]["id"] | (typeof atributosTecnicaJujutsu)[number]["id"];
   nome: string;
   total?: number;
   base?: number;
@@ -89,12 +77,7 @@ function CartaoAtributo({ id, nome, total, base, origem = 0, progressao = 0, pec
 }) {
   return (
     <li className="vtt-ficha-atributo" data-atributo={id}>
-      <span className="vtt-ficha-atributo-nome">
-        <span aria-hidden="true" className="vtt-ficha-atributo-simbolo">
-          {simbolosAtributos[id]}
-        </span>
-        {nome}
-      </span>
+      <span className="vtt-ficha-atributo-nome">{nome}</span>
       <strong className="vtt-ficha-atributo-valor">
         {total === undefined ? "—" : exibirBonus(total)}
       </strong>
@@ -163,7 +146,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
       dados: true,
       participacao: {
         select: {
-          campanha: { select: { nome: true, sistema: true, encerradaEm: true } },
+          campanha: { select: { nome: true, sistema: true, encerradaEm: true, mestreId: true } },
         },
       },
     },
@@ -426,6 +409,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                   campanhaId={campanhaId}
                   personagemId={personagem.id}
                   contexto={contexto}
+                  podeRemoverExp={campanha.mestreId === usuarioId}
                 />
               </div>
             )}
@@ -541,11 +525,8 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
           {abaTecnica && !modoEdicao && (
             tecnica && atributosTecnicaFinais ? (
               <>
-                <section className="vtt-ficha-painel vtt-ficha-texto">
-                  <h2 className="text-xl font-bold">{tecnica.nome}</h2>
-                  <p className="mt-2 whitespace-pre-wrap break-words">{tecnica.conceito}</p>
-
-                  <h3 className="mt-6 font-semibold">Atributos da técnica</h3>
+                <section className="vtt-ficha-painel vtt-ficha-atributos-tecnica">
+                  <h2 className="text-xl font-bold">Atributos da técnica</h2>
                   <ul className="vtt-ficha-atributos-grade">
                     {atributosTecnicaJujutsu.map(({ id, nome }) => {
                       const base = tecnica.atributosBase[id];
@@ -566,6 +547,10 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                     })}
                   </ul>
                 </section>
+
+                <PainelRecolhivel titulo={tecnica.nome || "Conceito da técnica"} className="vtt-ficha-texto">
+                  <p className="whitespace-pre-wrap break-words">{tecnica.conceito || "Nenhum conceito registrado."}</p>
+                </PainelRecolhivel>
 
                 <PainelRecolhivel titulo="Talentos da técnica" className="vtt-ficha-texto">
                   {talentosTecnica.length > 0 ? (
@@ -610,12 +595,11 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                   </div>
                 </PainelRecolhivel>
 
-                <section className="vtt-ficha-painel vtt-ficha-texto">
-                  <h2 className="text-xl font-bold">Votos Vinculativos</h2>
-                  <p className="mt-2 whitespace-pre-wrap break-words">
+                <PainelRecolhivel titulo="Votos Vinculativos" className="vtt-ficha-texto">
+                  <p className="whitespace-pre-wrap break-words">
                     {tecnica.votos || "Nenhum voto registrado."}
                   </p>
-                </section>
+                </PainelRecolhivel>
               </>
             ) : (
               <section className="vtt-ficha-painel vtt-ficha-texto">

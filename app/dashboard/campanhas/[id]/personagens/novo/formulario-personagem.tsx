@@ -29,7 +29,7 @@ import {
   type DetalhesPersonagem,
 } from "./detalhes-personagem";
 import { GuiaHabilidades, GuiaVotos, TalentosDaTecnica } from "./guia-tecnica-jujutsu";
-import { capacidadeInventario, pacotesEquipamentoJujutsu, totalEspacos } from "./equipamentos-jujutsu";
+import { capacidadeInventario, itensSemTreino, pacotesEquipamentoJujutsu, totalEspacos } from "./equipamentos-jujutsu";
 import { especies } from "./especies-jujutsu";
 import {
   descreverRequisitoTalento,
@@ -272,6 +272,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
   const pacote = pacotesEquipamentoJujutsu.find((opcao) => opcao.id === pacoteId);
   const capacidade = capacidadeInventario(atributosFinais.vigor ?? 0, talentoInicial?.id);
+  const equipamentoSemTreino = pacote && estilo ? itensSemTreino(pacote, estilo.id, talentoInicial?.id) : [];
   const pesoDoPacote = pacote ? totalEspacos(pacote.itens) : 0;
 
   function atualizarEscolhaOrigem(id: string, valor: string) {
@@ -899,6 +900,12 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
               </p>
               {pesoDoPacote > capacidade && (
                 <p className="text-sm text-amber-300">Você começará com a condição Pesado.</p>
+              )}
+              {equipamentoSemTreino.length > 0 && (
+                <p role="status" className="rounded-md border border-amber-500/40 bg-amber-950/40 p-3 text-sm text-amber-200">
+                  Seu personagem não tem treino para usar {equipamentoSemTreino.map(({ nome }) => nome).join(", ")}.
+                  Você pode escolher o pacote mesmo assim. Ao usar esses itens, recebe metade dos benefícios.
+                </p>
               )}
               {pacote.observacao && <p className="text-sm">{pacote.observacao}</p>}
               <ul className="grid gap-2">

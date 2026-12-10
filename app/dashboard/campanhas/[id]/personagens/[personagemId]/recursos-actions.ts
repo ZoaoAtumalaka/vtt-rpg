@@ -11,7 +11,10 @@ import {
   calcularRecursosJujutsu,
   lerAjustesMaximos,
   lerRecursosGastos,
-  limiteAtualDoRecurso,
+  aplicarAjusteDeRecurso,
+  maximoDeAjustesPorEnvio,
+  type AjusteDeRecurso,
+  type EstadoDosRecursos,
   maiorMaximoDeRecurso,
   recursosJujutsu,
 } from "./recursos-jujutsu";
@@ -24,21 +27,6 @@ export async function ajustarRecursoPersonagem(
   _estadoAnterior: string,
   formData: FormData,
 ): Promise<string> {
-  const supabase = await criarClienteSupabase();
-  const { data, error } = await supabase.auth.getClaims();
-  const usuarioId = data?.claims.sub;
-
-  if (error || !usuarioId) redirect("/login");
-
-  if (
-    typeof campanhaId !== "string" ||
-    typeof personagemId !== "string" ||
-    !formatoUuid.test(campanhaId) ||
-    !formatoUuid.test(personagemId)
-  ) {
-    return "Ficha inválida.";
-  }
-
   const acao = formData.get("ajuste");
   const recurso = recursosJujutsu.find(
     ({ id }) => acao === `${id}-gastar` || acao === `${id}-recuperar`,
@@ -62,6 +50,48 @@ export async function ajustarRecursoPersonagem(
       }
     }
     if (!novosMaximos.size) return "Preencha pelo menos um máximo.";
+  }
+
+  const movimentos: AjusteDeRecurso[] = recurso ? [{ id: recurso.id, delta }] : [];
+  const resultado = await salvarRecursos(campanhaId, personagemId, movimentos, novosMaximos);
+  return "erro" in resultado ? resultado.erro : "";
+}
+
+type ResultadoRecursos = { erro: string } | { recursos: EstadoDosRecursos };
+
+export async function ajustarRecursosEmLote(
+  campanhaId: string,
+  personagemId: string,
+  movimentos: AjusteDeRecurso[],
+): Promise<ResultadoRecursos> {
+  if (!Array.isArray(movimentos) || !movimentos.length || movimentos.length > maximoDeAjustesPorEnvio ||
+      !movimentos.every((ajuste) => ajuste && recursosJujutsu.some(({ id }) => id === ajuste.id) &&
+        (ajuste.delta === -1 || ajuste.delta === 1))) {
+    return { erro: "Escolha ajustes válidos." };
+  }
+
+  return salvarRecursos(campanhaId, personagemId, movimentos, new Map());
+}
+
+async function salvarRecursos(
+  campanhaId: string,
+  personagemId: string,
+  movimentos: AjusteDeRecurso[],
+  novosMaximos: Map<string, number | null>,
+): Promise<ResultadoRecursos> {
+  const supabase = await criarClienteSupabase();
+  const { data, error } = await supabase.auth.getClaims();
+  const usuarioId = data?.claims.sub;
+
+  if (error || !usuarioId) redirect("/login");
+
+  if (
+    typeof campanhaId !== "string" ||
+    typeof personagemId !== "string" ||
+    !formatoUuid.test(campanhaId) ||
+    !formatoUuid.test(personagemId)
+  ) {
+    return { erro: "Ficha inválida." };
   }
 
   const filtro = {
@@ -97,12 +127,12 @@ export async function ajustarRecursoPersonagem(
           const ajustes = lerAjustesMaximos(dadosFicha.recursosAjustesMaximos);
           const recursos = calcularRecursosJujutsu(especie, gastos, bonus, ajustes);
 
-          if (recurso) {
-            const { atual, maximo } = recursos[recurso.id];
-            const limite = limiteAtualDoRecurso(recurso.id, maximo);
-            const novoAtual = Math.min(limite, Math.max(0, atual + delta));
-            if (novoAtual === atual) return "salvo";
-            gastos[recurso.id] = maximo - novoAtual;
+          if (movimentos.length > 0) {
+            const ajustados = movimentos.reduce(aplicarAjusteDeRecurso, recursos);
+            if (ajustados === recursos) return recursos;
+            for (const { id } of recursosJujutsu) {
+              if (ajustados[id] !== recursos[id]) gastos[id] = ajustados[id].maximo - ajustados[id].atual;
+            }
           } else {
             const recursosBase = calcularRecursosJujutsu(especie, null, bonus);
             for (const { id } of recursosJujutsu) {
@@ -123,29 +153,29 @@ export async function ajustarRecursoPersonagem(
               dados: {
                 ...dadosFicha,
                 recursosGastos: gastos,
-                ...(!recurso && { recursosAjustesMaximos: ajustes }),
+                ...(movimentos.length === 0 && { recursosAjustesMaximos: ajustes }),
               },
             },
           });
 
           if (alterado.count !== 1) return "sem-acesso";
 
-          return "salvo";
+          return calcularRecursosJujutsu(especie, gastos, bonus, ajustes);
         },
         { isolationLevel: "Serializable" },
       );
 
       if (resultado === "sem-acesso") {
-        return "Você não tem permissão para ajustar os recursos desta ficha.";
+        return { erro: "Você não tem permissão para ajustar os recursos desta ficha." };
       }
       if (resultado === "sem-especie") {
-        return "Escolha a espécie na ficha antes de ajustar os recursos.";
+        return { erro: "Escolha a espécie na ficha antes de ajustar os recursos." };
       }
 
       const caminhoCampanha = `/dashboard/campanhas/${campanhaId}`;
       revalidatePath(caminhoCampanha);
       revalidatePath(`${caminhoCampanha}/personagens/${personagemId}`);
-      return "";
+      return { recursos: resultado };
     } catch (erro) {
       if (
         typeof erro === "object" &&
@@ -160,5 +190,5 @@ export async function ajustarRecursoPersonagem(
     }
   }
 
-  return "A ficha está sendo atualizada. Tente o ajuste novamente.";
+  return { erro: "A ficha está sendo atualizada. Tente o ajuste novamente." };
 }

@@ -29,12 +29,11 @@ export default function PainelCombate({ campanhaId, personagemId, versao, valore
   return (
     <section className="mt-6" aria-labelledby="dano-e-defesa">
       <h2 id="dano-e-defesa" className="text-xl font-bold">Dano e defesa</h2>
-      <p className="mt-1 text-sm text-zinc-300">
-        Dano final = dano do golpe + ataque − defesa − redução do Bloqueio.
-      </p>
-
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer underline">Ações e defesa</summary>
+        <p className="mt-2 text-zinc-300">
+          Dano final = dano do golpe + ataque − defesa − redução do Bloqueio.
+        </p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>Atacar custa 1 Ação. Use Luta com Vigor no corpo a corpo ou Pontaria com Agilidade à distância. O segundo ataque tem −5 no teste e o terceiro, −10.</li>
           <li>Defender é gratuito. Use Reflexos para desviar ou Fortitude para bloquear. Num Bloqueio bem-sucedido, reduza em 3 o dano que sobrou após a Defesa, até o mínimo de 0. Alguns ataques pedem Vontade.</li>

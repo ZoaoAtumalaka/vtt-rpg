@@ -1,16 +1,22 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 
-import { salvarShikigami } from "./shikigamis-actions";
+import { salvarShikigami, type EstadoShikigami } from "./shikigamis-actions";
 import { camposShikigami, type Shikigami } from "./shikigamis-jujutsu";
 
 type FichaProps = { campanhaId: string; personagemId: string };
 
-function FormularioShikigami({ campanhaId, personagemId, shikigami }: FichaProps & { shikigami?: Shikigami }) {
+function FormularioShikigami({
+  campanhaId, personagemId, shikigami, aoCriar,
+}: FichaProps & { shikigami?: Shikigami; aoCriar?: () => void }) {
   const alvo = shikigami ? { id: shikigami.id, revisao: shikigami.revisao } : null;
   const [estado, salvar, salvando] = useActionState(
-    salvarShikigami.bind(null, campanhaId, personagemId, alvo),
+    async (anterior: EstadoShikigami, formData: FormData) => {
+      const resultado = await salvarShikigami(campanhaId, personagemId, alvo, anterior, formData);
+      if (resultado.salvo) aoCriar?.();
+      return resultado;
+    },
     {},
   );
   const [confirmando, confirmar] = useState(false);
@@ -52,7 +58,7 @@ function FormularioShikigami({ campanhaId, personagemId, shikigami }: FichaProps
           {shikigami && (
             <button type="button" disabled={salvando} onClick={() => confirmar(true)}
               className="vtt-ficha-acao-secundaria">
-              Remover
+              Deletar shikigami
             </button>
           )}
         </div>
@@ -66,10 +72,30 @@ function FormularioShikigami({ campanhaId, personagemId, shikigami }: FichaProps
 export default function PainelShikigamis({
   campanhaId, personagemId, shikigamis, talento,
 }: FichaProps & { shikigamis: Shikigami[]; talento: string }) {
+  const [criando, setCriando] = useState(false);
+  const [mensagem, setMensagem] = useState("");
+  const formularioId = useId();
+  const botaoCriar = useRef<HTMLButtonElement>(null);
+
   return (
     <section className="vtt-ficha-painel space-y-3" aria-labelledby="titulo-shikigamis">
       <div>
-        <h2 id="titulo-shikigamis" className="text-xl font-bold">Shikigamis</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="titulo-shikigamis" className="text-xl font-bold">Shikigamis</h2>
+          <button
+            type="button"
+            ref={botaoCriar}
+            className="vtt-ficha-acao-secundaria text-sm"
+            aria-expanded={criando}
+            aria-controls={formularioId}
+            onClick={() => {
+              setMensagem("");
+              setCriando(!criando);
+            }}
+          >
+            {criando ? "Fechar formulário" : "+ Novo shikigami"}
+          </button>
+        </div>
         <p className="text-sm">{talento}</p>
         <details className="mt-2 text-sm">
           <summary className="cursor-pointer underline">Invocar e comandar</summary>
@@ -81,6 +107,20 @@ export default function PainelShikigamis({
         </details>
       </div>
 
+      <p className="sr-only" role="status">{mensagem}</p>
+      <div id={formularioId} hidden={!criando} className={criando ? "vtt-ficha-item" : undefined}>
+        {criando && (
+          <FormularioShikigami
+            campanhaId={campanhaId}
+            personagemId={personagemId}
+            aoCriar={() => {
+              setCriando(false);
+              setMensagem("Shikigami adicionado.");
+              botaoCriar.current?.focus();
+            }}
+          />
+        )}
+      </div>
       {shikigamis.length === 0 && <p className="text-sm">Nenhum shikigami registrado.</p>}
       {shikigamis.map((shikigami) => (
         <details key={shikigami.id} className="vtt-ficha-item vtt-ficha-ferramenta">
@@ -90,10 +130,6 @@ export default function PainelShikigamis({
         </details>
       ))}
 
-      <details className="vtt-ficha-item vtt-ficha-ferramenta" open={shikigamis.length === 0}>
-        <summary>Novo shikigami</summary>
-        <FormularioShikigami campanhaId={campanhaId} personagemId={personagemId} />
-      </details>
     </section>
   );
 }

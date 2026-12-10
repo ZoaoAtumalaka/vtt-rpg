@@ -188,33 +188,126 @@
 }
 
 .vtt-ficha-pericias {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.vtt-ficha-pericias .vtt-ficha-item {
+  padding: clamp(0.6rem, 1.2vw, 0.95rem);
+  overflow-wrap: anywhere;
+}
+
+@container ficha-centro (min-width: 46rem) {
+  .vtt-ficha-pericias {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.vtt-ficha-atributos-tecnica .vtt-ficha-atributos-grade {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.vtt-ficha-atributos-tecnica .vtt-ficha-atributo {
+  grid-column: span 2;
+}
+
+.vtt-ficha-atributos-tecnica .vtt-ficha-atributo:nth-last-child(-n+2) {
+  grid-column: span 3;
+}
+
+@container ficha-centro (width < 24rem) {
+  .vtt-ficha-atributos-tecnica .vtt-ficha-atributos-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vtt-ficha-atributos-tecnica .vtt-ficha-atributo:nth-child(n) {
+    grid-column: auto;
+  }
+
+  .vtt-ficha-atributos-tecnica .vtt-ficha-atributo:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container ficha-centro (min-width: 45rem) {
+  .vtt-ficha-atributos-tecnica .vtt-ficha-atributos-grade {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .vtt-ficha-atributos-tecnica .vtt-ficha-atributo:nth-child(n) {
+    grid-column: auto;
+  }
 }
 
 .vtt-ficha-atributo {
   --tom-atributo: #f1c381;
+  --trama-atributo: color-mix(in srgb, var(--tom-atributo) 12%, transparent);
   display: grid;
-  align-content: start;
+  align-content: center;
   justify-items: center;
   gap: 0.35rem;
-  padding: 0.8rem;
+  min-height: 5.75rem;
+  min-width: 0;
+  padding: 0.65rem 0.45rem;
   text-align: center;
+  border: 1px solid color-mix(in srgb, var(--tom-atributo) 22%, transparent);
   border-radius: 0.65rem;
-  background: #2c241b;
-  background: color-mix(in srgb, var(--tom-atributo) 13%, #201a16);
+  background-color: color-mix(in srgb, var(--tom-atributo) 13%, #201a16);
+  background-image: radial-gradient(ellipse at center, #161118ad, transparent 90%), var(--textura-atributo);
+  overflow-wrap: anywhere;
 }
 
-.vtt-ficha-atributo[data-atributo="vigor"] { --tom-atributo: #ff9b84; }
-.vtt-ficha-atributo[data-atributo="agilidade"] { --tom-atributo: #9de7ab; }
-.vtt-ficha-atributo[data-atributo="intelecto"] { --tom-atributo: #a5ccff; }
-.vtt-ficha-atributo[data-atributo="emocao"] { --tom-atributo: #f5a8dc; }
+.vtt-ficha-atributo[data-atributo="vigor"] {
+  --tom-atributo: #ff9b84;
+  --textura-atributo: repeating-linear-gradient(132deg, transparent 0 10px, var(--trama-atributo) 11px 13px, transparent 15px 25px);
+}
 
-.vtt-ficha-atributo[data-atributo="liberacao"] { --tom-atributo: #ffbd80; }
-.vtt-ficha-atributo[data-atributo="shikigamis"] { --tom-atributo: #c7aaff; }
-.vtt-ficha-atributo[data-atributo="barreiras"] { --tom-atributo: #8ee0ed; }
-.vtt-ficha-atributo[data-atributo="anti-dominio"] { --tom-atributo: #ffadbf; }
-.vtt-ficha-atributo[data-atributo="energia-positiva"] { --tom-atributo: #f4dc91; }
+.vtt-ficha-atributo[data-atributo="agilidade"] {
+  --tom-atributo: #9de7ab;
+  --textura-atributo: repeating-linear-gradient(-16deg, var(--trama-atributo) 0 1px, transparent 2px 7px, var(--trama-atributo) 8px 10px, transparent 11px 24px);
+}
+
+.vtt-ficha-atributo[data-atributo="intelecto"] {
+  --tom-atributo: #a5ccff;
+  --textura-atributo: radial-gradient(circle, var(--trama-atributo) 1.35px, transparent 1.7px);
+  background-size: 100% 100%, 10px 10px;
+}
+
+.vtt-ficha-atributo[data-atributo="emocao"] {
+  --tom-atributo: #f5a8dc;
+  --textura-atributo: repeating-radial-gradient(ellipse at bottom left, transparent 0 7px, var(--trama-atributo) 8px 9px, transparent 11px 17px);
+}
+
+.vtt-ficha-atributo[data-atributo="liberacao"] {
+  --tom-atributo: #ffbd80;
+  --textura-atributo: repeating-conic-gradient(from -9deg at 12% 100%, var(--trama-atributo) 0 3deg, transparent 5deg 17deg);
+}
+
+.vtt-ficha-atributo[data-atributo="shikigamis"] {
+  --tom-atributo: #c7aaff;
+  --textura-atributo: radial-gradient(ellipse at 25% 40%, var(--trama-atributo) 0 2px, transparent 3px),
+    radial-gradient(ellipse at 75% 70%, var(--trama-atributo) 0 4px, transparent 5px);
+  background-size: 100% 100%, 20px 20px, 20px 20px;
+}
+
+.vtt-ficha-atributo[data-atributo="barreiras"] {
+  --tom-atributo: #8ee0ed;
+  --textura-atributo: linear-gradient(var(--trama-atributo) 1px, transparent 1px),
+    linear-gradient(90deg, var(--trama-atributo) 1px, transparent 1px);
+  background-size: 100% 100%, 17px 17px, 17px 17px;
+}
+
+.vtt-ficha-atributo[data-atributo="anti-dominio"] {
+  --tom-atributo: #ffadbf;
+  --textura-atributo: repeating-linear-gradient(45deg, var(--trama-atributo) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(-45deg, var(--trama-atributo) 0 1px, transparent 1px 22px);
+}
+
+.vtt-ficha-atributo[data-atributo="energia-positiva"] {
+  --tom-atributo: #f4dc91;
+  --textura-atributo: radial-gradient(ellipse at 78% 25%, color-mix(in srgb, var(--tom-atributo) 21%, transparent), transparent 55%),
+    repeating-radial-gradient(circle at 78% 25%, transparent 0 12px, var(--trama-atributo) 13px 14px, transparent 15px 24px);
+}
 
 .vtt-ficha-atributo-nome,
 .vtt-ficha-atributo-valor {
@@ -222,21 +315,8 @@
 }
 
 .vtt-ficha-atributo-nome {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
   font-size: 0.9rem;
   font-weight: 650;
-}
-
-.vtt-ficha-atributo-simbolo {
-  display: inline-grid;
-  place-items: center;
-  font-family: system-ui, sans-serif;
-  font-size: 1.65rem;
-  line-height: 1;
 }
 
 .vtt-ficha-atributo-valor {
@@ -325,22 +405,56 @@
   padding: 0.85rem;
   border: 1px solid #665139;
   border-radius: 0.75rem;
-  background: #251e18;
+  background-color: #251e18;
+  background-image: radial-gradient(ellipse at 5% 70%, color-mix(in srgb, var(--fundo-barra) 30%, transparent), transparent 72%);
 }
 
 .vtt-ficha-recurso[data-recurso="pv"] {
   --tom-recurso: #ffb9b9;
   --fundo-barra: #822c37;
+  --forma-recurso: polygon(6% 35%, 10% 24%, 27% 16%, 41% 20%, 50% 29%, 59% 20%, 73% 16%, 90% 24%, 94% 35%, 91% 51%, 50% 88%, 9% 51%);
 }
 
 .vtt-ficha-recurso[data-recurso="pea"] {
   --tom-recurso: #afd6ff;
   --fundo-barra: #235487;
+  --forma-recurso: polygon(57% 4%, 22% 53%, 46% 53%, 35% 97%, 80% 37%, 56% 37%, 68% 4%);
 }
 
 .vtt-ficha-recurso[data-recurso="pd"] {
   --tom-recurso: #a9f1c7;
   --fundo-barra: #216444;
+  --forma-recurso: polygon(50% 3%, 63% 36%, 97% 50%, 63% 64%, 50% 97%, 36% 64%, 3% 50%, 36% 36%);
+}
+
+.vtt-ficha-recurso-barra {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.vtt-ficha-recurso-emblema {
+  display: grid;
+  place-items: center;
+  width: clamp(2rem, 3vw, 2.65rem);
+  aspect-ratio: 1;
+  color: var(--tom-recurso);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 30deg, #fff2 0 3deg, transparent 3deg 30deg),
+    radial-gradient(circle, var(--fundo-barra), #170f15 76%);
+  box-shadow: inset 0 0 0 3px #140f14a6;
+}
+
+.vtt-ficha-recurso-emblema::after {
+  content: "";
+  width: 57%;
+  aspect-ratio: 1;
+  background: currentColor;
+  clip-path: var(--forma-recurso);
 }
 
 .vtt-ficha-recurso-titulo {
@@ -375,7 +489,9 @@
   z-index: -1;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: var(--fundo-barra);
+  background:
+    repeating-linear-gradient(120deg, #fff2 0 1px, transparent 2px 8px),
+    linear-gradient(100deg, var(--fundo-barra), color-mix(in srgb, var(--fundo-barra) 80%, #fff));
   transition: width 160ms ease-out;
 }
 
@@ -386,7 +502,7 @@
 .vtt-ficha-recurso-valor {
   margin: 0;
   color: #fff;
-  font-size: 1.08rem;
+  font-size: clamp(0.88rem, 1.3vw, 1.08rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -729,12 +845,7 @@
   }
 
   .vtt-ficha-paineis .vtt-ficha-resumo {
-    position: sticky;
-    top: 0.75rem;
     grid-row: 1 / span 2;
-    max-height: calc(100dvh - 1.5rem);
-    overflow-y: auto;
-    scrollbar-width: thin;
   }
 
   .vtt-ficha-paineis .vtt-ficha-cabecalho {
@@ -797,11 +908,50 @@
 }
 
 .vtt-ficha-temas {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.vtt-ficha-temas-trilho {
+  position: absolute;
+  grid-column: 2 / -1;
+  inset-inline: 0;
+  inset-block-start: 0;
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+  visibility: hidden;
+  transition: clip-path 220ms ease, opacity 170ms ease, visibility 0s 220ms;
+}
+
+.vtt-ficha-temas[data-aberto="true"] .vtt-ficha-temas-trilho {
+  clip-path: inset(0);
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.vtt-ficha-temas-opcoes {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0.4rem;
-  min-width: 0;
+  padding: 0.35rem 0.4rem 0.38rem 0.55rem;
+}
+
+.vtt-ficha-temas-toggle {
+  justify-self: start;
+  margin-block: 0.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vtt-ficha-temas-trilho {
+    transition: none;
+  }
 }
 
 .vtt-ficha-temas [data-tema="dourado"] { --amostra: #efbe61; }
@@ -908,11 +1058,11 @@
 
   & :is(.vtt-ficha-item, .vtt-ficha-recurso, .vtt-ficha-inventario [role="group"], .vtt-ficha-combate dl > div) {
     border-color: var(--ficha-borda);
-    background: var(--ficha-elevado);
+    background-color: var(--ficha-elevado);
   }
 
   & .vtt-ficha-atributo {
-    background: color-mix(in srgb, var(--tom-atributo) 17%, var(--ficha-base));
+    background-color: color-mix(in srgb, var(--tom-atributo) 17%, var(--ficha-base));
   }
 
   & :is(.vtt-ficha-voltar, .vtt-ficha-recolhivel-resumo, .vtt-ficha-contexto, .vtt-ficha-identidade dt, .vtt-ficha-painel h2, .vtt-ficha-grade > section h2, .vtt-ficha-item h4, .vtt-ficha-pericias h3, .vtt-ficha-progressao > div > div:first-child > span) {
@@ -1027,8 +1177,20 @@
 
   .vtt-ficha-barra > .vtt-ficha-temas {
     grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+    grid-row: 2;
+  }
+
+  .vtt-ficha-temas-trilho {
+    grid-column: 1 / -1;
+    inset-block-start: 100%;
+  }
+
+  .vtt-ficha-temas-opcoes {
+    width: fit-content;
+    padding: 0.5rem;
+    border: 1px solid var(--ficha-borda, #604e38);
+    border-radius: 0.65rem;
+    background: var(--ficha-base, #1d1916);
   }
 
   .vtt-ficha-temas button {

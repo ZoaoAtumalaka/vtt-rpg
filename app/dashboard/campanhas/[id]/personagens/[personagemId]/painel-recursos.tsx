@@ -1,9 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useRef, useState } from "react";
 
-import { ajustarRecursoPersonagem } from "./recursos-actions";
-import { limiteAtualDoRecurso, maiorMaximoDeRecurso, recursosJujutsu, type EstadoDosRecursos } from "./recursos-jujutsu";
+import { ajustarRecursoPersonagem, ajustarRecursosEmLote } from "./recursos-actions";
+import {
+  aplicarAjusteDeRecurso,
+  limiteAtualDoRecurso,
+  maiorMaximoDeRecurso,
+  maximoDeAjustesPorEnvio,
+  recursosJujutsu,
+  type AjusteDeRecurso,
+  type EstadoDosRecursos,
+} from "./recursos-jujutsu";
 
 type Props = {
   campanhaId: string;
@@ -15,28 +24,78 @@ type Props = {
 const classeBotao = "vtt-ficha-recurso-botao";
 
 export default function PainelRecursos({ campanhaId, personagemId, recursos, restricaoCelestial }: Props) {
-  const [erro, ajustar, salvando] = useActionState(
-    ajustarRecursoPersonagem.bind(null, campanhaId, personagemId),
-    "",
-  );
+  const router = useRouter();
+  const fila = useRef<AjusteDeRecurso[]>([]);
+  const [erro, setErro] = useState("");
+  const [previa, setPrevia] = useState<{
+    recursosDeOrigem: EstadoDosRecursos;
+    recursos: EstadoDosRecursos;
+    salvando: boolean;
+  } | null>(null);
 
   const [erroMaximos, ajustarMaximos, salvandoMaximos] = useActionState(
     ajustarRecursoPersonagem.bind(null, campanhaId, personagemId),
     "",
   );
+  const salvando = previa?.salvando ?? false;
   const ocupado = salvando || salvandoMaximos;
+  // Enquanto a fila está em andamento, a resposta de cada lote é a base dos próximos cliques.
+  const recursosVisiveis = previa && (salvando || previa.recursosDeOrigem === recursos)
+    ? previa.recursos
+    : recursos;
+
+  async function ajustar(movimento: AjusteDeRecurso) {
+    if (salvandoMaximos) return;
+    fila.current.push(movimento);
+    setPrevia((anterior) => ({
+      recursosDeOrigem: recursos,
+      recursos: aplicarAjusteDeRecurso(
+        anterior && (anterior.salvando || anterior.recursosDeOrigem === recursos) ? anterior.recursos : recursos,
+        movimento,
+      ),
+      salvando: true,
+    }));
+    if (fila.current.length > 1) return;
+
+    setErro("");
+    try {
+      while (fila.current.length > 0) {
+        const lote = fila.current.slice(0, maximoDeAjustesPorEnvio);
+        const resultado = await ajustarRecursosEmLote(campanhaId, personagemId, lote);
+        if ("erro" in resultado) {
+          setErro(resultado.erro);
+          break;
+        }
+
+        fila.current.splice(0, lote.length);
+        setPrevia({
+          recursosDeOrigem: recursos,
+          recursos: fila.current.reduce(aplicarAjusteDeRecurso, resultado.recursos),
+          salvando: fila.current.length > 0,
+        });
+      }
+    } catch {
+      setErro("A conexão falhou durante o ajuste. Confira o valor atualizado antes de tentar novamente.");
+    } finally {
+      if (fila.current.length > 0) {
+        fila.current = [];
+        setPrevia(null);
+        router.refresh();
+      }
+    }
+  }
   const definicoes = recursosJujutsu.map((recurso) => restricaoCelestial && recurso.id === "pea"
     ? { ...recurso, nome: "PE", descricao: "Pontos de Energia" }
     : recurso);
 
   return (
     <>
-      <form action={ajustar} aria-busy={salvando} aria-labelledby="titulo-recursos">
+      <div aria-labelledby="titulo-recursos">
         <h2 id="titulo-recursos" className="text-xl font-bold">Recursos</h2>
 
         <div className="vtt-ficha-recursos">
           {definicoes.map(({ id, nome, descricao }) => {
-            const { atual, maximo } = recursos[id];
+            const { atual, maximo } = recursosVisiveis[id];
             const acima = Math.max(0, atual - maximo);
             const preenchimento = maximo > 0
               ? (Math.min(atual, maximo) / maximo) * 100
@@ -47,48 +106,50 @@ export default function PainelRecursos({ campanhaId, personagemId, recursos, res
                 <h3 className="vtt-ficha-recurso-titulo">
                   <strong>{nome}</strong> <span>{descricao}</span>
                 </h3>
-                <div className="vtt-ficha-recurso-controles">
-                  <span
-                    aria-hidden="true"
-                    data-excedente={acima > 0}
-                    className="vtt-ficha-recurso-preenchimento"
-                    style={{ width: `${preenchimento}%` }}
-                  />
-                  <button
-                    type="submit"
-                    name="ajuste"
-                    value={`${id}-gastar`}
-                    aria-label={`Reduzir ${nome} em 1`}
-                    className={classeBotao}
-                    disabled={ocupado || atual === 0}
-                  >
-                    −
-                  </button>
+                <div className="vtt-ficha-recurso-barra">
+                  <span className="vtt-ficha-recurso-emblema" aria-hidden="true" />
+                  <div className="vtt-ficha-recurso-controles">
+                    <span
+                      aria-hidden="true"
+                      data-excedente={acima > 0}
+                      className="vtt-ficha-recurso-preenchimento"
+                      style={{ width: `${preenchimento}%` }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void ajustar({ id, delta: -1 })}
+                      aria-label={`Reduzir ${nome} em 1`}
+                      className={classeBotao}
+                      disabled={salvandoMaximos || atual === 0}
+                    >
+                      −
+                    </button>
 
-                  <p aria-live="polite" className="vtt-ficha-recurso-valor">
-                    <span className="sr-only">{nome}: </span>
-                    {atual} / {maximo}
-                    {acima > 0 && <small>+{acima} acima do máximo</small>}
-                  </p>
+                    <p aria-live="polite" className="vtt-ficha-recurso-valor">
+                      <span className="sr-only">{nome}: </span>
+                      {atual} / {maximo}
+                      {acima > 0 && <small>+{acima} acima do máximo</small>}
+                    </p>
 
-                  <button
-                    type="submit"
-                    name="ajuste"
-                    value={`${id}-recuperar`}
-                    aria-label={`Recuperar 1 ${nome}`}
-                    className={classeBotao}
-                    disabled={ocupado || atual >= limiteAtualDoRecurso(id, maximo)}
-                  >
-                    +
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => void ajustar({ id, delta: 1 })}
+                      aria-label={`Recuperar 1 ${nome}`}
+                      className={classeBotao}
+                      disabled={salvandoMaximos || atual >= limiteAtualDoRecurso(id, maximo)}
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
 
+        <span className="sr-only" role="status">{salvando ? "Salvando recursos" : ""}</span>
         {erro && <p role="alert" className="mt-2 text-sm text-amber-300">{erro}</p>}
-      </form>
+      </div>
 
       <details className="vtt-ficha-ferramenta mt-3">
         <summary>Ajustar máximos</summary>

@@ -1,13 +1,13 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 
 const temas = [
   { id: "dourado", nome: "Dourado" },
-  { id: "oceano", nome: "Azul oceano" },
+  { id: "oceano", nome: "Safira" },
   { id: "ametista", nome: "Ametista" },
   { id: "esmeralda", nome: "Esmeralda" },
-  { id: "carmesim", nome: "Vermelho carmesim" },
+  { id: "carmesim", nome: "Ruby" },
 ] as const;
 
 type Tema = (typeof temas)[number]["id"];
@@ -44,6 +44,16 @@ export default function TemaFicha({ personagemId }: { personagemId: string }) {
   const chave = `vttetas:tema-ficha:${personagemId}`;
   const tema = useSyncExternalStore(observarTema, () => lerTema(chave), temaPadrao);
 
+  const [aberto, setAberto] = useState(false);
+  const opcoesId = useId();
+  const botaoTema = useRef<HTMLButtonElement>(null);
+  const nomeAtual = temas.find(({ id }) => id === tema)?.nome;
+
+  function recolher() {
+    setAberto(false);
+    botaoTema.current?.focus();
+  }
+
   function selecionar(novoTema: Tema) {
     try {
       window.localStorage.setItem(chave, novoTema);
@@ -53,22 +63,46 @@ export default function TemaFicha({ personagemId }: { personagemId: string }) {
     }
 
     window.dispatchEvent(new Event(eventoTema));
+    recolher();
   }
 
   return (
-    <div className="vtt-ficha-temas" role="group" aria-label="Tema da ficha">
-      {temas.map(({ id, nome }) => (
-        <button
-          key={id}
-          type="button"
-          data-tema={id}
-          aria-pressed={tema === id}
-          onClick={() => selecionar(id)}
-        >
-          <span aria-hidden="true" />
-          {nome}
-        </button>
-      ))}
+    <div
+      className="vtt-ficha-temas"
+      data-aberto={aberto}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && aberto) recolher();
+      }}
+    >
+      <button
+        className="vtt-ficha-temas-toggle"
+        type="button"
+        ref={botaoTema}
+        data-tema={tema}
+        aria-expanded={aberto}
+        aria-controls={opcoesId}
+        aria-label={`Tema da ficha: ${nomeAtual}`}
+        onClick={() => setAberto(!aberto)}
+      >
+        <span aria-hidden="true" />
+        Tema
+      </button>
+      <div className="vtt-ficha-temas-trilho" id={opcoesId} inert={!aberto}>
+        <div className="vtt-ficha-temas-opcoes" role="group" aria-label="Cores da ficha">
+          {temas.map(({ id, nome }) => (
+            <button
+              key={id}
+              type="button"
+              data-tema={id}
+              aria-pressed={tema === id}
+              onClick={() => selecionar(id)}
+            >
+              <span aria-hidden="true" />
+              {nome}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

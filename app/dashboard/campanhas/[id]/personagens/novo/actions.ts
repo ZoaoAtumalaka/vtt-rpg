@@ -360,7 +360,9 @@ async function salvarPersonagem(
               ...(novoRetratoId ? { retratoId: novoRetratoId } : {}),
               detalhes: lerDetalhesDoFormulario(formData),
               pacoteEquipamentoId: pacote.id,
-              itensInventario: pacote.itens.map((item) => ({ ...item, id: randomUUID() })),
+              itensInventario: pacote.itens.map(({ nome, quantidade, espacos, notas }) => ({
+                id: randomUUID(), nome, quantidade, espacos, notas,
+              })),
             },
           },
         });

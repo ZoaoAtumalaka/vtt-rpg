@@ -6,7 +6,11 @@ export type ItemInventario = {
   notas: string;
 };
 
-type ItemDoPacote = Omit<ItemInventario, "id">;
+type CategoriaEquipamento = "arma" | "armadura";
+type PesoEquipamento = "leve" | "medio" | "pesado";
+type ItemDoPacote = Omit<ItemInventario, "id"> & {
+  treino?: { categoria: CategoriaEquipamento; peso: PesoEquipamento };
+};
 type PacoteEquipamento = {
   id: string;
   nome: string;
@@ -18,12 +22,42 @@ function item(nome: string, espacos: number, notas: string, quantidade = 1): Ite
   return { nome, espacos, notas, quantidade };
 }
 
-const armaLeve = item("Arma leve", 1, "1d6. Escolha corpo a corpo ou à distância.");
-const armaMedia = item("Arma média", 2, "1d8. Escolha corpo a corpo ou à distância.");
-const armaPesada = item("Arma pesada", 3, "1d10. Escolha corpo a corpo ou à distância.");
-const armaduraLeve = item("Armadura leve", 1, "+2. Escolha Defesa Física ou Amaldiçoada.");
-const armaduraMedia = item("Armadura média", 2, "+4. Escolha Defesa Física ou Amaldiçoada.");
-const armaduraPesada = item("Armadura pesada", 3, "+6. Escolha Defesa Física ou Amaldiçoada.");
+function equipamento(
+  categoria: CategoriaEquipamento,
+  peso: PesoEquipamento,
+  nome: string,
+  espacos: number,
+  notas: string,
+): ItemDoPacote {
+  return { ...item(nome, espacos, notas), treino: { categoria, peso } };
+}
+
+const pesos = { leve: 1, medio: 2, pesado: 3 } as const;
+const treinoPorEstilo = {
+  executor: { arma: "pesado", armadura: "medio" },
+  guardiao: { arma: "medio", armadura: "pesado" },
+  pilar: { arma: "leve", armadura: "medio" },
+} as const;
+
+export function itensSemTreino(
+  pacote: PacoteEquipamento,
+  estilo: keyof typeof treinoPorEstilo,
+  talentoInicialId?: string,
+) {
+  return pacote.itens.filter(({ treino }) => {
+    if (!treino) return false;
+    const { categoria, peso } = treino;
+    const talento = categoria === "arma" ? "musculo-hipertrofiado" : "alto-peso";
+    return talentoInicialId !== talento && pesos[peso] > pesos[treinoPorEstilo[estilo][categoria]];
+  });
+}
+
+const armaLeve = equipamento("arma", "leve", "Arma leve", 1, "1d6. Escolha corpo a corpo ou à distância.");
+const armaMedia = equipamento("arma", "medio", "Arma média", 2, "1d8. Escolha corpo a corpo ou à distância.");
+const armaPesada = equipamento("arma", "pesado", "Arma pesada", 3, "1d10. Escolha corpo a corpo ou à distância.");
+const armaduraLeve = equipamento("armadura", "leve", "Armadura leve", 1, "+2. Escolha Defesa Física ou Amaldiçoada.");
+const armaduraMedia = equipamento("armadura", "medio", "Armadura média", 2, "+4. Escolha Defesa Física ou Amaldiçoada.");
+const armaduraPesada = equipamento("armadura", "pesado", "Armadura pesada", 3, "+6. Escolha Defesa Física ou Amaldiçoada.");
 const comprimidos = item("Comprimido", 0.5, "Concede 10 PV temporários.", 2);
 const pilulas = item("Pílula de Foco", 0.5, "Recupera 5 PEA.", 2);
 const fumaca = item("Fumaça de Névoa Amaldiçoada", 0.5,
@@ -46,7 +80,7 @@ export const pacotesEquipamentoJujutsu: readonly PacoteEquipamento[] = [
     nome: "Guardião",
     itens: [
       armaMedia, armaduraPesada,
-      item("Armadura leve", 1, "+2 na defesa do tipo oposto ao da armadura pesada."),
+      equipamento("armadura", "leve", "Armadura leve", 1, "+2 na defesa do tipo oposto ao da armadura pesada."),
       comprimidos,
     ],
   },
@@ -55,8 +89,8 @@ export const pacotesEquipamentoJujutsu: readonly PacoteEquipamento[] = [
     nome: "Pilar",
     itens: [
       armaLeve,
-      item("Armadura leve física", 1, "+2 na Defesa Física."),
-      item("Armadura leve amaldiçoada", 1, "+2 na Defesa Amaldiçoada."),
+      equipamento("armadura", "leve", "Armadura leve física", 1, "+2 na Defesa Física."),
+      equipamento("armadura", "leve", "Armadura leve amaldiçoada", 1, "+2 na Defesa Amaldiçoada."),
       pilulas,
       item("Seringa de Adrenalina", 0.5, "Cura 2d8 + Vigor de PV."),
       item("Planta Desidratada", 0.5, "1 ação para mastigar e remover Envenenado e Paralisado."),
@@ -68,7 +102,7 @@ export const pacotesEquipamentoJujutsu: readonly PacoteEquipamento[] = [
     observacao: "Combine sua ferramenta personalizada com o mestre. Você pode ajustar o peso na ficha.",
     itens: [
       item("Ferramenta amaldiçoada", 2, "Personalize com o mestre."),
-      item("Armadura leve amaldiçoada", 1, "+2 na Defesa Amaldiçoada."),
+      equipamento("armadura", "leve", "Armadura leve amaldiçoada", 1, "+2 na Defesa Amaldiçoada."),
       pilulas,
     ],
   },
@@ -86,7 +120,7 @@ export const pacotesEquipamentoJujutsu: readonly PacoteEquipamento[] = [
     id: "metaleiro",
     nome: "Metaleiro",
     itens: [
-      item("Instrumento", 2, "Arma média de 1d8. Escolha corpo a corpo ou à distância."),
+      equipamento("arma", "medio", "Instrumento", 2, "Arma média de 1d8. Escolha corpo a corpo ou à distância."),
       item("Camiseta do Rock", 3,
         "Ocupa 3 espaços e dá +4 na Defesa Amaldiçoada. Com metade da vida, seus ataques ganham +2d8 de dano."),
       drogas,
@@ -117,8 +151,8 @@ export const pacotesEquipamentoJujutsu: readonly PacoteEquipamento[] = [
     id: "corporativo",
     nome: "Corporativo",
     itens: [
-      item("Arma média modificada", 2, "1d8. Inclui uma modificação à escolha."),
-      item("Armadura pesada física", 3, "+6 na Defesa Física."),
+      equipamento("arma", "medio", "Arma média modificada", 2, "1d8. Inclui uma modificação à escolha."),
+      equipamento("armadura", "pesado", "Armadura pesada física", 3, "+6 na Defesa Física."),
       item("Comunicador Corporativo", 0.5,
         "Chama uma extração de emergência. O mestre define o custo e a demora."),
       comprimidos,
@@ -128,7 +162,7 @@ export const pacotesEquipamentoJujutsu: readonly PacoteEquipamento[] = [
     id: "atirador",
     nome: "Atirador",
     itens: [
-      item("Arma pesada à distância", 3, "1d10. A munição tem sua própria linha no inventário."),
+      equipamento("arma", "pesado", "Arma pesada à distância", 3, "1d10. A munição tem sua própria linha no inventário."),
       item("Munição", 0, "Cada uso cobre uma cena de combate. Ajuste o espaço se for necessário.", 3),
       armaduraLeve,
       item("Cristal de Ancoragem", 0.5,
