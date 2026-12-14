@@ -40,9 +40,14 @@ function observarTema(atualizar: () => void) {
   };
 }
 
+export function useTemaFicha(personagemId?: string): Tema {
+  const chave = `vttetas:tema-ficha:${personagemId}`;
+  return useSyncExternalStore(observarTema, () => personagemId ? lerTema(chave) : "oceano", temaPadrao);
+}
+
 export default function TemaFicha({ personagemId }: { personagemId: string }) {
   const chave = `vttetas:tema-ficha:${personagemId}`;
-  const tema = useSyncExternalStore(observarTema, () => lerTema(chave), temaPadrao);
+  const tema = useTemaFicha(personagemId);
 
   const [aberto, setAberto] = useState(false);
   const opcoesId = useId();

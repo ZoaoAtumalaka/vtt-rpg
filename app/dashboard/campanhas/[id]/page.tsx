@@ -1,3 +1,4 @@
+import { HistoricoTestes, MesaTestes } from "./personagens/[personagemId]/mesa-testes";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -6,9 +7,9 @@ import { personagemEstaMorto } from "../../../../lib/estado-personagem";
 import { prisma } from "../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
 import { especies } from "./personagens/novo/especies-jujutsu";
-import JogadoresCampanha from "./jogadores-campanha";
 import EncerrarCampanha from "./encerrar-campanha";
 import ResumoPersonagensMestre from "./resumo-personagens-mestre";
+import "./personagens/[personagemId]/rolagens-visual.css";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -77,11 +78,19 @@ async function DetalhesCampanha({ params }: Props) {
       });
   const meusPersonagens = fichas.filter(({ dados }) => !personagemEstaMorto(dados));
 
+  const mesaAoVivo = souMestre && campanha.sistema === "Jujutsu";
+
   return (
-    <main className="vtt-campanha-detalhe">
-      <Link href="/dashboard" className="vtt-auth-voltar">
+    <main className={mesaAoVivo ? "vtt-campanha-detalhe vtt-mesa-mestre" : "vtt-campanha-detalhe"}>
+      <Link href="/dashboard" className={mesaAoVivo ? "vtt-auth-voltar vtt-mesa-voltar" : "vtt-auth-voltar"}>
         <span aria-hidden="true">←</span> Voltar ao painel
       </Link>
+
+      {campanha.sistema === "Jujutsu" && !mesaAoVivo && (
+        <div className="mb-3">
+          <MesaTestes key={id} campanhaId={id}><HistoricoTestes /></MesaTestes>
+        </div>
+      )}
 
       <header className="vtt-auth-cartao vtt-campanha-cabecalho">
         <p className="text-sm font-semibold text-[var(--vtt-acento)]">
@@ -92,11 +101,16 @@ async function DetalhesCampanha({ params }: Props) {
           {campanha.nome}
         </h1>
 
-        {campanha.sinopse && (
+        {campanha.sinopse && (mesaAoVivo ? (
+          <details className="vtt-mesa-sinopse">
+            <summary>Sinopse</summary>
+            <p className="mt-2 max-w-[85ch] whitespace-pre-wrap break-words">{campanha.sinopse}</p>
+          </details>
+        ) : (
           <p className="mt-4 max-w-[65ch] whitespace-pre-wrap break-words text-[#d2c6b5]">
             {campanha.sinopse}
           </p>
-        )}
+        ))}
 
         {encerrada && (
           <p className="mt-4 rounded-md text-sm font-semibold text-[#ffe0a1]">Campanha encerrada</p>
@@ -112,13 +126,15 @@ async function DetalhesCampanha({ params }: Props) {
         )}
       </header>
 
-      {souMestre ? (
-        <>
-          <Suspense fallback={<p className="mb-7">Carregando jogadores…</p>}>
-            <JogadoresCampanha campanhaId={id} mestreId={usuarioId} />
-          </Suspense>
-          <ResumoPersonagensMestre campanhaId={id} />
-        </>
+      {mesaAoVivo ? (
+        <div className="vtt-mesa-colunas">
+          <div className="vtt-mesa-personagens">
+            <ResumoPersonagensMestre campanhaId={id} compacto />
+          </div>
+          <MesaTestes key={id} campanhaId={id} painelMestre><HistoricoTestes /></MesaTestes>
+        </div>
+      ) : souMestre ? (
+        <ResumoPersonagensMestre campanhaId={id} />
       ) : (
         <section aria-labelledby="meus-personagens">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

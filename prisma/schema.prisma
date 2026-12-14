@@ -21,6 +21,7 @@ model Campanha {
   mestreId      String         @db.Uuid
   encerradaEm   DateTime?
   participacoes Participacao[]
+  rolagens      Rolagem[]
 }
 
 model Participacao {
@@ -39,4 +40,19 @@ model Personagem {
   campanhaId   String       @db.Uuid
   usuarioId    String       @db.Uuid
   participacao Participacao @relation(fields: [campanhaId, usuarioId], references: [campanhaId, usuarioId])
+}
+
+model Rolagem {
+  id         String   @id @default(uuid()) @db.Uuid
+  campanhaId String   @db.Uuid
+  campanha   Campanha @relation(fields: [campanhaId], references: [id], onDelete: Cascade)
+  criadaEm   DateTime @default(now()) @db.Timestamptz(3)
+  personagem String
+  atributo   String
+  bonus      Int
+  pericia    String?
+  treino     Int
+  dado       Int
+
+  @@index([campanhaId, criadaEm, id])
 }

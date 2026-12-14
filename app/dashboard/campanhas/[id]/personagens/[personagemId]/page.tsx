@@ -1,3 +1,4 @@
+import { BotaoDado, HistoricoTestes, MesaTestes, Pericias } from "./mesa-testes";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -46,11 +47,12 @@ import PainelShikigamis from "./painel-shikigamis";
 import { lerShikigamis, talentoDeShikigami } from "./shikigamis-jujutsu";
 import ProgressaoPersonagem from "./progressao-personagem";
 import {
-  bonusRecursosDaProgressao, calcularProgressaoFicha, grausDeTreino, talentosDaProgressao,
+  bonusRecursosDaProgressao, calcularProgressaoFicha, talentosDaProgressao,
 } from "./progressao-jujutsu";
 import { calcularRecursosJujutsu } from "./recursos-jujutsu";
 import TemaFicha from "./tema-ficha";
 import "./ficha-visual.css";
+import "./rolagens-visual.css";
 
 type Props = {
   params: Promise<{ id: string; personagemId: string }>;
@@ -77,7 +79,7 @@ function CartaoAtributo({ id, nome, total, base, origem = 0, progressao = 0, pec
 }) {
   return (
     <li className="vtt-ficha-atributo" data-atributo={id}>
-      <span className="vtt-ficha-atributo-nome">{nome}</span>
+      <span className="vtt-ficha-atributo-nome">{nome}{total !== undefined && <BotaoDado atributo={id} nome={nome} />}</span>
       <strong className="vtt-ficha-atributo-valor">
         {total === undefined ? "—" : exibirBonus(total)}
       </strong>
@@ -250,16 +252,6 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
     ? extrasSalvas.filter((valor): valor is string => typeof valor === "string")
     : [];
 
-  const periciasPorGrau = grausDeTreino
-    .map((nome, grau) => ({
-      nome,
-      grau,
-      pericias: Object.entries(contexto.ranks)
-        .filter(([, rank]) => rank === grau)
-        .map(([pericia]) => pericia),
-    }))
-    .slice(1);
-
   const talentoInicialId = dadosFicha?.talentoInicialId;
   const talentoInicial =
     fichaJujutsu && typeof talentoInicialId === "string"
@@ -351,10 +343,15 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
 
   return (
     <main className={layoutEmPaineis ? "vtt-ficha vtt-ficha-ampla" : "vtt-ficha"}>
+      <MesaTestes key={campanhaId} campanhaId={fichaJujutsu ? campanhaId : ""} nucleo={numeroNucleo} temaPersonagemId={personagemId}
+        personagemId={layoutEmPaineis && !campanha.encerradaEm ? personagemId : undefined}>
       <div className="vtt-ficha-barra">
-        <Link href={caminhoCampanha} className="vtt-ficha-voltar">
-          Voltar à campanha
-        </Link>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Link href={caminhoCampanha} className="vtt-ficha-voltar">
+            Voltar à campanha
+          </Link>
+          <HistoricoTestes />
+        </div>
         {fichaJujutsu && <TemaFicha personagemId={personagem.id} />}
         {(abaFeiticeiro || abaTecnica) && (
           <Link
@@ -701,22 +698,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
               <section className="vtt-ficha-largo" aria-labelledby="titulo-pericias">
                 <h2 id="titulo-pericias" className="text-xl font-bold">Perícias</h2>
 
-                <div className="vtt-ficha-pericias">
-                  {periciasPorGrau.map(({ nome, grau, pericias }) => (
-                    <section key={grau} className="vtt-ficha-item">
-                      <h3 className="font-semibold">
-                        {nome} <span>{exibirBonus(grau * 2)}</span>
-                      </h3>
-                      {pericias.length > 0 ? (
-                        <ul>
-                          {pericias.map((pericia) => <li key={pericia}>{pericia}</li>)}
-                        </ul>
-                      ) : (
-                        <p className="vtt-ficha-pericias-vazio">Nenhuma perícia neste grau.</p>
-                      )}
-                    </section>
-                  ))}
-                </div>
+                <Pericias ranks={contexto.ranks} />
               </section>
             </div>
           )}
@@ -782,6 +764,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
           morto={morto}
         />
       )}
+      </MesaTestes>
     </main>
   );
 }

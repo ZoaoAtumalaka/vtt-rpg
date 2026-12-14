@@ -56,7 +56,7 @@ export default async function JogadoresCampanha({
   );
 }
 
-async function carregarNomes<T extends { usuarioId: string }>(participacoes: T[]) {
+export async function carregarNomes<T extends { usuarioId: string }>(participacoes: T[]) {
   if (participacoes.length === 0) return [];
 
   try {
