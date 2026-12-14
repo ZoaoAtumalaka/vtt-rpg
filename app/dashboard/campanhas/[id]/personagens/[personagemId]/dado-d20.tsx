@@ -3,6 +3,8 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
+import { desenharDadoLivre } from "./dados-geometria";
+import type { FacesDado } from "./tipos-de-dados";
 import { tocarSomRolagem } from "./som-rolagens";
 
 export const duracaoLancamentoMs = 2350;
@@ -139,6 +141,7 @@ function altura(t: number) {
 export default function DadoD20({
   chave,
   valor,
+  faces = 20,
   tema,
   posicao,
   bandeja,
@@ -150,6 +153,7 @@ export default function DadoD20({
 }: {
   chave: string;
   valor: number;
+  faces?: FacesDado;
   tema: TemaDado;
   posicao: number;
   bandeja?: RefObject<HTMLDivElement | null>;
@@ -173,7 +177,7 @@ export default function DadoD20({
     if (!el || !painel) return;
     const ctx = el.getContext("2d");
     const reduzido = !rever && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const numeros = numerar(valor);
+    const numeros = faces === 20 ? numerar(valor) : [];
     const esquerda = posicao % 2 === 0;
     const sentido = esquerda ? -1 : 1;
     const linha = Math.floor(posicao / 2);
@@ -231,7 +235,10 @@ export default function DadoD20({
         ctx.restore();
         ctx.translate(0, -z * 0.44);
         ctx.rotate(sentido * (1 - avanco) * volta);
-        desenhar(ctx, numeros, r * (1 + 0.075 * sal), volta * 3 * (1 - avanco), sentido, matiz.current);
+        const raio = r * (1 + 0.075 * sal);
+        const giro = volta * 3 * (1 - avanco);
+        if (faces === 20) desenhar(ctx, numeros, raio, giro, sentido, matiz.current);
+        else desenharDadoLivre(ctx, faces, valor, raio, giro, sentido, matiz.current);
       }
       if (t === 1 && soma.current) {
         const folga = limites ? 4 : 10;
@@ -256,7 +263,7 @@ export default function DadoD20({
       cancelAnimationFrame(quadro);
       pararSom();
     };
-  }, [bandeja, chave, inicioMs, parar, posicao, terminar, valor, rever]);
+  }, [bandeja, chave, faces, inicioMs, parar, posicao, terminar, valor, rever]);
   return createPortal(
     <div
       ref={camada}

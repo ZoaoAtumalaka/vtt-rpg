@@ -88,7 +88,7 @@ async function DetalhesCampanha({ params }: Props) {
 
       {campanha.sistema === "Jujutsu" && !mesaAoVivo && (
         <div className="mb-3">
-          <MesaTestes key={id} campanhaId={id}><HistoricoTestes /></MesaTestes>
+          <MesaTestes key={id} campanhaId={id} dadosLivres={!encerrada}><HistoricoTestes /></MesaTestes>
         </div>
       )}
 
@@ -131,7 +131,7 @@ async function DetalhesCampanha({ params }: Props) {
           <div className="vtt-mesa-personagens">
             <ResumoPersonagensMestre campanhaId={id} compacto />
           </div>
-          <MesaTestes key={id} campanhaId={id} painelMestre><HistoricoTestes /></MesaTestes>
+          <MesaTestes key={id} campanhaId={id} painelMestre dadosLivres={!encerrada}><HistoricoTestes /></MesaTestes>
         </div>
       ) : souMestre ? (
         <ResumoPersonagensMestre campanhaId={id} />

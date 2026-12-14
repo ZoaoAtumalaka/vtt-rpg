@@ -14,6 +14,8 @@ export type Rolagem = {
   pericia: string | null;
   treino: number;
   dado: number;
+  faces?: number;
+  livre?: boolean;
 };
 
 export function sugerirAtributo(nome: string): AtributoJujutsu {

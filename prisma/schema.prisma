@@ -53,6 +53,8 @@ model Rolagem {
   pericia    String?
   treino     Int
   dado       Int
+  faces      Int      @default(20)
+  livre      Boolean  @default(false)
 
   @@index([campanhaId, criadaEm, id])
 }

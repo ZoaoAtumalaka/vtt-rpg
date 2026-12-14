@@ -5,7 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { atributosJujutsu } from "../novo/atributos-jujutsu";
 import { grausDeTreino } from "./progressao-jujutsu";
 import { sugerirAtributo, type Pedido, type Rolagem } from "./testes-jujutsu";
-import { rolar } from "./rolar-actions";
+import { rolar, rolarDadoLivre } from "./rolar-actions";
+import { eTipoDeDado, type FacesDado } from "./tipos-de-dados";
+import { MenuDados, RolagemLivre } from "./menu-dados";
 import DadoD20, { duracaoLancamentoMs } from "./dado-d20";
 import { desbloquearSomRolagem, prepararSomRolagem } from "./som-rolagens";
 import { useTemaFicha } from "./tema-ficha";
@@ -86,6 +88,7 @@ export function Pericias({ ranks }: { ranks: Record<string, number> }) {
 }
 
 function Conta({ r }: { r: Rolagem }) {
+  if (r.livre) return <p>1d{r.faces ?? 20} · <strong>{r.dado}</strong></p>;
   return (
     <div>
       {r.pericia && r.pericia + " · "}
@@ -110,12 +113,13 @@ type Props = {
   temaPersonagemId?: string;
   nucleo?: Pedido["nucleo"];
   painelMestre?: boolean;
+  dadosLivres?: boolean;
   children?: ReactNode;
 };
 type DadoAtivo = { chave: string; r: Rolagem; rever: boolean; posicao: number; inicioMs: number };
 const limiteDados = 4;
 
-export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, children }: Props) {
+export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, dadosLivres = false, children }: Props) {
   const tema = useTemaFicha(temaPersonagemId);
   const [lista, atualizar] = useState<Rolagem[]>([]);
   const [aberto, abrir] = useState(false);
@@ -264,8 +268,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     };
   }, [campanhaId, receber]);
 
-  async function testar(atributo: string, pericia?: string) {
-    if (!personagemId) return;
+  async function enviarRolagem(enviar: () => Promise<Rolagem | null>) {
     if (pedidos.current >= limiteDados) return;
     desbloquearSomRolagem();
     pedidos.current += 1;
@@ -273,7 +276,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     falhar("");
 
     try {
-      const r = await rolar(campanhaId, personagemId, { atributo, pericia, nucleo });
+      const r = await enviar();
       if (!r) {
         falhar("Teste indisponível. Confira sua ficha e o acesso à campanha.");
         return;
@@ -285,6 +288,14 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
       pedidos.current -= 1;
       aguardar(pedidos.current);
     }
+  }
+
+  function testar(atributo: string, pericia?: string) {
+    if (personagemId) void enviarRolagem(() => rolar(campanhaId, personagemId, { atributo, pericia, nucleo }));
+  }
+
+  function testarDado(faces: FacesDado) {
+    void enviarRolagem(() => rolarDadoLivre(campanhaId, faces, personagemId));
   }
 
   if (!campanhaId) return children;
@@ -315,34 +326,43 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
   );
   const historico = painelMestre ? (
     <aside className="vtt-mesa-ao-vivo" aria-labelledby="vtt-testes-ao-vivo">
-      <h2 id="vtt-testes-ao-vivo">Testes ao vivo</h2>
+      <div className="vtt-mesa-topo-dados">
+        <h2 id="vtt-testes-ao-vivo">Testes ao vivo</h2>
+        <MenuDados />
+      </div>
       <div ref={bandeja} className="vtt-mesa-bandeja">
         {!dados.length && <span>Aguardando rolagens</span>}
       </div>
       <div className="vtt-rolagens-registros">{registros}</div>
     </aside>
   ) : (
-    <aside aria-label="Histórico da campanha" className="vtt-rolagens-historico">
-      <button type="button" className="vtt-rolagens-botao-historico" aria-expanded={aberto} onClick={() => abrir(!aberto)}>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-          <path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7m2-5v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <span>Histórico de testes</span>
-        <svg className="vtt-rolagens-seta-historico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      {aberto && <div className="vtt-rolagens-registros">{registros}</div>}
-    </aside>
+    <div className="vtt-rolagens-controles">
+      <aside aria-label="Histórico da campanha" className="vtt-rolagens-historico">
+        <button type="button" className="vtt-rolagens-botao-historico" aria-expanded={aberto} onClick={() => abrir(!aberto)}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7m2-5v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>Histórico de testes</span>
+          <svg className="vtt-rolagens-seta-historico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        {aberto && <div className="vtt-rolagens-registros">{registros}</div>}
+      </aside>
+      <MenuDados />
+    </div>
   );
   return (
     <Mesa.Provider value={personagemId ? testar : null}>
-      <Historico.Provider value={historico}>{children}</Historico.Provider>
+      <Historico.Provider value={historico}>
+        <RolagemLivre.Provider value={dadosLivres ? testarDado : null}>{children}</RolagemLivre.Provider>
+      </Historico.Provider>
       {dados.map(({ chave, r, rever, posicao, inicioMs }) => (
         <DadoD20
           key={chave}
           chave={chave}
           valor={r.dado}
+          faces={eTipoDeDado(r.faces) ? r.faces : 20}
           tema={tema}
           posicao={posicao}
           bandeja={painelMestre ? bandeja : undefined}
