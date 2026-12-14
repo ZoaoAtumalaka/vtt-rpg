@@ -189,8 +189,14 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     let ativo = true;
     let conectado = false;
     let carregando = false;
-    async function carregar() {
-      if (carregando) return;
+    let sincronizacaoPendente = false;
+    async function sincronizar() {
+      if (!ativo || document.hidden) return;
+      if (carregando) {
+        sincronizacaoPendente = true;
+        return;
+      }
+
       carregando = true;
       try {
         const { data, error } = await cliente
@@ -206,8 +212,14 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
           return;
         }
         for (const r of (data as Rolagem[]).slice().reverse()) receber(r);
+      } catch {
+        if (ativo && !conectado) avisar("Histórico indisponível");
       } finally {
         carregando = false;
+        if (sincronizacaoPendente) {
+          sincronizacaoPendente = false;
+          void sincronizar();
+        }
       }
     }
 
@@ -215,26 +227,36 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
       .on("broadcast", { event: "rolagem" }, ({ payload }) => {
         if (ativo) receber(payload as Rolagem);
       });
+    // Se a conexão demorar, abre o histórico mesmo antes de o canal estar pronto.
+    const esperaInicial = setTimeout(sincronizar, 3000);
     void cliente.realtime.setAuth().then(() => {
       if (!ativo) return;
       canal.subscribe(estado => {
         if (!ativo) return;
+        clearTimeout(esperaInicial);
         conectado = estado === "SUBSCRIBED";
         avisar(conectado ? "Ao vivo" : "Reconectando…");
-        void carregar();
+        if (conectado) void sincronizar();
+        else if (!carregando) void sincronizar();
       });
     }).catch(() => {
-      if (ativo) avisar("Conexão ao vivo indisponível");
+      if (!ativo) return;
+      clearTimeout(esperaInicial);
+      avisar("Conexão ao vivo indisponível");
+      void sincronizar();
     });
-    void carregar();
-    // Recupera resultados que passaram durante uma queda de conexão ou troca de aba.
-    const timer = setInterval(carregar, 5000);
-    const aoVoltar = () => { if (!document.hidden) void carregar(); };
+
+    // O Broadcast mantém a mesa atualizada. Consultas periódicas só cobrem quedas.
+    const reserva = setInterval(() => {
+      if (!conectado && !carregando) void sincronizar();
+    }, 20_000);
+    const aoVoltar = () => { if (!document.hidden) void sincronizar(); };
     document.addEventListener("visibilitychange", aoVoltar);
     const timersAtivos = temporizadores.current;
     return () => {
       ativo = false;
-      clearInterval(timer);
+      clearTimeout(esperaInicial);
+      clearInterval(reserva);
       document.removeEventListener("visibilitychange", aoVoltar);
       void cliente.removeChannel(canal);
       timersAtivos.forEach(clearTimeout);
