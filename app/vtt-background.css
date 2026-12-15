@@ -51,9 +51,10 @@ body:has(.vtt-inicio-pagina)::after {
   background-color: transparent;
 }
 
-/* Textura compartilhada pela navbar e pelos cartões de autenticação. */
+/* Textura do painel, dos cartões de autenticação e das capas de campanha. */
 .vtt-inicio-barra,
-.vtt-auth-cartao {
+.vtt-auth-cartao,
+.vtt-campanha-capa {
   background:
     linear-gradient(
       110deg,

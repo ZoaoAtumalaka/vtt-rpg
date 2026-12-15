@@ -185,8 +185,22 @@
   margin-top: .6rem;
 }
 .vtt-mesa-fichas .vtt-mesa-ficha { padding: .65rem }
-.vtt-mesa-fichas .vtt-mesa-ficha dl { margin-top: .45rem }
-.vtt-mesa-fichas .vtt-mesa-ficha dd { font-size: .85rem }
+.vtt-mesa-recursos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-top: .5rem;
+}
+.vtt-mesa-recursos .vtt-mestre-recurso {
+  flex: 1 0 auto;
+  padding: .3rem .4rem;
+}
+.vtt-mesa-recursos dd {
+  margin: 0;
+  white-space: nowrap;
+  font-size: .79rem;
+  line-height: 1.3;
+}
 .vtt-mesa-ficha .vtt-mesa-retrato { width: 64px; height: 64px }
 .vtt-mesa-ao-vivo { position: sticky; top: 1rem }
 .vtt-mesa-ao-vivo h2 { font-size: 1.15rem; color: var(--vtt-acento, #efcd97); font-weight: 650 }
@@ -213,12 +227,12 @@
 }
 .vtt-mesa-ao-vivo .vtt-rolagens-registros ol { max-height: clamp(8rem, calc(100dvh - 28rem), 24rem) }
 .vtt-mesa-ao-vivo .vtt-rolagens-registros li { padding: .43rem 0 }
-.vtt-mesa-resultado {
+.vtt-rolagens-na-bandeja .vtt-rolagens-resultado {
   font-size: 11px;
   padding: .25rem .4rem;
   border-radius: .45rem;
 }
-.vtt-mesa-resultado b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vtt-rolagens-na-bandeja .vtt-rolagens-resultado b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .vtt-mesa-jogadores { margin-top: 1rem }
 .vtt-mesa-jogadores summary, .vtt-mesa-sinopse summary { cursor: pointer }
 .vtt-mesa-jogadores section { margin-top: .75rem }
@@ -278,53 +292,113 @@
   --historico-borda: var(--ficha-borda, #715e49);
 }
 .vtt-menu-dados:has([aria-expanded="true"]) { z-index: 65 }
-.vtt-menu-dados-opcoes {
-  position: absolute;
-  left: calc(100% + .35rem);
-  top: 50%;
-  transform: translateY(-50%);
-  display: grid;
-  grid-template-columns: repeat(7, 2.8rem);
-  gap: .2rem;
-  padding: .3rem;
-  border: 1px solid var(--historico-borda);
-  border-radius: .65rem;
-  background: #211b16;
-  box-shadow: 0 8px 30px #0009;
-}
-.vtt-menu-dados-opcoes button {
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  color: var(--historico-acento);
-  padding: .05rem 0 .2rem;
-  border-radius: .35rem;
-  font: 650 .7rem system-ui;
-}
-.vtt-menu-dados-opcoes button:hover,
-.vtt-menu-dados-opcoes button:focus-visible {
-  background: #ffda9722;
-  outline: 1px solid currentColor;
-}
 .vtt-mesa-topo-dados {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: .45rem;
 }
-.vtt-mesa-topo-dados .vtt-menu-dados-opcoes {
-  left: auto;
-  right: 0;
-  top: calc(100% + .25rem);
-  transform: none;
+.vtt-mesa-topo-dados .vtt-rolagens-botao-historico svg { width: 1rem; height: 1rem }
+.vtt-dados-flutuante {
+  position: fixed;
+  z-index: 100;
+  bottom: max(.9rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  --historico-acento: var(--ficha-titulo, #ffe0a1);
+  --historico-borda: var(--ficha-borda, #9b7951);
 }
-@media (max-width: 52rem) {
-  .vtt-menu-dados-opcoes,
-  .vtt-mesa-topo-dados .vtt-menu-dados-opcoes {
+.vtt-ficha:has(.vtt-dados-flutuante) { padding-bottom: calc(5.6rem + env(safe-area-inset-bottom)) }
+.vtt-ficha:has(.vtt-dados-flutuante) .vtt-rolagens-aviso { bottom: calc(5rem + env(safe-area-inset-bottom)) }
+.vtt-dados-abrir {
+  display: grid;
+  place-items: center;
+  inline-size: 3.65rem;
+  block-size: 3.65rem;
+  border: 1px solid var(--historico-borda);
+  border-radius: 50%;
+  background: var(--ficha-base, #2a2119);
+  color: var(--historico-acento);
+  box-shadow: 0 5px 20px #000a;
+  cursor: pointer;
+}
+.vtt-dados-seletor {
+  position: absolute;
+  z-index: 110;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: "d4 d6 d8" "d10 rolar d12" "d20 contagem d100";
+  gap: .38rem;
+  width: min(20rem, calc(100vw - 1.3rem));
+  padding: .62rem;
+  border: 1px solid var(--historico-borda);
+  border-radius: .85rem;
+  background: var(--ficha-base, #211b17);
+  color: var(--historico-acento);
+  box-shadow: 0 8px 40px #000c;
+  font: 650 .79rem/1.2 system-ui, sans-serif;
+}
+.vtt-dados-flutuante .vtt-dados-seletor {
+  left: 50%;
+  bottom: calc(100% + .45rem);
+  max-height: calc(100dvh - 5.5rem);
+  overflow-y: auto;
+  transform: translateX(-50%);
+}
+.vtt-menu-dados .vtt-dados-seletor { top: calc(100% + .4rem); right: 0 }
+.vtt-dados-tipo {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--historico-borda) 70%, transparent);
+  border-radius: .55rem;
+  background: var(--ficha-elevado, #32271e);
+}
+.vtt-dados-adicionar {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 4.2rem;
+  padding: .1rem .18rem .35rem;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.vtt-dados-adicionar svg { width: 32px; height: 32px }
+.vtt-dados-adicionar b { color: #f8edda; font-variant-numeric: tabular-nums }
+.vtt-dados-remover {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: .45rem;
+  background: var(--ficha-base, #211b17);
+  cursor: pointer;
+}
+.vtt-dados-rolar {
+  grid-area: rolar;
+  min-height: 3rem;
+  align-self: center;
+  padding: .3rem;
+  border-radius: .6rem;
+  background: #edbc76;
+  color: #281d13;
+  font-weight: 750;
+  cursor: pointer;
+}
+.vtt-dados-contagem {
+  grid-area: contagem;
+  align-self: center;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.vtt-dados-seletor button:disabled, .vtt-dados-abrir:disabled { opacity: .48; cursor: default }
+.vtt-dados-seletor button:focus-visible, .vtt-dados-abrir:focus-visible { outline: 2px solid currentColor }
+.vtt-dados-adicionar:hover:not(:disabled), .vtt-dados-remover:hover { background: #f7d99925 }
+.vtt-rolagem-lote { overflow-wrap: anywhere }
+
+@media (width < 32rem) {
+  .vtt-menu-dados .vtt-dados-seletor {
     position: fixed;
-    inset: auto .6rem .6rem;
-    grid-template-columns: repeat(7, minmax(0,1fr));
-    transform: none;
+    inset: auto .65rem .75rem;
+    width: auto;
   }
-  .vtt-menu-dados-opcoes svg { max-width: 100% }
 }

@@ -1,0 +1,179 @@
+.vtt-campanha-aberta {
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(100%, 96rem);
+  margin-inline: auto;
+  padding: max(.85rem, env(safe-area-inset-top)) clamp(.8rem, 2.25vw, 2rem) 3rem;
+  color: #f5ecdd;
+}
+.vtt-campanha-capa {
+  --capa-borda: #9b754f63;
+  min-height: 12rem;
+  padding: clamp(1rem, 3vw, 2.6rem);
+  border: 1px solid var(--capa-borda);
+  border-radius: 1.15rem;
+}
+.vtt-campanha-voltar, .vtt-campanha-acao, .vtt-campanha-primario {
+  min-height: 2.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: .38rem .72rem;
+  border: 1px solid #d7ad6952;
+  border-radius: .55rem;
+  background: #201916;
+  color: #f3dbb1;
+  font: 650 .84rem/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.vtt-campanha-primario { background: #e9ba75; color: #271b14; border-color: transparent }
+.vtt-campanha-primario:disabled { opacity: .55; cursor: default }
+.vtt-campanha-capa-texto { margin-top: clamp(1rem, 2vw, 1.7rem) }
+.vtt-campanha-contexto { display: flex; flex-wrap: wrap; gap: .4rem; font-size: .76rem }
+.vtt-campanha-contexto span, .vtt-campanha-convite code {
+  padding: .26rem .55rem;
+  border-radius: .35rem;
+  background: #181414a8;
+  color: #f0c787;
+}
+.vtt-campanha-capa h1 {
+  margin-top: .6rem;
+  font: 760 clamp(1.95rem, 4.25vw, 3.6rem)/1.05 system-ui, sans-serif;
+  letter-spacing: -.03em;
+  overflow-wrap: anywhere;
+}
+.vtt-campanha-sinopse {
+  max-width: 70ch;
+  margin-top: .85rem;
+  color: #e5d5bf;
+  font: .95rem/1.5 system-ui, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.vtt-campanha-convite { margin-top: 1.1rem; font-size: .8rem; word-break: break-word }
+.vtt-campanha-corpo {
+  margin-top: .85rem;
+  min-width: 0;
+  padding: clamp(.65rem, 1.9vw, 1.6rem);
+  border: 1px solid #e8c89a35;
+  border-radius: 1rem;
+  background: #1b1715ec;
+}
+.vtt-campanha-abas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .32rem;
+  margin-bottom: 1rem;
+  padding: .34rem;
+  border: 1px solid #e8c89a28;
+  border-radius: .65rem;
+  background: #241e19;
+}
+.vtt-campanha-abas a {
+  display: grid;
+  place-items: center;
+  min-height: 2.7rem;
+  padding: .3rem .25rem;
+  border-radius: .42rem;
+  color: #e1c9ad;
+  font: 650 .86rem/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  text-align: center;
+}
+.vtt-campanha-abas a:hover, .vtt-campanha-abas a[aria-current="page"] { background: #513a27; color: #ffe7bf }
+.vtt-campanha-aberta :is(a,button,input,textarea):focus-visible { outline: 2px solid #f0c787; outline-offset: 2px }
+.vtt-campanha-secao-topo, .vtt-campanha-acoes, .vtt-mundo-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-bottom: .8rem;
+}
+.vtt-campanha-secao-topo h2, .vtt-mundo h2 { font: 700 1.16rem/1.25 system-ui, sans-serif; overflow-wrap: anywhere }
+.vtt-campanha-fichas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  gap: .6rem;
+}
+.vtt-campanha-fichas a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: .68rem;
+  padding: .65rem;
+  border: 1px solid #c89f6a45;
+  border-radius: .65rem;
+  background: #252019;
+  overflow-wrap: anywhere;
+}
+.vtt-campanha-fichas a:hover { border-color: #c89f6a }
+.vtt-campanha-fichas h3 { font-weight: 650 }
+.vtt-campanha-fichas p { font-size: .8rem; color: #dac5a9 }
+.vtt-campanha-ficha-retrato, .vtt-campanha-ficha-inicial {
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  flex: 0 0 3.6rem;
+  border-radius: .5rem;
+  object-fit: cover;
+  background: #453627;
+  color: #f2d4ac;
+}
+.vtt-campanha-corpo .vtt-mesa-ao-vivo { position: static }
+.vtt-campanha-corpo .vtt-mesa-ao-vivo .vtt-rolagens-registros ol { max-height: 24rem }
+.vtt-mundo {
+  display: grid;
+  grid-template-columns: minmax(10.5rem, 15rem) minmax(0, 1fr);
+  gap: .65rem;
+  align-items: start;
+}
+.vtt-mundo-indice, .vtt-mundo-pagina {
+  min-width: 0;
+  padding: clamp(.75rem, 1.7vw, 1.35rem);
+  border: 1px solid #c89f6a42;
+  border-radius: .65rem;
+  background: #221c18;
+  overflow-wrap: anywhere;
+}
+.vtt-mundo-indice { display: grid; gap: .65rem }
+.vtt-mundo-indice ul { display: grid; gap: .2rem }
+.vtt-mundo-indice li a {
+  display: block;
+  padding: .52rem .62rem;
+  border-radius: .35rem;
+  font: .88rem/1.3 system-ui, sans-serif;
+}
+.vtt-mundo-indice li a:hover, .vtt-mundo-indice li a[aria-current="page"] { background: #4d3828; color: #ffdeb0 }
+.vtt-mundo-pagina { min-height: 13rem }
+.vtt-mundo-conteudo { max-width: 76ch; white-space: pre-wrap; font: .98rem/1.65 system-ui, sans-serif }
+.vtt-mundo-form, .vtt-mundo-form label { display: grid; gap: .45rem }
+.vtt-mundo-form { gap: .8rem }
+.vtt-mundo-form label { font: 650 .88rem system-ui, sans-serif }
+.vtt-mundo-form :is(input, textarea) {
+  min-width: 0;
+  width: 100%;
+  padding: .65rem .72rem;
+  border: 1px solid #c89f6a62;
+  border-radius: .5rem;
+  background: #181412;
+  color: inherit;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+.vtt-mundo-form textarea { resize: vertical }
+.vtt-mundo-form .vtt-campanha-acoes { justify-content: flex-start; margin-bottom: 0 }
+
+@media (width < 43rem) {
+  .vtt-mundo { grid-template-columns: minmax(0, 1fr) }
+  .vtt-mundo-indice ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)) }
+  .vtt-campanha-abas a { font-size: .74rem }
+}
+
+
+.vtt-campanha-corpo .vtt-mesa-fichas {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+}

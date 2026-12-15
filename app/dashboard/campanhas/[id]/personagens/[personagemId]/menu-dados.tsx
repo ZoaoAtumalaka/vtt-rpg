@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { projetarDado } from "./dados-geometria";
-import { tiposDeDados, type FacesDado } from "./tipos-de-dados";
+import { limiteDadosPorRolagem, tiposDeDados, type FacesDado } from "./tipos-de-dados";
 
-export const RolagemLivre = createContext<null | ((faces: FacesDado) => void)>(null);
+export const RolagemLivre = createContext<null | ((selecao: FacesDado[]) => Promise<boolean>)>(null);
 
 function ImagemDado({ faces }: { faces: FacesDado }) {
   const percentual = faces === 100;
@@ -32,9 +32,11 @@ function ImagemDado({ faces }: { faces: FacesDado }) {
   );
 }
 
-export function MenuDados() {
+export function MenuDados({ flutuante = false }: { flutuante?: boolean }) {
   const rolar = useContext(RolagemLivre);
   const [aberto, abrir] = useState(false);
+  const [selecao, selecionar] = useState<FacesDado[]>([]);
+  const [enviando, enviar] = useState(false);
   const painelId = useId();
   const menu = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -49,28 +51,53 @@ export function MenuDados() {
   }, [aberto]);
 
   if (!rolar) return null;
+  async function lancar() {
+    if (!rolar || !selecao.length || enviando) return;
+    enviar(true);
+    abrir(false);
+    botao.current?.focus({ preventScroll: true });
+    try {
+      if (await rolar(selecao)) selecionar([]);
+    } finally {
+      enviar(false);
+    }
+  }
+
   return (
-    <div ref={menu} className="vtt-menu-dados" onKeyDown={evento => {
+    <div ref={menu} className={flutuante ? "vtt-dados-flutuante" : "vtt-menu-dados"} onKeyDown={evento => {
       if (evento.key === "Escape" && aberto) {
         abrir(false);
         botao.current?.focus();
       }
     }}>
-      <button ref={botao} type="button" className="vtt-rolagens-botao-historico" aria-expanded={aberto}
-        aria-controls={painelId} onClick={() => abrir(!aberto)}>
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <path d="m12 2 9 5v10l-9 5-9-5V7zM12 2 5.5 15h13L12 2m0 20-6.5-7M12 22l6.5-7" />
-        </svg>
-        Dados
+      <button ref={botao} type="button" className={flutuante ? "vtt-dados-abrir" : "vtt-rolagens-botao-historico"}
+        aria-label={flutuante ? "Dados livres" : "Dados"} aria-expanded={aberto}
+        aria-controls={painelId} onClick={() => abrir(!aberto)} disabled={enviando}>
+        <ImagemDado faces={20} />
+        {!flutuante && "Dados"}
       </button>
       {aberto && (
-        <div id={painelId} className="vtt-menu-dados-opcoes" role="group" aria-label="Escolher dado">
-          {tiposDeDados.map(faces => (
-            <button key={faces} type="button" aria-label={`Rolar d${faces}`} onClick={() => rolar(faces)}>
-              <ImagemDado faces={faces} />
-              <span>d{faces}</span>
-            </button>
-          ))}
+        <div id={painelId} className="vtt-dados-seletor" role="group" aria-label="Escolher dados">
+          {tiposDeDados.map(faces => {
+            const quantidade = selecao.filter(dado => dado === faces).length;
+            return (
+              <div key={faces} className="vtt-dados-tipo" style={{ gridArea: `d${faces}` }}>
+                <button type="button" className="vtt-dados-adicionar" aria-label={`Adicionar d${faces}`}
+                  disabled={selecao.length >= limiteDadosPorRolagem}
+                  onClick={() => selecionar(atuais => atuais.length < limiteDadosPorRolagem ? [...atuais, faces] : atuais)}>
+                  <ImagemDado faces={faces} />
+                  <span>d{faces} <b>×{quantidade}</b></span>
+                </button>
+                {quantidade > 0 && <button className="vtt-dados-remover" type="button" aria-label={`Remover um d${faces}`}
+                  onClick={() => selecionar(atuais => {
+                    const posicao = atuais.lastIndexOf(faces);
+                    return atuais.filter((_, indice) => indice !== posicao);
+                  })}>−</button>}
+              </div>
+            );
+          })}
+          <button type="button" className="vtt-dados-rolar" disabled={!selecao.length} onClick={() => void lancar()}>Rolar</button>
+          <span className="vtt-dados-contagem" aria-live="polite">{selecao.length} / {limiteDadosPorRolagem}</span>
         </div>
       )}
     </div>

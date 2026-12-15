@@ -14,6 +14,7 @@ export type Rolagem = {
   pericia: string | null;
   treino: number;
   dado: number;
+  dados?: unknown;
   faces?: number;
   livre?: boolean;
 };

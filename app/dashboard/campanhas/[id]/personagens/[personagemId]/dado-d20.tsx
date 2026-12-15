@@ -142,6 +142,8 @@ export default function DadoD20({
   chave,
   valor,
   faces = 20,
+  emLote = false,
+  comSom = true,
   tema,
   posicao,
   bandeja,
@@ -154,6 +156,8 @@ export default function DadoD20({
   chave: string;
   valor: number;
   faces?: FacesDado;
+  emLote?: boolean;
+  comSom?: boolean;
   tema: TemaDado;
   posicao: number;
   bandeja?: RefObject<HTMLDivElement | null>;
@@ -182,30 +186,43 @@ export default function DadoD20({
     const sentido = esquerda ? -1 : 1;
     const linha = Math.floor(posicao / 2);
     const duracao = duracaoLancamentoMs / 1000;
-    const revelarEm = reduzido ? 0 : duracao;
-    const pararSom = tocarSomRolagem(inicioMs, revelarEm * 1000);
+    const revelarEm = reduzido ? .65 : duracao;
+    let inicio: number | undefined;
+    let pararSom: (() => void) | undefined;
     let quadro = 0;
     let parou = false;
     function animar(agora: number) {
       if (!el || !painel) return;
-      const tempo = Math.max(0, (agora - inicioMs) / 1000);
-      const t = revelarEm ? Math.min(tempo / duracao, 1) : 1;
-      const limites = bandeja?.current?.getBoundingClientRect();
+      if (inicio === undefined) {
+        // Uma aba pode receber o evento antes de conseguir pintar o primeiro quadro.
+        inicio = reduzido ? agora : Math.max(inicioMs, agora - 250);
+        if (comSom) pararSom = tocarSomRolagem(inicio, revelarEm * 1000);
+      }
+      const tempo = Math.max(0, (agora - inicio) / 1000);
+      const t = Math.min(tempo / revelarEm, 1);
+      const area = bandeja?.current?.getBoundingClientRect();
+      const limites = area && area.width > 0 && area.height > 0 && area.top >= 0 && area.bottom <= innerHeight
+        && area.left >= 0 && area.right <= innerWidth ? area : undefined;
       const w = limites?.width ?? innerWidth;
       const h = limites?.height ?? innerHeight;
       if (limites) {
-        painel.style.inset = "auto";
-        painel.style.left = limites.left + "px";
-        painel.style.top = limites.top + "px";
+        painel.style.inset = `${limites.top}px auto auto ${limites.left}px`;
         painel.style.width = w + "px";
         painel.style.height = h + "px";
+        painel.classList.add("vtt-rolagens-na-bandeja");
+      } else if (painel.classList.contains("vtt-rolagens-na-bandeja")) {
+        // A bandeja some ao trocar de aba ou pode sair da tela com a rolagem da página.
+        painel.style.inset = "0";
+        painel.style.removeProperty("width");
+        painel.style.removeProperty("height");
+        painel.classList.remove("vtt-rolagens-na-bandeja");
       }
-      const r = Math.max(12, Math.min(limites ? 34 : 74, w * .12, h * .092));
+      const r = Math.max(12, Math.min(limites ? 34 : 74, w * (emLote ? .095 : .12), h * .092));
       const dpr = Math.min(devicePixelRatio, 2);
       const tamanho = Math.ceil(3.8 * r * dpr);
       if (el.width !== tamanho) el.width = el.height = tamanho;
       el.style.width = el.style.height = tamanho / dpr + "px";
-      const sal = t === 1 ? 0 : altura(t * duracao);
+      const sal = reduzido || t === 1 ? 0 : altura(t * duracao);
       const avanco = 1 - (1 - t) ** 2;
       // Rebote lateral contra a borda da mesa, seguido de atrito.
       const percurso = -r + (w * 1.34 + 0.1 * r) * avanco;
@@ -214,10 +231,10 @@ export default function DadoD20({
       const trajeto = sentido > 0 ? centro : w - centro;
       const desaceleracao = Math.max(0, (avanco - .78) / .22);
       const estabilizar = desaceleracao ** 2 * (3 - 2 * desaceleracao);
-      const destinoX = w * (esquerda ? .25 : .75);
-      const x = trajeto + (destinoX - trajeto) * estabilizar;
-      const alturaFinal = limites ? .18 + linha * .47 : .25 + linha * .43;
-      const y = h * (alturaFinal + .13 * (1 - avanco));
+      const destinoX = w * (posicao === 4 ? .5 : esquerda ? .23 : .77);
+      const x = reduzido ? destinoX : trajeto + (destinoX - trajeto) * estabilizar;
+      const alturaFinal = posicao === 4 ? .43 : limites ? .18 + linha * .47 : .23 + linha * .42;
+      const y = h * (alturaFinal + (reduzido ? 0 : .13 * (1 - avanco)));
       const z = sal * r * 0.37;
       el.style.transform =
         "translate3d(" + (x - tamanho / dpr / 2) + "px," + (y - tamanho / dpr / 2) + "px,0)";
@@ -234,9 +251,9 @@ export default function DadoD20({
         ctx.fillRect(-2 * r, -2 * r, 4 * r, 4 * r);
         ctx.restore();
         ctx.translate(0, -z * 0.44);
-        ctx.rotate(sentido * (1 - avanco) * volta);
+        ctx.rotate(sentido * (1 - avanco) * (reduzido ? .14 : volta));
         const raio = r * (1 + 0.075 * sal);
-        const giro = volta * 3 * (1 - avanco);
+        const giro = (reduzido ? .9 : volta * 3) * (1 - avanco);
         if (faces === 20) desenhar(ctx, numeros, raio, giro, sentido, matiz.current);
         else desenharDadoLivre(ctx, faces, valor, raio, giro, sentido, matiz.current);
       }
@@ -261,9 +278,9 @@ export default function DadoD20({
     quadro = requestAnimationFrame(animar);
     return () => {
       cancelAnimationFrame(quadro);
-      pararSom();
+      pararSom?.();
     };
-  }, [bandeja, chave, faces, inicioMs, parar, posicao, terminar, valor, rever]);
+  }, [bandeja, chave, comSom, emLote, faces, inicioMs, parar, posicao, terminar, valor, rever]);
   return createPortal(
     <div
       ref={camada}
@@ -274,14 +291,14 @@ export default function DadoD20({
         aria-hidden="true"
         style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, maxWidth: "none" }}
       />
-      <div
+      {children && <div
         ref={soma}
         role="status"
-        className={bandeja ? "vtt-rolagens-resultado vtt-mesa-resultado" : "vtt-rolagens-resultado"}
+        className="vtt-rolagens-resultado"
         style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", visibility: "hidden" }}
       >
         {children}
-      </div>
+      </div>}
     </div>,
     document.body,
   );

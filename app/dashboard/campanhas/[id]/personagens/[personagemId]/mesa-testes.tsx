@@ -5,8 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { atributosJujutsu } from "../novo/atributos-jujutsu";
 import { grausDeTreino } from "./progressao-jujutsu";
 import { sugerirAtributo, type Pedido, type Rolagem } from "./testes-jujutsu";
-import { rolar, rolarDadoLivre } from "./rolar-actions";
-import { eTipoDeDado, type FacesDado } from "./tipos-de-dados";
+import { rolar, rolarDadosLivres } from "./rolar-actions";
+import { lerDadosRolagem, limiteDadosPorRolagem, type FacesDado, type ResultadoDado } from "./tipos-de-dados";
 import { MenuDados, RolagemLivre } from "./menu-dados";
 import DadoD20, { duracaoLancamentoMs } from "./dado-d20";
 import { desbloquearSomRolagem, prepararSomRolagem } from "./som-rolagens";
@@ -88,7 +88,14 @@ export function Pericias({ ranks }: { ranks: Record<string, number> }) {
 }
 
 function Conta({ r }: { r: Rolagem }) {
-  if (r.livre) return <p>1d{r.faces ?? 20} · <strong>{r.dado}</strong></p>;
+  if (r.livre) {
+    const dados = lerDadosRolagem(r.dados, r.faces, r.dado);
+    if (dados.length === 1) return <p>1d{dados[0].faces} · <strong>{dados[0].valor}</strong></p>;
+    return <p className="vtt-rolagem-lote">
+      {dados.map(dado => `d${dado.faces} (${dado.valor})`).join(" + ")}
+      {" = "}<strong>{dados.reduce((soma, dado) => soma + dado.valor, 0)}</strong>
+    </p>;
+  }
   return (
     <div>
       {r.pericia && r.pericia + " · "}
@@ -114,18 +121,25 @@ type Props = {
   nucleo?: Pedido["nucleo"];
   painelMestre?: boolean;
   dadosLivres?: boolean;
+  dadosFlutuantes?: boolean;
   children?: ReactNode;
 };
-type DadoAtivo = { chave: string; r: Rolagem; rever: boolean; posicao: number; inicioMs: number };
-const limiteDados = 4;
+type DadoAtivo = {
+  chave: string; grupo: string; r: Rolagem; resultado: ResultadoDado; rever: boolean;
+  posicao: number; inicioMs: number; primeiro: boolean; emLote: boolean; mostrar: boolean;
+};
+const limiteDados = limiteDadosPorRolagem;
+const maximoAdiantamentoMs = 250;
 
-export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, dadosLivres = false, children }: Props) {
+export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, dadosLivres = false, dadosFlutuantes = false, children }: Props) {
   const tema = useTemaFicha(temaPersonagemId);
   const [lista, atualizar] = useState<Rolagem[]>([]);
   const [aberto, abrir] = useState(false);
   const [status, avisar] = useState("Conectando…");
   const [dados, atualizarDados] = useState<DadoAtivo[]>([]);
   const ativos = useRef<DadoAtivo[]>([]);
+  const parados = useRef(new Set<string>());
+  const fila = useRef<{r: Rolagem; chave: string}[]>([]);
   const recebidos = useRef(new Set<string>());
   const aguardando = useRef(new Map<string, Rolagem>());
   const temporizadores = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -133,9 +147,15 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
   const numeroReprise = useRef(0);
 
   const lancar = useCallback((r: Rolagem, rever: boolean, chave: string, inicioMs: number) => {
-    const posicao = [0, 1, 2, 3].find(i => !ativos.current.some(dado => dado.posicao === i));
-    if (posicao === undefined) return false;
-    ativos.current = [...ativos.current, { chave, r, rever, posicao, inicioMs }];
+    const resultados = lerDadosRolagem(r.dados, r.faces, r.dado);
+    const lugares = Array.from({length: limiteDados}, (_, i) => i)
+      .filter(i => !ativos.current.some(dado => dado.posicao === i));
+    if (lugares.length < resultados.length) return false;
+    const emLote = resultados.length > 1;
+    ativos.current = [...ativos.current, ...resultados.map((resultado, i) => ({
+      chave: `${chave}-${i}`, grupo: chave, r, resultado, rever, posicao: lugares[i], inicioMs,
+      primeiro: i === 0, emLote, mostrar: !emLote && i === 0,
+    }))];
     atualizarDados(ativos.current);
     return true;
   }, []);
@@ -147,23 +167,48 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     temporizadores.current.delete(chave);
     atualizar(antes => juntar(antes, [r]));
   }, []);
+  const pararDado = useCallback((chave: string) => {
+    const dado = ativos.current.find(item => item.chave === chave);
+    if (!dado) return;
+    parados.current.add(chave);
+    if (ativos.current.some(item => item.grupo === dado.grupo && !parados.current.has(item.chave))) return;
+    parar(dado.grupo);
+    if (dado.emLote) {
+      ativos.current = ativos.current.map(item => item.grupo === dado.grupo && item.primeiro
+        ? { ...item, mostrar: true }
+        : item);
+      atualizarDados(ativos.current);
+    }
+  }, [parar]);
+
   const terminar = useCallback((chave: string) => {
+    parados.current.delete(chave);
     ativos.current = ativos.current.filter(dado => dado.chave !== chave);
     atualizarDados(ativos.current);
-  }, []);
-  const receber = useCallback((r: Rolagem) => {
+    while (fila.current.length) {
+      const proximo = fila.current[0];
+      if (!lancar(proximo.r, false, proximo.chave, performance.now())) break;
+      fila.current.shift();
+    }
+  }, [lancar]);
+  const receber = useCallback((r: Rolagem, origem: "historico" | "ao-vivo") => {
     if (r?.campanhaId !== campanhaId || !r.id || recebidos.current.has(r.id)) return;
     const idadeMs = Date.now() - Date.parse(r.criadaEm);
     if (!Number.isFinite(idadeMs)) return;
     recebidos.current.add(r.id);
     if (recebidos.current.size > 250) recebidos.current.delete([...recebidos.current][0]);
-    if (idadeMs >= duracaoLancamentoMs) {
+    if (origem === "historico" && idadeMs >= duracaoLancamentoMs) {
       atualizar(antes => juntar(antes, [r]));
       return;
     }
-    const atrasoMs = Math.max(0, idadeMs);
+    // Um evento ao vivo deve ter tempo para animar mesmo se a rede demorar ou os relógios divergirem.
+    const atrasoMs = Math.min(maximoAdiantamentoMs, Math.max(0, idadeMs));
     aguardando.current.set(r.id, r);
     if (!lancar(r, false, r.id, performance.now() - atrasoMs)) {
+      if (fila.current.length < limiteDados) {
+        fila.current.push({ r, chave: r.id });
+        return;
+      }
       const timer = setTimeout(() => parar(r.id), duracaoLancamentoMs - atrasoMs);
       temporizadores.current.set(r.id, timer);
     }
@@ -215,7 +260,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
           if (!conectado) avisar("Histórico indisponível");
           return;
         }
-        for (const r of (data as Rolagem[]).slice().reverse()) receber(r);
+        for (const r of (data as Rolagem[]).slice().reverse()) receber(r, "historico");
       } catch {
         if (ativo && !conectado) avisar("Histórico indisponível");
       } finally {
@@ -229,7 +274,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
 
     const canal = cliente.channel("vtt-rolagens:" + campanhaId, { config: { private: true } })
       .on("broadcast", { event: "rolagem" }, ({ payload }) => {
-        if (ativo) receber(payload as Rolagem);
+        if (ativo) receber(payload as Rolagem, "ao-vivo");
       });
     // Se a conexão demorar, abre o histórico mesmo antes de o canal estar pronto.
     const esperaInicial = setTimeout(sincronizar, 3000);
@@ -269,7 +314,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
   }, [campanhaId, receber]);
 
   async function enviarRolagem(enviar: () => Promise<Rolagem | null>) {
-    if (pedidos.current >= limiteDados) return;
+    if (pedidos.current >= limiteDados) return false;
     desbloquearSomRolagem();
     pedidos.current += 1;
     aguardar(pedidos.current);
@@ -279,11 +324,13 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
       const r = await enviar();
       if (!r) {
         falhar("Teste indisponível. Confira sua ficha e o acesso à campanha.");
-        return;
+        return false;
       }
-      receber(r);
+      receber(r, "ao-vivo");
+      return true;
     } catch {
       falhar("Não foi possível confirmar o teste. Confira o histórico antes de repetir.");
+      return false;
     } finally {
       pedidos.current -= 1;
       aguardar(pedidos.current);
@@ -294,8 +341,8 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     if (personagemId) void enviarRolagem(() => rolar(campanhaId, personagemId, { atributo, pericia, nucleo }));
   }
 
-  function testarDado(faces: FacesDado) {
-    void enviarRolagem(() => rolarDadoLivre(campanhaId, faces, personagemId));
+  function testarDado(selecao: FacesDado[]) {
+    return enviarRolagem(() => rolarDadosLivres(campanhaId, selecao, personagemId));
   }
 
   if (!campanhaId) return children;
@@ -315,7 +362,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
             <time dateTime={r.criadaEm}>{new Date(r.criadaEm).toLocaleTimeString("pt-BR")}</time>
             <b>{r.personagem}</b>
             <Conta r={r} />
-            <button type="button" disabled={dados.length >= limiteDados} onClick={() => rever(r)}>
+            <button type="button" disabled={dados.length + lerDadosRolagem(r.dados, r.faces, r.dado).length > limiteDados} onClick={() => rever(r)}>
               Rever lançamento
             </button>
           </li>
@@ -349,30 +396,34 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
         </button>
         {aberto && <div className="vtt-rolagens-registros">{registros}</div>}
       </aside>
-      <MenuDados />
+      {!dadosFlutuantes && <MenuDados />}
     </div>
   );
   return (
     <Mesa.Provider value={personagemId ? testar : null}>
       <Historico.Provider value={historico}>
-        <RolagemLivre.Provider value={dadosLivres ? testarDado : null}>{children}</RolagemLivre.Provider>
+        <RolagemLivre.Provider value={dadosLivres ? testarDado : null}>
+          {children}
+          {dadosFlutuantes && <MenuDados flutuante />}
+        </RolagemLivre.Provider>
       </Historico.Provider>
-      {dados.map(({ chave, r, rever, posicao, inicioMs }) => (
+      {dados.map(({ chave, r, rever, posicao, inicioMs, resultado, primeiro, emLote, mostrar }) => (
         <DadoD20
           key={chave}
           chave={chave}
-          valor={r.dado}
-          faces={eTipoDeDado(r.faces) ? r.faces : 20}
+          valor={resultado.valor}
+          faces={resultado.faces}
+          emLote={emLote}
+          comSom={primeiro}
           tema={tema}
           posicao={posicao}
-          bandeja={painelMestre ? bandeja : undefined}
+          bandeja={bandeja}
           inicioMs={inicioMs}
-          parar={parar}
+          parar={pararDado}
           terminar={terminar}
           rever={rever}
         >
-          <b>{r.personagem}</b>
-          <Conta r={r} />
+          {mostrar && <><b>{r.personagem}</b><Conta r={r} /></>}
         </DadoD20>
       ))}
       {(erro || pendentes > 0) && (

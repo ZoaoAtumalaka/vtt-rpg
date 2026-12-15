@@ -128,14 +128,14 @@ export default async function ResumoPersonagensMestre({
                         </div>
 
                         {resumo && (
-                          <dl className="mt-3 grid grid-cols-3 gap-2">
+                          <dl className="vtt-mesa-recursos">
                             {recursosJujutsu.map(({ id, nome }) => {
                               const recurso = resumo.recursos?.[id];
                               return (
                                 <div key={id} data-recurso={id} className="vtt-mestre-recurso">
                                   <dt className="text-xs">{id === "pea" && resumo.restricaoCelestial ? "PE" : nome}</dt>
                                   <dd className="font-semibold tabular-nums">
-                                    {recurso ? `${recurso.atual} / ${recurso.maximo}` : "—"}
+                                    {recurso ? `${recurso.atual}/${recurso.maximo}` : "—"}
                                   </dd>
                                 </div>
                               );

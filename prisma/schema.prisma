@@ -22,6 +22,7 @@ model Campanha {
   encerradaEm   DateTime?
   participacoes Participacao[]
   rolagens      Rolagem[]
+  paginasMundo  PaginaMundo[]
 }
 
 model Participacao {
@@ -55,6 +56,19 @@ model Rolagem {
   dado       Int
   faces      Int      @default(20)
   livre      Boolean  @default(false)
+  dados      Json?
 
   @@index([campanhaId, criadaEm, id])
+}
+
+
+model PaginaMundo {
+  id         String   @id @default(uuid()) @db.Uuid
+  campanhaId String   @db.Uuid
+  campanha   Campanha @relation(fields: [campanhaId], references: [id], onDelete: Cascade)
+  titulo     String
+  conteudo   String
+  versao     Int      @default(0)
+
+  @@index([campanhaId, titulo])
 }

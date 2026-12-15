@@ -344,9 +344,10 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
 
   return (
     <main className={layoutEmPaineis ? "vtt-ficha vtt-ficha-ampla" : "vtt-ficha"}>
-      <MesaTestes key={campanhaId} campanhaId={fichaJujutsu ? campanhaId : ""} nucleo={numeroNucleo} temaPersonagemId={personagemId}
-        dadosLivres={layoutEmPaineis && !campanha.encerradaEm}
-        personagemId={layoutEmPaineis && !campanha.encerradaEm ? personagemId : undefined}>
+      <MesaTestes key={campanhaId} campanhaId={campanhaId} nucleo={numeroNucleo} temaPersonagemId={personagemId}
+        dadosFlutuantes
+        dadosLivres={!modoEdicao && !campanha.encerradaEm}
+        personagemId={!modoEdicao && !campanha.encerradaEm ? personagemId : undefined}>
       <div className="vtt-ficha-barra">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Link href={caminhoCampanha} className="vtt-ficha-voltar">

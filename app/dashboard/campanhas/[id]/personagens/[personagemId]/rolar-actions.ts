@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
 import { nomeDaConta } from "../../../../../../lib/supabase/conta";
-import { eTipoDeDado } from "./tipos-de-dados";
+import { eSelecaoDeDados } from "./tipos-de-dados";
 import { filtroFichaJujutsu } from "./acesso-ficha-jujutsu";
 import { modificadores, type Pedido } from "./testes-jujutsu";
 
@@ -29,8 +29,8 @@ export async function rolar(campanhaId: string, personagemId: string, pedido: Pe
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export async function rolarDadoLivre(campanhaId: string, faces: number, personagemId?: string) {
-  if (typeof campanhaId !== "string" || !uuid.test(campanhaId) || !eTipoDeDado(faces)) return null;
+export async function rolarDadosLivres(campanhaId: string, selecao: number[], personagemId?: string) {
+  if (typeof campanhaId !== "string" || !uuid.test(campanhaId) || !eSelecaoDeDados(selecao)) return null;
   if (personagemId !== undefined && (typeof personagemId !== "string" || !uuid.test(personagemId))) return null;
 
   const supabase = await criarClienteSupabase();
@@ -42,7 +42,6 @@ export async function rolarDadoLivre(campanhaId: string, faces: number, personag
     const campanha = await tx.campanha.findFirst({
       where: {
         id: campanhaId,
-        sistema: "Jujutsu",
         encerradaEm: null,
         OR: [{ mestreId: usuarioId }, { participacoes: { some: { usuarioId } } }],
       },
@@ -60,9 +59,11 @@ export async function rolarDadoLivre(campanhaId: string, faces: number, personag
       if (!ficha) return null;
       personagem = ficha.nome;
     }
+    const dados = selecao.map(faces => ({ faces, valor: randomInt(1, faces + 1) }));
+    const primeiro = dados[0];
     const registro = await tx.rolagem.create({
       data: {
-        campanhaId, personagem, faces, livre: true, dado: randomInt(1, faces + 1),
+        campanhaId, personagem, faces: primeiro.faces, livre: true, dado: primeiro.valor, dados,
         atributo: "Rolagem livre", bonus: 0, treino: 0,
       },
     });
