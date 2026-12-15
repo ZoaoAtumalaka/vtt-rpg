@@ -187,7 +187,7 @@
 .vtt-mesa-fichas .vtt-mesa-ficha { padding: .65rem }
 .vtt-mesa-fichas .vtt-mesa-ficha dl { margin-top: .45rem }
 .vtt-mesa-fichas .vtt-mesa-ficha dd { font-size: .85rem }
-.vtt-mesa-fichas img { width: 34px; height: 34px }
+.vtt-mesa-ficha .vtt-mesa-retrato { width: 64px; height: 64px }
 .vtt-mesa-ao-vivo { position: sticky; top: 1rem }
 .vtt-mesa-ao-vivo h2 { font-size: 1.15rem; color: var(--vtt-acento, #efcd97); font-weight: 650 }
 .vtt-mesa-bandeja {

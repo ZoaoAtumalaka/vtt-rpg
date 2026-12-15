@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { editarDetalhesPersonagem } from "../novo/actions";
+import PainelRecolhivel from "./painel-recolhivel";
 import { camposDetalhes, type DetalhesPersonagem } from "../novo/detalhes-personagem";
 
 type Props = {
@@ -23,12 +24,12 @@ export default function FormularioDetalhes({
   );
 
   return (
-    <form action={salvar} className="mt-6 grid gap-4">
+    <form action={salvar} className="vtt-ficha-formulario-detalhes" aria-busy={salvando}>
       <input type="hidden" name="versaoFichaFeiticeiro" value={versao} />
 
       {camposDetalhes.map(({ id, nome }) => (
-        <div key={id} className="grid gap-1">
-          <label htmlFor={`detalhe-${id}`}>{nome} (opcional)</label>
+        <PainelRecolhivel key={id} titulo={nome} className="vtt-ficha-detalhe-bloco">
+          <label className="sr-only" htmlFor={`detalhe-${id}`}>{nome} (opcional)</label>
           {id === "aliados" && (
             <details id="regras-aliados" className="text-sm">
               <summary className="cursor-pointer underline">Como funcionam os Aliados</summary>
@@ -44,9 +45,9 @@ export default function FormularioDetalhes({
             placeholder={id === "aliados" ? "Nome, Apoio, Habilidade e Complicação" : undefined}
             defaultValue={detalhes[id]}
             rows={6}
-            className="rounded-md bg-white p-2 text-black"
+            className="vtt-ficha-detalhe-campo"
           />
-        </div>
+        </PainelRecolhivel>
       ))}
 
       {erro && <p role="alert">{erro}</p>}

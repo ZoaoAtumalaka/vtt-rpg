@@ -53,6 +53,7 @@ import { calcularRecursosJujutsu } from "./recursos-jujutsu";
 import TemaFicha from "./tema-ficha";
 import "./ficha-visual.css";
 import "./rolagens-visual.css";
+import "./ficha-compacta.css";
 
 type Props = {
   params: Promise<{ id: string; personagemId: string }>;
@@ -366,7 +367,18 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
 
       <div className={layoutEmPaineis ? "vtt-ficha-paineis" : undefined}>
         <div className={layoutEmPaineis ? "vtt-ficha-resumo" : undefined}>
-          <header className={`vtt-auth-cartao vtt-ficha-cabecalho${modoEdicao ? " vtt-ficha-cabecalho-edicao" : ""}${layoutEmPaineis && retratoUrl ? " vtt-ficha-cabecalho-com-retrato" : ""}`}>
+          {layoutEmPaineis && retratoUrl && (
+            <figure className="vtt-ficha-retrato-painel">
+              <Image
+                src={retratoUrl}
+                alt={`Retrato de ${personagem.nome}`}
+                fill
+                sizes="(max-width: 54rem) 100vw, 256px"
+                unoptimized
+              />
+            </figure>
+          )}
+          <header className={`vtt-auth-cartao vtt-ficha-cabecalho${modoEdicao ? " vtt-ficha-cabecalho-edicao" : ""}`}>
             <div className="vtt-ficha-apresentacao min-w-0">
               <h1 className="text-3xl font-bold">{personagem.nome}</h1>
               {campanha.encerradaEm && (
@@ -379,17 +391,6 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
               )}
               <p className="vtt-ficha-contexto">{campanha.nome} · {campanha.sistema}</p>
             </div>
-
-            {layoutEmPaineis && retratoUrl && (
-              <Image
-                src={retratoUrl}
-                alt={`Retrato de ${personagem.nome}`}
-                width={192}
-                height={192}
-                unoptimized
-                className="vtt-ficha-retrato"
-              />
-            )}
 
             {fichaJujutsu && (
               <dl className="vtt-ficha-identidade">
@@ -546,11 +547,11 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                   </ul>
                 </section>
 
-                <PainelRecolhivel titulo={tecnica.nome || "Conceito da técnica"} className="vtt-ficha-texto">
+                <PainelRecolhivel titulo={tecnica.nome || "Conceito da técnica"} className="vtt-ficha-texto vtt-ficha-tecnica-prosa">
                   <p className="whitespace-pre-wrap break-words">{tecnica.conceito || "Nenhum conceito registrado."}</p>
                 </PainelRecolhivel>
 
-                <PainelRecolhivel titulo="Talentos da técnica" className="vtt-ficha-texto">
+                <PainelRecolhivel titulo="Talentos da técnica" className="vtt-ficha-texto vtt-ficha-talentos">
                   {talentosTecnica.length > 0 ? (
                     <ul className="grid gap-2">
                       {talentosTecnica.map(({ atributo, minimo, nome, descricao }) => (
@@ -570,7 +571,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                   )}
                 </PainelRecolhivel>
 
-                <PainelRecolhivel titulo="Habilidades" className="vtt-ficha-texto">
+                <PainelRecolhivel titulo="Habilidades" className="vtt-ficha-texto vtt-ficha-tecnica-prosa">
                   <div className="grid gap-3">
                     <HabilidadeEditavel
                       campanhaId={campanhaId}
@@ -593,7 +594,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                   </div>
                 </PainelRecolhivel>
 
-                <PainelRecolhivel titulo="Votos Vinculativos" className="vtt-ficha-texto">
+                <PainelRecolhivel titulo="Votos Vinculativos" className="vtt-ficha-texto vtt-ficha-tecnica-prosa">
                   <p className="whitespace-pre-wrap break-words">
                     {tecnica.votos || "Nenhum voto registrado."}
                   </p>
@@ -610,10 +611,12 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
             <section className="vtt-ficha-painel vtt-ficha-texto vtt-ficha-detalhes" aria-labelledby="titulo-detalhes">
               <h2 id="titulo-detalhes" className="text-xl font-bold">Detalhes do personagem</h2>
               {peculiaridade && (
-                <div className="vtt-ficha-item mt-3">
-                  <h3 className="font-semibold">{peculiaridade.nome}</h3>
-                  <p className="mt-1 text-sm">{peculiaridade.descricao}</p>
-                </div>
+                <PainelRecolhivel
+                  titulo={`Peculiaridade · ${peculiaridade.nome}`}
+                  className="vtt-ficha-detalhe-peculiaridade"
+                >
+                  <p>{peculiaridade.descricao}</p>
+                </PainelRecolhivel>
               )}
               <FormularioDetalhes
                 key={`${personagem.id}-${versao}`}
@@ -716,16 +719,16 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
               capacidade={capacidade}
             />
 
-            {estilo && (
-              <PainelRecolhivel titulo="Armas e armaduras">
-                <dl className="vtt-ficha-equipaveis">
-                  <div><dt>Armaduras</dt><dd>{estilo.armaduras}</dd></div>
-                  <div><dt>Armas</dt><dd>{estilo.armas}</dd></div>
-                </dl>
-              </PainelRecolhivel>
-            )}
-
-            <PainelRecolhivel titulo="Talentos">
+            <PainelRecolhivel titulo="Talentos" className="vtt-ficha-talentos">
+              {estilo && (
+                <div className="vtt-ficha-equipamento-talentos">
+                  <h3>Armas e armaduras</h3>
+                  <dl className="vtt-ficha-equipaveis">
+                    <div><dt>Armas</dt><dd>{estilo.armas}</dd></div>
+                    <div><dt>Armaduras</dt><dd>{estilo.armaduras}</dd></div>
+                  </dl>
+                </div>
+              )}
               {talentos.length > 0 ? (
                 <ul className="grid gap-2">
                   {talentos.map(({ chave, nome, categoria, tag, detalhes }) => (

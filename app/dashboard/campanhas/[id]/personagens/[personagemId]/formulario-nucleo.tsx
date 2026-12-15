@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { atributosJujutsu, bonusIniciais } from "../novo/atributos-jujutsu";
+import JanelaFicha from "./janela-ficha";
 import { salvarNucleo } from "./nucleos-actions";
 import { limiteNomeNucleo, type NumeroNucleo } from "./nucleos-jujutsu";
 
@@ -53,8 +54,7 @@ Identificacao & { atributos: Record<string, unknown> | null }) {
   );
 
   return (
-    <details className="mt-3">
-      <summary className="cursor-pointer text-sm underline">Editar atributos do núcleo</summary>
+    <JanelaFicha titulo="Editar atributos do núcleo">
       <form action={salvar} className="mt-3 grid gap-3">
         <p className="text-sm">Distribua +3, +2, 0 e −1 uma vez cada. Os bônus de origem e progressão entram automaticamente.</p>
         <div className="grid grid-cols-2 gap-2">
@@ -74,7 +74,7 @@ Identificacao & { atributos: Record<string, unknown> | null }) {
         <Resultado resposta={resposta} />
         <button disabled={salvando} className={`${botao} justify-self-start`}>Salvar atributos</button>
       </form>
-    </details>
+    </JanelaFicha>
   );
 }
 
@@ -94,8 +94,7 @@ Identificacao & SelecaoCoringa) {
       <h2 id="titulo-talentocoringa" className="text-lg font-bold">Talento Coringa</h2>
       <p className="text-sm">{atual?.nome ?? "Escolha o Talento Inicial deste núcleo."}</p>
       {atual?.motivo && <p className="text-sm text-amber-300">{atual.motivo}</p>}
-      <details>
-        <summary className="w-fit cursor-pointer text-sm font-semibold underline">Escolher Talento</summary>
+      <JanelaFicha titulo="Escolher talento">
         <form action={salvar} className="mt-3 grid gap-3">
           <label className="grid min-w-0 gap-1 text-sm">
             Talento inicial do núcleo
@@ -120,7 +119,7 @@ Identificacao & SelecaoCoringa) {
             {salvando ? "Salvando…" : "Salvar talento"}
           </button>
         </form>
-      </details>
+      </JanelaFicha>
     </section>
   );
 }

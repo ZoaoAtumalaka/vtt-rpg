@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
 
+import JanelaFicha from "./janela-ficha";
 import { ajustarRecursoPersonagem, ajustarRecursosEmLote } from "./recursos-actions";
 import {
   aplicarAjusteDeRecurso,
@@ -107,7 +108,6 @@ export default function PainelRecursos({ campanhaId, personagemId, recursos, res
                   <strong>{nome}</strong> <span>{descricao}</span>
                 </h3>
                 <div className="vtt-ficha-recurso-barra">
-                  <span className="vtt-ficha-recurso-emblema" aria-hidden="true" />
                   <div className="vtt-ficha-recurso-controles">
                     <span
                       aria-hidden="true"
@@ -151,8 +151,7 @@ export default function PainelRecursos({ campanhaId, personagemId, recursos, res
         {erro && <p role="alert" className="mt-2 text-sm text-amber-300">{erro}</p>}
       </div>
 
-      <details className="vtt-ficha-ferramenta mt-3">
-        <summary>Ajustar máximos</summary>
+      <JanelaFicha titulo="Ajustar máximos">
         <form action={ajustarMaximos} className="mt-3 space-y-3" aria-busy={salvandoMaximos}>
           <p className="text-sm">Preencha só os máximos que quer mudar. O ajuste acompanha a progressão.</p>
           <div className="vtt-ficha-campos">
@@ -175,7 +174,7 @@ export default function PainelRecursos({ campanhaId, personagemId, recursos, res
           </div>
           {erroMaximos && <p role="alert" className="text-sm text-amber-300">{erroMaximos}</p>}
         </form>
-      </details>
+      </JanelaFicha>
     </>
   );
 }

@@ -6,7 +6,6 @@ import { prisma } from "../../../../lib/prisma";
 import { lerIdRetrato, urlRetrato } from "../../../../lib/retrato-personagem";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
 import { carregarNomes } from "./jogadores-campanha";
-import { atributosJujutsu } from "./personagens/novo/atributos-jujutsu";
 import { especies } from "./personagens/novo/especies-jujutsu";
 import {
   bonusRecursosDaProgressao,
@@ -27,8 +26,7 @@ function lerObjeto(valor: unknown): Record<string, unknown> | null {
 
 function resumirFicha(dados: unknown) {
   const ficha = lerObjeto(dados);
-  const atributosBase = lerObjeto(ficha?.atributos);
-  const { nivel, progressao, atributosFinais, restricaoCelestial } = calcularProgressaoFicha(ficha);
+  const { nivel, progressao, restricaoCelestial } = calcularProgressaoFicha(ficha);
   const especie = especies.find((opcao) => opcao.id === ficha?.especieId);
   const recursos = especie
     ? calcularRecursosJujutsu(
@@ -43,16 +41,7 @@ function resumirFicha(dados: unknown) {
     nivel,
     recursos,
     restricaoCelestial,
-    atributos: atributosJujutsu.map(({ id, nome }) => {
-      const valor = typeof atributosBase?.[id] === "number" ? atributosFinais[id] : undefined;
-      return { id, nome, valor };
-    }),
   };
-}
-
-function exibirAtributo(valor: number | undefined) {
-  if (valor === undefined) return "—";
-  return valor > 0 ? `+${valor}` : String(valor);
 }
 
 export default async function ResumoPersonagensMestre({
@@ -122,46 +111,36 @@ export default async function ResumoPersonagensMestre({
                             <Image
                               src={urlRetrato(campanhaId, personagem.id, retratoId)}
                               alt=""
-                              width={44}
-                              height={44}
+                              width={64}
+                              height={64}
                               unoptimized
                               loading="lazy"
-                              className="aspect-square shrink-0 rounded-md object-cover"
+                              className="vtt-mesa-retrato aspect-square shrink-0 rounded-md object-cover"
                             />
                           )}
-                          <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <div className="min-w-0 flex-1">
                             <h4 className="min-w-0 break-words font-semibold">{personagem.nome}</h4>
-                            {morto && <span className="text-xs text-zinc-300">Morto</span>}
-                            {resumo && <p className="text-sm text-zinc-300">Nível {resumo.nivel}</p>}
+                            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-sm text-zinc-300">
+                              {resumo && <p>Nível {resumo.nivel}</p>}
+                              {morto && <span className="text-xs">Morto</span>}
+                            </div>
                           </div>
                         </div>
 
                         {resumo && (
-                          <>
-                            <dl className="mt-3 grid grid-cols-3 gap-2">
-                              {recursosJujutsu.map(({ id, nome }) => {
-                                const recurso = resumo.recursos?.[id];
-
-                                return (
-                                  <div key={id} data-recurso={id} className="vtt-mestre-recurso">
-                                    <dt className="text-xs">{id === "pea" && resumo.restricaoCelestial ? "PE" : nome}</dt>
-                                    <dd className="font-semibold tabular-nums">
-                                      {recurso ? `${recurso.atual} / ${recurso.maximo}` : "—"}
-                                    </dd>
-                                  </div>
-                                );
-                              })}
-                            </dl>
-
-                            <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-                              {resumo.atributos.map(({ id, nome, valor }) => (
-                                <div key={id} className="flex justify-between gap-2">
-                                  <dt className="text-zinc-300">{nome}</dt>
-                                  <dd className="font-medium tabular-nums">{exibirAtributo(valor)}</dd>
+                          <dl className="mt-3 grid grid-cols-3 gap-2">
+                            {recursosJujutsu.map(({ id, nome }) => {
+                              const recurso = resumo.recursos?.[id];
+                              return (
+                                <div key={id} data-recurso={id} className="vtt-mestre-recurso">
+                                  <dt className="text-xs">{id === "pea" && resumo.restricaoCelestial ? "PE" : nome}</dt>
+                                  <dd className="font-semibold tabular-nums">
+                                    {recurso ? `${recurso.atual} / ${recurso.maximo}` : "—"}
+                                  </dd>
                                 </div>
-                              ))}
-                            </dl>
-                          </>
+                              );
+                            })}
+                          </dl>
                         )}
                       </Link>
                     </li>
