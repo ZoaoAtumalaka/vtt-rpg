@@ -23,6 +23,7 @@ model Campanha {
   participacoes Participacao[]
   rolagens      Rolagem[]
   paginasMundo  PaginaMundo[]
+  anotacoesMestre AnotacoesMestre?
 }
 
 model Participacao {
@@ -69,6 +70,15 @@ model PaginaMundo {
   titulo     String
   conteudo   String
   versao     Int      @default(0)
+  ordem      Int      @default(0)
 
   @@index([campanhaId, titulo])
+  @@index([campanhaId, ordem])
+}
+
+model AnotacoesMestre {
+  campanhaId String   @id @db.Uuid
+  campanha   Campanha @relation(fields: [campanhaId], references: [id], onDelete: Cascade)
+  conteudo   String
+  versao     Int
 }

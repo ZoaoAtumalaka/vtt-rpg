@@ -12,6 +12,8 @@ import { especies } from "./personagens/novo/especies-jujutsu";
 import EncerrarCampanha from "./encerrar-campanha";
 import ResumoPersonagensMestre from "./resumo-personagens-mestre";
 import MundoCampanha from "./mundo-campanha";
+import PainelMestre from "./painel-mestre";
+import { formatoUuid } from "./edicao-campanha";
 import "./personagens/[personagemId]/rolagens-visual.css";
 import "./campanha-visual.css";
 
@@ -19,8 +21,6 @@ type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ aba?: string; pagina?: string; novo?: string; editar?: string }>;
 };
-
-const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function nomeDaEspecie(dados: unknown) {
   if (!dados || typeof dados !== "object" || !("especieId" in dados)) {
@@ -155,6 +155,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
             )}
         </section>
       </MesaTestes>
+      {souMestre && <PainelMestre campanhaId={id} usuarioId={usuarioId} encerrada={encerrada} />}
       {souMestre && !encerrada && aba === "personagens" && <EncerrarCampanha campanhaId={id} nome={campanha.nome} />}
     </main>
   );

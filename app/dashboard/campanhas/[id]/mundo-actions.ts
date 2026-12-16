@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
-
-const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+import { bloquearCampanhaParaEdicao, formatoUuid } from "./edicao-campanha";
 
 export async function salvarPaginaMundo(campanhaId: string, paginaId: string | undefined, versao: number,
   _mensagem: string, formulario: FormData): Promise<string> {
@@ -24,13 +23,16 @@ export async function salvarPaginaMundo(campanhaId: string, paginaId: string | u
   if (error || !usuarioId) return "Entre na sua conta para continuar.";
 
   const id = await prisma.$transaction(async tx => {
+    if (!await bloquearCampanhaParaEdicao(tx, campanhaId, usuarioId)) return null;
     const donoDaCampanha = { id: campanhaId, mestreId: usuarioId, encerradaEm: null };
-    const campanha = await tx.campanha.findFirst({ where: donoDaCampanha, select: { id: true } });
-    if (!campanha) return null;
 
     const texto = { titulo: titulo.trim(), conteudo: conteudo.trim() };
     if (!paginaId) {
-      const nova = await tx.paginaMundo.create({data: { campanhaId, ...texto }, select: { id: true }});
+      const { _max } = await tx.paginaMundo.aggregate({ where: { campanhaId }, _max: { ordem: true } });
+      const nova = await tx.paginaMundo.create({
+        data: { campanhaId, ...texto, ordem: (_max.ordem ?? -1) + 1 },
+        select: { id: true },
+      });
       return nova.id;
     }
 
@@ -44,4 +46,39 @@ export async function salvarPaginaMundo(campanhaId: string, paginaId: string | u
   const caminho = `/dashboard/campanhas/${campanhaId}`;
   revalidatePath(caminho);
   redirect(`${caminho}?aba=mundo&pagina=${id}`);
+}
+
+export async function moverPaginaMundo(campanhaId: string, _erro: string, formulario: FormData): Promise<string> {
+  const comando = formulario.get("mover");
+  if (typeof campanhaId !== "string" || !formatoUuid.test(campanhaId)) return "Campanha inválida.";
+  if (typeof comando !== "string") return "Selecione uma página para mover.";
+  const [paginaId, direcao, extra] = comando.split(":");
+  if (extra !== undefined || !formatoUuid.test(paginaId) || (direcao !== "subir" && direcao !== "descer")) {
+    return "Movimento inválido.";
+  }
+
+  const supabase = await criarClienteSupabase();
+  const { data, error } = await supabase.auth.getUser();
+  const usuarioId = data.user?.id;
+  if (error || !usuarioId) return "Entre na sua conta para continuar.";
+
+  const mensagem = await prisma.$transaction(async tx => {
+    if (!await bloquearCampanhaParaEdicao(tx, campanhaId, usuarioId)) return "Apenas o mestre pode reordenar páginas de uma campanha ativa.";
+
+    const paginas = await tx.paginaMundo.findMany({
+      where: { campanhaId },
+      select: { id: true, ordem: true },
+      orderBy: [{ ordem: "asc" }, { id: "asc" }],
+    });
+    const indice = paginas.findIndex(pagina => pagina.id === paginaId);
+    const vizinha = paginas[indice + (direcao === "subir" ? -1 : 1)];
+    if (indice < 0 || !vizinha) return "A página já está no limite da lista ou deixou de existir.";
+
+    await tx.paginaMundo.update({ where: { id: paginaId, campanhaId }, data: { ordem: vizinha.ordem } });
+    await tx.paginaMundo.update({ where: { id: vizinha.id, campanhaId }, data: { ordem: paginas[indice].ordem } });
+    return "";
+  });
+
+  if (!mensagem) revalidatePath(`/dashboard/campanhas/${campanhaId}`);
+  return mensagem;
 }
