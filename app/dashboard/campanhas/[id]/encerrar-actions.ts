@@ -49,7 +49,7 @@ export async function encerrarCampanha(
     }
   }
 
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/campanhas");
   revalidatePath(`/dashboard/campanhas/${campanhaId}`, "page");
-  redirect("/dashboard");
+  redirect("/dashboard/campanhas");
 }

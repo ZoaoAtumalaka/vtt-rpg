@@ -57,7 +57,7 @@ export async function entrarCampanha(_anterior: string, formulario: FormData): P
     if (!resultado.ok) return resultado.mensagem;
 
     const caminhoCampanha = `/dashboard/campanhas/${resultado.campanhaId}`;
-    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/campanhas");
     revalidatePath(caminhoCampanha);
     redirect(caminhoCampanha);
   }

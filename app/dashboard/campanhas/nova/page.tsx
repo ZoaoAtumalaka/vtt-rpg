@@ -4,8 +4,8 @@ import FormularioCampanha from "./formulario-campanha";
 export default function PaginaNovaCampanha() {
   return (
     <main className="vtt-auth-pagina">
-      <Link href="/dashboard" className="vtt-auth-voltar">
-        <span aria-hidden="true">←</span> Voltar ao painel
+      <Link href="/dashboard/campanhas" className="vtt-auth-voltar">
+        <span aria-hidden="true">←</span> Voltar às campanhas
       </Link>
 
       <section

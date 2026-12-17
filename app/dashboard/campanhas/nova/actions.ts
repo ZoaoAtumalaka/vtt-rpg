@@ -42,6 +42,6 @@ export async function criarCampanha(_estadoAnterior: string, formulario: FormDat
     return "Não foi possível criar a campanha. Tente novamente.";
   }
 
-  revalidatePath("/dashboard");
-  redirect("/dashboard");
+  revalidatePath("/dashboard/campanhas");
+  redirect("/dashboard/campanhas");
 }

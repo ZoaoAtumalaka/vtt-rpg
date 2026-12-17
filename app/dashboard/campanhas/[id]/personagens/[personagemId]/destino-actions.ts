@@ -104,12 +104,12 @@ export async function alterarDestinoPersonagem(
       await apagarRetrato(campanhaId, personagemId, resultado.retratoId);
     }
 
-    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/personagens");
     revalidatePath(caminhoCampanha);
     revalidatePath(caminhoFicha);
 
     if (operacao === "matar") redirect(caminhoFicha);
-    redirect(resultado.dono ? "/dashboard?aba=personagens" : caminhoCampanha);
+    redirect(resultado.dono ? "/dashboard/personagens" : caminhoCampanha);
   }
 
   return "A ficha está sendo atualizada. Tente novamente.";

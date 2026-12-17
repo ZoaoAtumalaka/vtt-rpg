@@ -94,7 +94,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
   return (
     <main className="vtt-campanha-aberta">
       <header className="vtt-campanha-capa">
-        <Link href="/dashboard" className="vtt-campanha-voltar">← Voltar ao painel</Link>
+        <Link href="/dashboard/campanhas" className="vtt-campanha-voltar">← Voltar às campanhas</Link>
         <div className="vtt-campanha-capa-texto">
           <p className="vtt-campanha-contexto">
             <span>{campanha.sistema}</span><span>{souMestre ? "Mestre" : "Jogador"}</span>

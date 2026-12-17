@@ -3,8 +3,8 @@ import Link from "next/link";
 
 const sistemas = [
   {
-    nome: "Jujutsu Kaisen Kegane",
-    estado: "Disponível",
+    nome: "Jujutsu Kaisen Kegare",
+    estado: null,
     descricao: "Campanhas de feiticeiros e maldições, com fichas de técnica, inventário e progressão.",
     imagem: "/imgs/vtt-sistemas/jujutsu-capa.webp",
     alt: "Uma rua à meia-noite iluminada por um arco de energia violeta",
@@ -105,7 +105,7 @@ export default function Inicio() {
                 <div className="vtt-inicio-info">
                   <div className="vtt-inicio-linhaSistema">
                     <h3>{sistema.nome}</h3>
-                    <p className="vtt-inicio-estado">{sistema.estado}</p>
+                    {sistema.estado && <p className="vtt-inicio-estado">{sistema.estado}</p>}
                   </div>
                   <p className="vtt-inicio-descricao">{sistema.descricao}</p>
                 </div>

@@ -53,7 +53,7 @@ async function CriacaoPersonagem({ params }: Props) {
           )}
         </div>
         <p className="vtt-criacao-sistema">
-          {campanha.sistema === "Jujutsu" ? "Jujutsu Kaisen Kegane" : campanha.sistema}
+          {campanha.sistema === "Jujutsu" ? "Jujutsu Kaisen Kegare" : campanha.sistema}
         </p>
       </header>
 
