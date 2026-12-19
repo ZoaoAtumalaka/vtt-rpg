@@ -256,12 +256,82 @@
 .vtt-ficha-equipamento-talentos dt { font-size: .72rem; color: var(--ficha-titulo, #e5c89e) }
 .vtt-ficha-equipamento-talentos dd { font-weight: 500 }
 .vtt-ficha-ampla .vtt-ficha-inventario .vtt-ficha-recolhivel-conteudo { font-size: .8rem }
-.vtt-ficha-ampla .vtt-ficha-inventario [role="group"] { padding: .5rem .55rem; gap: .4rem }
-.vtt-ficha-ampla .vtt-ficha-inventario [role="group"] :is(div, label) { gap: .32rem }
-.vtt-ficha-ampla .vtt-ficha-inventario :is(button, label, input, textarea) { font-size: .75rem }
-.vtt-ficha-ampla .vtt-ficha-inventario [role="group"] :is(input, textarea) { padding: .3rem .42rem }
-.vtt-ficha-ampla .vtt-ficha-inventario [role="group"] textarea { resize: vertical }
-.vtt-ficha-ampla .vtt-ficha-inventario .vtt-ficha-recolhivel-conteudo > .grid { gap: .4rem }
+.vtt-inventario-barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .45rem;
+}
+.vtt-inventario-campo {
+  min-width: 0;
+  width: 100%;
+  padding: .38rem .48rem;
+  border: 1px solid var(--ficha-borda, #604e38);
+  border-radius: .35rem;
+  background: var(--ficha-base, #221a15);
+  color: inherit;
+}
+.vtt-inventario-adicionar {
+  padding: .38rem .55rem;
+  border-radius: .35rem;
+  background: var(--ficha-titulo, #f0c787);
+  color: #211710;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vtt-inventario-lista { display: grid; gap: .38rem; margin-top: .55rem }
+.vtt-inventario-item {
+  min-width: 0;
+  border: 1px solid var(--ficha-borda, #604e38);
+  border-radius: .45rem;
+  background: var(--ficha-elevado, #292016);
+  overflow-wrap: anywhere;
+}
+.vtt-inventario-resumo {
+  display: grid;
+  grid-template-columns: .8rem minmax(0, 1fr);
+  align-items: center;
+  gap: .55rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .4rem .55rem;
+  border-radius: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.vtt-inventario-resumo:hover { background: rgb(255 255 255 / 6%) }
+.vtt-inventario-resumo strong, .vtt-inventario-resumo small { display: block }
+.vtt-inventario-resumo small { color: var(--ficha-titulo, #e5c89e); font-size: .72rem }
+.vtt-inventario-seta {
+  width: .43rem;
+  height: .43rem;
+  margin-inline: auto;
+  border-inline-end: 2px solid var(--ficha-titulo, #f0c787);
+  border-block-end: 2px solid var(--ficha-titulo, #f0c787);
+  transform: rotate(45deg);
+}
+.vtt-inventario-resumo[aria-expanded="true"] .vtt-inventario-seta { transform: rotate(225deg) }
+.vtt-inventario-detalhes {
+  margin: 0 .55rem;
+  padding: .5rem 0;
+  border-top: 1px solid var(--ficha-borda, #604e38);
+}
+.vtt-inventario-notas { white-space: pre-wrap }
+.vtt-inventario-edicao {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem;
+}
+.vtt-inventario-edicao label { display: grid; align-content: start; gap: .2rem }
+.vtt-inventario-largo { grid-column: 1 / -1 }
+.vtt-inventario-edicao textarea { resize: vertical }
+.vtt-inventario-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .35rem .6rem;
+  margin-top: .45rem;
+}
+.vtt-inventario-acoes button { cursor: pointer; text-decoration: underline; text-underline-offset: .15em }
 
 @media (max-width: 53.99rem) {
   .vtt-ficha-retrato-painel { aspect-ratio: 1.55; max-height: 16rem }

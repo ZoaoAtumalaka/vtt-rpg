@@ -93,36 +93,6 @@
   margin-bottom: .8rem;
 }
 .vtt-campanha-secao-topo h2, .vtt-mundo h2 { font: 700 1.16rem/1.25 system-ui, sans-serif; overflow-wrap: anywhere }
-.vtt-campanha-fichas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
-  gap: .6rem;
-}
-.vtt-campanha-fichas a {
-  display: flex;
-  align-items: center;
-  height: 100%;
-  gap: .68rem;
-  padding: .65rem;
-  border: 1px solid #c89f6a45;
-  border-radius: .65rem;
-  background: #252019;
-  overflow-wrap: anywhere;
-}
-.vtt-campanha-fichas a:hover { border-color: #c89f6a }
-.vtt-campanha-fichas h3 { font-weight: 650 }
-.vtt-campanha-fichas p { font-size: .8rem; color: #dac5a9 }
-.vtt-campanha-ficha-retrato, .vtt-campanha-ficha-inicial {
-  display: grid;
-  place-items: center;
-  width: 3.6rem;
-  height: 3.6rem;
-  flex: 0 0 3.6rem;
-  border-radius: .5rem;
-  object-fit: cover;
-  background: #453627;
-  color: #f2d4ac;
-}
 .vtt-campanha-corpo .vtt-mesa-ao-vivo { position: static }
 .vtt-campanha-corpo .vtt-mesa-ao-vivo .vtt-rolagens-registros ol { max-height: 24rem }
 .vtt-mundo {
@@ -245,8 +215,16 @@
   .vtt-campanha-abas a { font-size: .74rem }
 }
 
-
-.vtt-campanha-corpo .vtt-mesa-fichas {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
+.vtt-mestre-grupos { margin-top: .7rem }
+.vtt-mestre-personagem {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: .25rem;
+  min-width: 0;
+}
+.vtt-mestre-sem-ficha {
+  margin-top: .8rem;
+  color: #d1bdac;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
 }

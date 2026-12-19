@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { totalEspacos, validarItensInventario, type ItemInventario } from "../novo/equipamentos-jujutsu";
 import { salvarInventarioPersonagem } from "./inventario-actions";
@@ -19,8 +19,11 @@ type Props = {
   capacidade: number | null;
 };
 
-const classeCampo = "w-full rounded-md border border-zinc-600 bg-zinc-950 p-2 text-white";
 const formatar = new Intl.NumberFormat("pt-BR");
+
+function textoDeBusca(valor: string) {
+  return valor.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+}
 
 function prepararItens(linhas: Linha[]) {
   return validarItensInventario(linhas.map((linha) => ({
@@ -45,11 +48,17 @@ export default function InventarioPersonagem({
   const [confirmado, setConfirmado] = useState(() => ({ linhas, versao }));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<{ texto: string; conflito?: boolean } | null>(null);
+  const [busca, setBusca] = useState("");
+  const [abertos, setAbertos] = useState<string[]>([]);
+  const [editando, setEditando] = useState<string | null>(null);
+  const prefixo = useId();
   const emEnvio = useRef(false);
   const pendente = linhas !== confirmado.linhas;
   const itensValidos = prepararItens(linhas);
   const usados = itensValidos ? totalEspacos(itensValidos) : null;
   const pesado = capacidade !== null && usados !== null && usados > capacidade;
+  const termo = textoDeBusca(busca);
+  const visiveis = linhas.filter(linha => linha.id === editando || textoDeBusca(linha.nome).includes(termo));
 
   const salvar = useCallback(async (tentarNovamente = false) => {
     if (emEnvio.current || !pendente || erro?.conflito || (erro && !tentarNovamente)) return;
@@ -109,21 +118,34 @@ export default function InventarioPersonagem({
       id: crypto.randomUUID(), nome: "Novo item", quantidade: "1", espacos: "0", notas: "",
     };
     setLinhas((atuais) => [...atuais, item]);
+    setBusca("");
+    setAbertos(atuais => [...atuais, item.id]);
+    setEditando(item.id);
     if (!erro?.conflito) setErro(null);
   }
 
   function removerItem(id: string) {
     setLinhas((atuais) => atuais.filter((linha) => linha.id !== id));
+    setAbertos(atuais => atuais.filter(aberto => aberto !== id));
+    setEditando(atual => atual === id ? null : atual);
     if (!erro?.conflito) setErro(null);
+  }
+
+  function alternarItem(id: string) {
+    setAbertos(atuais => atuais.includes(id)
+      ? atuais.filter(aberto => aberto !== id)
+      : [...atuais, id]);
   }
 
   return (
     <PainelRecolhivel titulo="Inventário" className="vtt-ficha-inventario">
-      <div className="flex justify-end">
+      <div className="vtt-inventario-barra">
+        <input type="search" aria-label="Filtrar itens" placeholder="Filtrar itens"
+          className="vtt-inventario-campo" value={busca} onChange={evento => setBusca(evento.target.value)} />
         <button
           type="button"
           onClick={adicionarItem}
-          className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-black"
+          className="vtt-inventario-adicionar"
         >
           Adicionar item
         </button>
@@ -140,58 +162,66 @@ export default function InventarioPersonagem({
         </p>
       )}
 
-      {linhas.length === 0 && <p className="mt-3">Nenhum item no inventário.</p>}
-
-      <div className="mt-3 grid gap-3">
-        {linhas.map((linha, indice) => (
-          <div
-            key={linha.id}
-            aria-label={linha.nome || `Item ${indice + 1}`}
-            role="group"
-            className="grid gap-3 rounded-lg bg-zinc-900/90 p-4 text-white"
-            onBlur={(evento) => {
-              if (!evento.currentTarget.contains(evento.relatedTarget)) void salvar();
-            }}
-          >
-            <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
-              <label className="grid gap-1 text-sm">
-                Nome
-                <input className={classeCampo} value={linha.nome}
-                  onChange={(evento) => editarLinha(linha.id, "nome", evento.target.value)} />
-              </label>
-              <label className="grid gap-1 text-sm">
-                Quantidade
-                <input className={classeCampo} inputMode="numeric" value={linha.quantidade}
-                  onChange={(evento) => editarLinha(linha.id, "quantidade", evento.target.value)} />
-              </label>
-              <label className="grid gap-1 text-sm">
-                Espaços por unidade
-                <input className={classeCampo} inputMode="decimal" value={linha.espacos}
-                  onChange={(evento) => editarLinha(linha.id, "espacos", evento.target.value)} />
-              </label>
-            </div>
-
-            <label className="grid gap-1 text-sm">
-              Notas
-              <textarea
-                rows={2}
-                className={classeCampo}
-                value={linha.notas}
-                onChange={(evento) => editarLinha(linha.id, "notas", evento.target.value)}
-              />
-            </label>
-
-            <button
-              type="button"
-              aria-label={`Remover ${linha.nome || `item ${indice + 1}`}`}
-              className="justify-self-start text-sm text-rose-300 underline"
-              onClick={() => removerItem(linha.id)}
-            >
-              Remover
-            </button>
-          </div>
-        ))}
-      </div>
+      {visiveis.length === 0 ? (
+        <p className="mt-3">{linhas.length ? "Nenhum item encontrado." : "Nenhum item no inventário."}</p>
+      ) : (
+        <ul className="vtt-inventario-lista">
+          {visiveis.map(linha => {
+            const aberto = abertos.includes(linha.id);
+            const emEdicao = editando === linha.id;
+            const conteudoId = `${prefixo}-${linha.id}`;
+            const nome = linha.nome.trim() || "Item sem nome";
+            return (
+              <li key={linha.id} className="vtt-inventario-item" onBlur={evento => {
+                if (!evento.currentTarget.contains(evento.relatedTarget)) void salvar();
+              }}>
+                <button type="button" className="vtt-inventario-resumo" aria-expanded={aberto}
+                  aria-controls={conteudoId} onClick={() => alternarItem(linha.id)}>
+                  <span aria-hidden="true" className="vtt-inventario-seta" />
+                  <span>
+                    <strong>{nome}</strong>
+                    <small>{linha.quantidade || "—"} un. · {linha.espacos || "—"} espaços por unidade</small>
+                  </span>
+                </button>
+                <div id={conteudoId} className="vtt-inventario-detalhes" hidden={!aberto}>
+                  {aberto && (
+                    <>
+                      {emEdicao ? (
+                        <div className="vtt-inventario-edicao">
+                          <label className="vtt-inventario-largo">Nome
+                            <input autoFocus className="vtt-inventario-campo" value={linha.nome}
+                              onChange={evento => editarLinha(linha.id, "nome", evento.target.value)} />
+                          </label>
+                          <label>Quantidade
+                            <input className="vtt-inventario-campo" inputMode="numeric" value={linha.quantidade}
+                              onChange={evento => editarLinha(linha.id, "quantidade", evento.target.value)} />
+                          </label>
+                          <label>Espaços por unidade
+                            <input className="vtt-inventario-campo" inputMode="decimal" value={linha.espacos}
+                              onChange={evento => editarLinha(linha.id, "espacos", evento.target.value)} />
+                          </label>
+                          <label className="vtt-inventario-largo">Notas
+                            <textarea rows={2} className="vtt-inventario-campo" value={linha.notas}
+                              onChange={evento => editarLinha(linha.id, "notas", evento.target.value)} />
+                          </label>
+                        </div>
+                      ) : <p className="vtt-inventario-notas">{linha.notas.trim() || "Sem notas."}</p>}
+                      <div className="vtt-inventario-acoes">
+                        <button type="button" aria-label={`Remover ${nome}`} className="text-rose-300"
+                          onClick={() => removerItem(linha.id)}>Remover</button>
+                        <button type="button" onClick={() => {
+                          setEditando(emEdicao ? null : linha.id);
+                          if (emEdicao) void salvar();
+                        }}>{emEdicao ? "Concluir edição" : "Editar"}</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <p className="mt-3 text-sm text-zinc-300" role="status">
         {salvando ? "Salvando inventário…"

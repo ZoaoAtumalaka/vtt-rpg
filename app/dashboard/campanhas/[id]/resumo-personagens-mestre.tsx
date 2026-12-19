@@ -1,56 +1,13 @@
-import Image from "next/image";
-import Link from "next/link";
-
-import { personagemEstaMorto } from "../../../../lib/estado-personagem";
 import { prisma } from "../../../../lib/prisma";
-import { lerIdRetrato, urlRetrato } from "../../../../lib/retrato-personagem";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
+import CartaoPersonagem from "../../personagens/cartao-personagem";
+import styles from "../../personagens/cartao-personagem.module.css";
+import { formatoUuid } from "./edicao-campanha";
 import { carregarNomes } from "./jogadores-campanha";
-import { especies } from "./personagens/novo/especies-jujutsu";
-import {
-  bonusRecursosDaProgressao,
-  calcularProgressaoFicha,
-} from "./personagens/[personagemId]/progressao-jujutsu";
-import {
-  calcularRecursosJujutsu,
-  recursosJujutsu,
-} from "./personagens/[personagemId]/recursos-jujutsu";
+import { RecursosNoCartao, SincronizarRecursosMestre } from "./recursos-ao-vivo";
+import { resumirFicha } from "./resumo-ficha";
 
-const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-function lerObjeto(valor: unknown): Record<string, unknown> | null {
-  return valor && typeof valor === "object" && !Array.isArray(valor)
-    ? (valor as Record<string, unknown>)
-    : null;
-}
-
-function resumirFicha(dados: unknown) {
-  const ficha = lerObjeto(dados);
-  const { nivel, progressao, restricaoCelestial } = calcularProgressaoFicha(ficha);
-  const especie = especies.find((opcao) => opcao.id === ficha?.especieId);
-  const recursos = especie
-    ? calcularRecursosJujutsu(
-        especie,
-        ficha?.recursosGastos,
-        bonusRecursosDaProgressao(progressao),
-        ficha?.recursosAjustesMaximos,
-      )
-    : null;
-
-  return {
-    nivel,
-    recursos,
-    restricaoCelestial,
-  };
-}
-
-export default async function ResumoPersonagensMestre({
-  campanhaId,
-  compacto = false,
-}: {
-  campanhaId: string;
-  compacto?: boolean;
-}) {
+export default async function ResumoPersonagensMestre({ campanhaId }: { campanhaId: string }) {
   if (!formatoUuid.test(campanhaId)) return null;
 
   const supabase = await criarClienteSupabase();
@@ -61,9 +18,8 @@ export default async function ResumoPersonagensMestre({
 
   const campanha = await prisma.campanha.findFirst({
     where: { id: campanhaId, mestreId: usuarioId },
-    select: { sistema: true },
+    select: { sistema: true, encerradaEm: true },
   });
-
   if (!campanha) return null;
 
   const participacoes = await prisma.participacao.findMany({
@@ -79,78 +35,44 @@ export default async function ResumoPersonagensMestre({
   const jogadores = await carregarNomes(participacoes.filter(p => p.usuarioId !== usuarioId));
   const fichasDoMestre = participacoes.find(p => p.usuarioId === usuarioId);
   if (fichasDoMestre?.personagens.length) jogadores.push({ ...fichasDoMestre, nome: "Mestre" });
+  const semFicha = jogadores.filter(jogador => !jogador.personagens.length);
+  const fichas = jogadores.flatMap(({ nome, personagens }) =>
+    personagens.map(personagem => ({ jogador: nome || "Jogador sem nome", personagem })),
+  );
 
-  return (
-    <section className={compacto ? "vtt-mesa-lista-fichas" : "mt-6"} aria-labelledby="personagens-da-campanha">
-      <h2 id="personagens-da-campanha" className="text-xl font-bold">
-        Jogadores e personagens
-      </h2>
-
-      {jogadores.length === 0 ? (
-        <p className="mt-2">Ainda não há jogadores nesta campanha.</p>
-      ) : (
-        <ul className={compacto ? "vtt-mesa-fichas" : "mt-3 grid gap-3 sm:grid-cols-2"}>
-          {jogadores.map(({ usuarioId: jogadorId, nome, personagens }) => (
-            <li key={jogadorId} className="vtt-mesa-grupo-jogador">
-              <h3 className="vtt-mesa-nome-jogador">{nome || "Jogador sem nome"}</h3>
-              {!personagens.length && <p className="text-sm text-zinc-300">Ainda não criou personagem.</p>}
-              <ul className="vtt-mesa-fichas-jogador">
-                {personagens.map(personagem => {
-                  const morto = personagemEstaMorto(personagem.dados);
-                  const resumo = campanha.sistema === "Jujutsu" ? resumirFicha(personagem.dados) : null;
-                  const retratoId = lerIdRetrato(personagem.dados);
-
-                  return (
-                    <li key={personagem.id}>
-                      <Link
-                        href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}`}
-                        className="vtt-mesa-ficha block h-full rounded-lg border border-zinc-700 bg-zinc-900/90 p-4 text-white hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                      >
-                        <div className="flex items-center gap-3">
-                          {retratoId && (
-                            <Image
-                              src={urlRetrato(campanhaId, personagem.id, retratoId)}
-                              alt=""
-                              width={64}
-                              height={64}
-                              unoptimized
-                              loading="lazy"
-                              className="vtt-mesa-retrato aspect-square shrink-0 rounded-md object-cover"
-                            />
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <h4 className="min-w-0 break-words font-semibold">{personagem.nome}</h4>
-                            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-sm text-zinc-300">
-                              {resumo && <p>Nível {resumo.nivel}</p>}
-                              {morto && <span className="text-xs">Morto</span>}
-                            </div>
-                          </div>
-                        </div>
-
-                        {resumo && (
-                          <dl className="vtt-mesa-recursos">
-                            {recursosJujutsu.map(({ id, nome }) => {
-                              const recurso = resumo.recursos?.[id];
-                              return (
-                                <div key={id} data-recurso={id} className="vtt-mestre-recurso">
-                                  <dt className="text-xs">{id === "pea" && resumo.restricaoCelestial ? "PE" : nome}</dt>
-                                  <dd className="font-semibold tabular-nums">
-                                    {recurso ? `${recurso.atual}/${recurso.maximo}` : "—"}
-                                  </dd>
-                                </div>
-                              );
-                            })}
-                          </dl>
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </li>
-          ))}
+  const lista = (
+    <>
+      {fichas.length > 0 && (
+        <ul className={`${styles.grade} vtt-mestre-grupos`}>
+          {fichas.map(({ jogador, personagem }) => {
+            const resumo = campanha.sistema === "Jujutsu" ? resumirFicha(personagem.dados) : undefined;
+            return (
+              <li key={personagem.id} className="vtt-mestre-personagem">
+                <p className="vtt-mesa-nome-jogador">{jogador}</p>
+                <CartaoPersonagem campanhaId={campanhaId} personagem={personagem}
+                  especie={resumo?.especie} estilo={resumo?.estilo} nivel={resumo?.nivel}>
+                  {resumo && <RecursosNoCartao personagemId={personagem.id} inicial={resumo} />}
+                </CartaoPersonagem>
+              </li>
+            );
+          })}
         </ul>
       )}
+      {semFicha.length > 0 && (
+        <p className="vtt-mestre-sem-ficha">
+          <strong>Sem personagem</strong> · {semFicha.map(({ nome }) => nome || "Jogador sem nome").join(", ")}
+        </p>
+      )}
+    </>
+  );
+  const aoVivo = campanha.sistema === "Jujutsu" && !campanha.encerradaEm && fichas.length > 0;
+
+  return (
+    <section aria-labelledby="personagens-da-campanha">
+      <h2 id="personagens-da-campanha" className="text-xl font-bold">Jogadores e personagens</h2>
+      {jogadores.length === 0 ? <p className="mt-2">Ainda não há jogadores nesta campanha.</p>
+        : aoVivo ? <SincronizarRecursosMestre key={campanhaId} campanhaId={campanhaId}>{lista}</SincronizarRecursosMestre>
+          : lista}
     </section>
   );
 }

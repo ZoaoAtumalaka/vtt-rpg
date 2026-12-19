@@ -1,14 +1,14 @@
 import { HistoricoTestes, MesaTestes } from "./personagens/[personagemId]/mesa-testes";
 import Link from "next/link";
-import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { personagemEstaMorto } from "../../../../lib/estado-personagem";
-import { lerIdRetrato, urlRetrato } from "../../../../lib/retrato-personagem";
 import { prisma } from "../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
-import { especies } from "./personagens/novo/especies-jujutsu";
+import CartaoPersonagem from "../../personagens/cartao-personagem";
+import estilosCartao from "../../personagens/cartao-personagem.module.css";
+import { resumirFicha } from "./resumo-ficha";
 import EncerrarCampanha from "./encerrar-campanha";
 import ResumoPersonagensMestre from "./resumo-personagens-mestre";
 import MundoCampanha from "./mundo-campanha";
@@ -21,17 +21,6 @@ type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ aba?: string; pagina?: string; novo?: string; editar?: string }>;
 };
-
-function nomeDaEspecie(dados: unknown) {
-  if (!dados || typeof dados !== "object" || !("especieId" in dados)) {
-    return undefined;
-  }
-
-  const especieId = dados.especieId;
-  return typeof especieId === "string"
-    ? especies.find((especie) => especie.id === especieId)?.nome
-    : undefined;
-}
 
 async function DetalhesCampanha({ params, searchParams }: Props) {
   await connection();
@@ -124,7 +113,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
               <MundoCampanha campanhaId={id} usuarioId={usuarioId} podeEditar={souMestre && !encerrada} escolhida={consulta.pagina}
                 nova={consulta.novo === "1"} editar={consulta.editar === "1"} />
             ) : souMestre ? (
-              <ResumoPersonagensMestre campanhaId={id} compacto />
+              <ResumoPersonagensMestre campanhaId={id} />
             ) : (
               <section aria-labelledby="meus-personagens">
                 <div className="vtt-campanha-secao-topo">
@@ -134,18 +123,13 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
                   </Link>}
                 </div>
                 {!meusPersonagens.length ? <p>Você ainda não tem personagens ativos nesta campanha.</p> : (
-                  <ul className="vtt-campanha-fichas">
+                  <ul className={estilosCartao.grade}>
                     {meusPersonagens.map(personagem => {
-                      const retrato = lerIdRetrato(personagem.dados);
-                      const especie = campanha.sistema === "Jujutsu" ? nomeDaEspecie(personagem.dados) : undefined;
+                      const resumo = campanha.sistema === "Jujutsu" ? resumirFicha(personagem.dados) : undefined;
                       return (
                         <li key={personagem.id}>
-                          <Link href={`${caminho}/personagens/${personagem.id}`}>
-                            {retrato ? <Image src={urlRetrato(id, personagem.id, retrato)} width={84} height={84}
-                              alt="" unoptimized className="vtt-campanha-ficha-retrato" />
-                              : <span aria-hidden="true" className="vtt-campanha-ficha-inicial">{personagem.nome[0]}</span>}
-                            <div><h3>{personagem.nome}</h3>{especie && <p>{especie}</p>}</div>
-                          </Link>
+                          <CartaoPersonagem campanhaId={id} personagem={personagem}
+                            especie={resumo?.especie} estilo={resumo?.estilo} nivel={resumo?.nivel} />
                         </li>
                       );
                     })}

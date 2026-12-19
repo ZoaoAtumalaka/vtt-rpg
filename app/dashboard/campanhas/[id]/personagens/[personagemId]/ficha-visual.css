@@ -330,8 +330,7 @@
   font-size: 0.8125rem;
 }
 
-.vtt-ficha-item,
-.vtt-ficha-inventario :is([role="group"], fieldset) {
+.vtt-ficha-item {
   padding: 0.95rem;
   border: 1px solid #665139;
   border-radius: 0.7rem;
@@ -827,14 +826,6 @@
   margin-top: 0;
 }
 
-.vtt-ficha-paineis .vtt-ficha-inventario [role="group"] > div:first-child {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.vtt-ficha-paineis .vtt-ficha-inventario [role="group"] > div:first-child > label:first-child {
-  grid-column: 1 / -1;
-}
-
 @media (min-width: 54rem) {
   .vtt-ficha-paineis {
     grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
@@ -1056,7 +1047,7 @@
     background: var(--ficha-base);
   }
 
-  & :is(.vtt-ficha-item, .vtt-ficha-recurso, .vtt-ficha-inventario [role="group"], .vtt-ficha-combate dl > div) {
+  & :is(.vtt-ficha-item, .vtt-ficha-recurso, .vtt-ficha-combate dl > div) {
     border-color: var(--ficha-borda);
     background-color: var(--ficha-elevado);
   }
