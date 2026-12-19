@@ -5,10 +5,12 @@ import FormularioAnotacoesMestre from "./formulario-anotacoes-mestre";
 export default async function PainelMestre({ campanhaId, usuarioId, encerrada }: {
   campanhaId: string; usuarioId: string; encerrada: boolean;
 }) {
-  const anotacoes = await prisma.anotacoesMestre.findUnique({
-    where: { campanhaId, campanha: { mestreId: usuarioId } },
-    select: { conteudo: true, versao: true },
+  const campanha = await prisma.campanha.findFirst({
+    where: { id: campanhaId, mestreId: usuarioId },
+    select: { sistema: true, anotacoesMestre: { select: { conteudo: true, versao: true } } },
   });
+  if (!campanha) return null;
+  const anotacoes = campanha.anotacoesMestre;
 
   return (
     <section className="vtt-painel-mestre" aria-label="Ferramentas do mestre">
@@ -19,7 +21,7 @@ export default async function PainelMestre({ campanhaId, usuarioId, encerrada }:
           <FormularioAnotacoesMestre campanhaId={campanhaId} texto={anotacoes?.conteudo ?? ""} versao={anotacoes?.versao ?? 0} />
         )}
       </div>
-      <EscudoMestre />
+      <EscudoMestre sistema={campanha.sistema} />
     </section>
   );
 }

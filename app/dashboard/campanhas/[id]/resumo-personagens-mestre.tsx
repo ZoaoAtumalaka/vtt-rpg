@@ -5,7 +5,7 @@ import styles from "../../personagens/cartao-personagem.module.css";
 import { formatoUuid } from "./edicao-campanha";
 import { carregarNomes } from "./jogadores-campanha";
 import { RecursosNoCartao, SincronizarRecursosMestre } from "./recursos-ao-vivo";
-import { resumirFicha } from "./resumo-ficha";
+import { resumirFicha, resumirFichaYacidia } from "./resumo-ficha";
 import { lerCondicoesDosPersonagens } from "./condicoes-dados";
 import condicoesStyles from "./condicoes.module.css";
 import { condicoesVazias } from "./condicoes-jujutsu";
@@ -44,16 +44,17 @@ export default async function ResumoPersonagensMestre({ campanhaId }: { campanha
     personagens.map(personagem => ({ jogador: nome || "Jogador sem nome", personagem })),
   );
   const kegare = campanha.sistema === "Jujutsu";
-  const aoVivo = kegare && !campanha.encerradaEm && fichas.length > 0;
+  const yacidia = campanha.sistema === "Yacidia";
+  const aoVivo = (kegare || yacidia) && !campanha.encerradaEm && fichas.length > 0;
   const condicoes = kegare ? await lerCondicoesDosPersonagens(fichas.map(({ personagem }) => personagem.id)) : {};
 
   const lista = (
     <>
-      {aoVivo && <AvancarRodada campanhaId={campanhaId} />}
+      {kegare && aoVivo && <AvancarRodada campanhaId={campanhaId} />}
       {fichas.length > 0 && (
         <ul className={`${styles.grade} vtt-mestre-grupos`}>
           {fichas.map(({ jogador, personagem }) => {
-            const resumo = kegare ? resumirFicha(personagem.dados) : undefined;
+            const resumo = kegare ? resumirFicha(personagem.dados) : yacidia ? resumirFichaYacidia(personagem.dados) : undefined;
             return (
               <li key={personagem.id} className={`vtt-mestre-personagem ${condicoesStyles.fichaMestre}`}>
                 <p className="vtt-mesa-nome-jogador">{jogador}</p>

@@ -5,6 +5,7 @@ import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
 import { nomeDaConta } from "../../../../../../lib/supabase/conta";
 import { eSelecaoDeDados } from "./tipos-de-dados";
+import { personagemEstaMorto } from "../../../../../../lib/estado-personagem";
 import { filtroFichaJujutsu } from "../_sistemas/jujutsu/ficha/acesso-ficha-jujutsu";
 import { capacidadeInventario, totalEspacos, validarItensInventario } from "../_sistemas/jujutsu/criacao/equipamentos-jujutsu";
 import { modoDaCondicao } from "../../condicoes-jujutsu";
@@ -72,7 +73,7 @@ export async function rolarDadosLivres(campanhaId: string, selecao: number[], pe
         encerradaEm: null,
         OR: [{ mestreId: usuarioId }, { participacoes: { some: { usuarioId } } }],
       },
-      select: { mestreId: true },
+      select: { mestreId: true, sistema: true },
     });
     if (!campanha) return null;
 
@@ -81,9 +82,9 @@ export async function rolarDadosLivres(campanhaId: string, selecao: number[], pe
     if (personagemId) {
       const ficha = await tx.personagem.findFirst({
         where: { id: personagemId, campanhaId, ...(mestre ? {} : { usuarioId }) },
-        select: { nome: true },
+        select: { nome: true, dados: true },
       });
-      if (!ficha) return null;
+      if (!ficha || (campanha.sistema === "Yacidia" && personagemEstaMorto(ficha.dados))) return null;
       personagem = ficha.nome;
     }
     const dados = selecao.map(faces => ({ faces, valor: randomInt(1, faces + 1) }));

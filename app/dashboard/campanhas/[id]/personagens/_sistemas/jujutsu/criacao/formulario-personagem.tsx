@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
 import { comprimirRetrato } from "../../../../../../../../lib/comprimir-retrato";
+import CartoesEspecie from "../../../_compartilhado/cartoes-especie";
 
 import DetalhesEspecie from "./detalhes-especie";
 import { criarPersonagem, editarPersonagem } from "./actions";
@@ -438,18 +439,12 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
       {etapa === "especie" && (
         <>
           <h2 className="text-xl font-bold">{tituloEtapa("Espécie")}</h2>
-          <label htmlFor="especie">Escolha uma espécie</label>
-          <select
-            id="especie"
-            value={especieId}
-            onChange={(evento) => setEspecieId(evento.target.value)}
-            className={classeCampo}
-          >
-            <option value="">Selecione uma opção</option>
-            {especies.map((opcao) => (
-              <option key={opcao.id} value={opcao.id} disabled={Boolean(peculiaridade) && opcao.id !== "humano"}>{opcao.nome}</option>
-            ))}
-          </select>
+          <CartoesEspecie sistema="jujutsu" titulo="Escolha uma espécie" valor={especieId}
+            aoEscolher={setEspecieId}
+            opcoes={especies.map(opcao => ({
+              id: opcao.id, valor: opcao.id, nome: opcao.nome,
+              desabilitada: Boolean(peculiaridade) && opcao.id !== "humano",
+            }))} />
 
           {especie && <DetalhesEspecie especie={especie} />}
           {!edicao && especie?.id === especieComNucleos && (

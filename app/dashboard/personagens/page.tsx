@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/prisma";
 import AreaDashboard from "../area-dashboard";
-import { resumirFicha } from "../campanhas/[id]/resumo-ficha";
+import { resumirFicha, resumirFichaYacidia } from "../campanhas/[id]/resumo-ficha";
 import styles from "../dashboard.module.css";
 import CartaoPersonagem from "./cartao-personagem";
 import estilosCartao from "./cartao-personagem.module.css";
@@ -28,7 +28,8 @@ async function ListaPersonagens({ usuarioId }: { usuarioId: string }) {
         <ul className={estilosCartao.grade}>
           {personagens.map(personagem => {
             const { id, dados, campanhaId, participacao: { campanha } } = personagem;
-            const resumo = campanha.sistema === "Jujutsu" ? resumirFicha(dados) : undefined;
+            const resumo = campanha.sistema === "Jujutsu" ? resumirFicha(dados)
+              : campanha.sistema === "Yacidia" ? resumirFichaYacidia(dados) : undefined;
             return (
               <li key={id}>
                 <CartaoPersonagem campanhaId={campanhaId} personagem={personagem} titulo="h2"

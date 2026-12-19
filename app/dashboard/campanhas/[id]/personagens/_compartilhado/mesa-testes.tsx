@@ -6,6 +6,8 @@ import { atributosJujutsu } from "../_sistemas/jujutsu/criacao/atributos-jujutsu
 import { grausDeTreino } from "../_sistemas/jujutsu/ficha/progressao-jujutsu";
 import { lerMetadadosTeste, sugerirAtributo, type Pedido, type Rolagem } from "../_sistemas/jujutsu/ficha/testes-jujutsu";
 import { rolar, rolarDadosLivres } from "./rolar-actions";
+import { rolarYacidia } from "../_sistemas/yacidia/rolar-actions";
+import { eModoYacidia, lerTesteYacidia, type ModoYacidia } from "../_sistemas/yacidia/testes";
 import { lerDadosRolagem, limiteDadosPorRolagem, type FacesDado, type ResultadoDado } from "./tipos-de-dados";
 import { MenuDados, RolagemLivre } from "./menu-dados";
 import DadoD20, { duracaoLancamentoMs } from "./dado-d20";
@@ -100,6 +102,25 @@ function Conta({ r }: { r: Rolagem }) {
       {" = "}<strong>{dados.reduce((soma, dado) => soma + dado.valor, 0)}</strong>
     </p>;
   }
+  const yacidia = lerTesteYacidia(r.dados);
+  if (yacidia) {
+    return (
+      <div>
+        {r.pericia && r.pericia + " · "}{r.atributo}
+        {yacidia.modo !== "normal" && (
+          <p>{yacidia.modo === "vantagem" ? "Vantagem" : "Desvantagem"} · {yacidia.tentativas.map(dados =>
+            dados.map(dado => `d${dado.faces} (${dado.valor})`).join(" + ")).join(" / ")}
+            {" · usou o teste "}{yacidia.escolhida + 1}
+          </p>
+        )}
+        <p>D20 ({r.dado}) {r.bonus < 0 ? "−" : "+"} {Math.abs(r.bonus)}
+          {yacidia.maestria > 0 && ` + maestria (${yacidia.maestria})`}
+          {" = "}<strong>{r.dado + r.bonus + yacidia.maestria}</strong>
+        </p>
+        {(r.dado === 20 || r.dado === 1) && <p>{r.dado === 20 ? "20 natural · Crítico" : "1 natural · Desastre"}</p>}
+      </div>
+    );
+  }
   const teste = lerMetadadosTeste(r.dados);
   return (
     <div>
@@ -134,6 +155,7 @@ type Props = {
   painelMestre?: boolean;
   dadosLivres?: boolean;
   dadosFlutuantes?: boolean;
+  sistema?: "Jujutsu" | "Yacidia";
   children?: ReactNode;
 };
 type DadoAtivo = {
@@ -143,8 +165,9 @@ type DadoAtivo = {
 const limiteDados = limiteDadosPorRolagem;
 const maximoAdiantamentoMs = 250;
 
-export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, dadosLivres = false, dadosFlutuantes = false, children }: Props) {
-  const tema = useTemaFicha(temaPersonagemId);
+export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, dadosLivres = false, dadosFlutuantes = false, sistema = "Jujutsu", children }: Props) {
+  const tema = useTemaFicha(temaPersonagemId, sistema === "Yacidia" ? "yacidia" : "jujutsu");
+  const [modoYacidia, definirModoYacidia] = useState<ModoYacidia>("normal");
   const [lista, atualizar] = useState<Rolagem[]>([]);
   const [aberto, abrir] = useState(false);
   const [status, avisar] = useState("Conectando…");
@@ -350,7 +373,10 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
   }
 
   async function testar(atributo: string, pericia?: string, opcoes?: OpcoesTeste) {
-    return personagemId ? enviarRolagem(() => rolar(campanhaId, personagemId, { atributo, pericia, nucleo, ...opcoes })) : false;
+    if (!personagemId) return false;
+    return enviarRolagem(() => sistema === "Yacidia"
+      ? rolarYacidia(campanhaId, personagemId, atributo, pericia, modoYacidia)
+      : rolar(campanhaId, personagemId, { atributo, pericia, nucleo, ...opcoes }));
   }
 
   function testarDado(selecao: FacesDado[]) {
@@ -408,6 +434,16 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
         </button>
         {aberto && <div className="vtt-rolagens-registros">{registros}</div>}
       </aside>
+      {sistema === "Yacidia" && personagemId && (
+        <select className="vtt-rolagens-modo" aria-label="Modo das próximas rolagens" value={modoYacidia}
+          onChange={evento => {
+            if (eModoYacidia(evento.target.value)) definirModoYacidia(evento.target.value);
+          }}>
+          <option value="normal">Teste normal</option>
+          <option value="vantagem">Vantagem</option>
+          <option value="desvantagem">Desvantagem</option>
+        </select>
+      )}
       {!dadosFlutuantes && <MenuDados />}
     </div>
   );

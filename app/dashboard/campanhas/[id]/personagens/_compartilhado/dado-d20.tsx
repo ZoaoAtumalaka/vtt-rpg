@@ -8,7 +8,7 @@ import type { FacesDado } from "./tipos-de-dados";
 import { tocarSomRolagem } from "./som-rolagens";
 
 export const duracaoLancamentoMs = 2350;
-const matizes = { dourado: 40, oceano: 215, ametista: 275, esmeralda: 151, carmesim: 345 };
+const matizes = { dourado: 40, oceano: 215, ametista: 275, esmeralda: 151, carmesim: 345, amazonia: 112, yacidia: 43, brasa: 224 };
 type TemaDado = keyof typeof matizes;
 
 type Ponto = [number, number, number];

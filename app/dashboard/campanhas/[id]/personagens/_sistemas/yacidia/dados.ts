@@ -1,3 +1,9 @@
+import { antecedentes, dadosClasses, legados } from "./catalogo";
+import { atributos, lerDistribuicao } from "./rolar-atributos";
+import { bonusDaRaca, lerTracosRaciais, prefixoRacial } from "./tracos-raciais";
+
+export { atributos };
+
 export const racas = [
   "Humano", "Goblin", "Fada", "Construto", "Karáwara", "Elfo negro", "Elfo branco",
   "Demônio", "Prole demoníaca", "Unicórnio",
@@ -5,12 +11,7 @@ export const racas = [
 
 export const funcoes = ["Combatente", "Tanque", "Suporte"] as const;
 
-export const classes = [
-  "Atirador", "Inventor", "Larápio", "Guerreiro", "Tropeiro", "Eremita",
-  "Santo", "Exorcista", "Bardo", "Alquimista", "Mestre de feitiços",
-] as const;
-
-export const atributos = ["Poder", "Mente", "Charme", "Resiliência", "Agilidade"] as const;
+export const classes = Object.keys(dadosClasses) as (keyof typeof dadosClasses)[];
 
 export const pericias = [
   ["Acrobacia", "Agilidade"],
@@ -30,7 +31,30 @@ export const pericias = [
 ] as const;
 
 export const dadosMaestria = [0, 4, 6, 8, 10, 12] as const;
-export const camposNarrativos = ["História", "Legado", "Técnica de assinatura ou item encantado"] as const;
+export const tecnicaLegada = "Técnica de assinatura ou item encantado";
+export const camposDetalhes = ["História", "Aparência", "Personalidade", "Anotações gerais", "Aliados"] as const;
+export const aparenciasAtributo = {
+  Poder: "vigor",
+  Mente: "intelecto",
+  Charme: "emocao",
+  Resiliência: "barreiras",
+  Agilidade: "agilidade",
+} as const;
+
+export function lerDetalhesDoFormulario(formulario: FormData) {
+  const detalhes: Record<string, string> = {};
+  for (const campo of camposDetalhes) {
+    const entrada = formulario.get(campo);
+    const texto = typeof entrada === "string" ? entrada.trim() : "";
+    if (texto.length > 4000) return { erro: `${campo} aceita até 4.000 caracteres.` } as const;
+    detalhes[campo] = texto;
+  }
+  if (!detalhes.História) return { erro: "Preencha a história do personagem." } as const;
+  return { detalhes } as const;
+}
+export const tiposTecnica = ["Técnica de assinatura", "Item encantado", "Sem técnica"] as const;
+export const camposTecnica = ["Conceito", "Habilidades", "Limites"] as const;
+export const legendaTecnica = "Nome da técnica ou item";
 export const camposCombate = ["Armadura", "Resistência mágica", "Movimento", "Dano físico", "Dano mágico"] as const;
 export const camposRecursos = ["Vida máxima", "Brasa máxima", "Fator de motivação", "Fator de desespero"] as const;
 export const recursosComLimite = [
@@ -46,11 +70,15 @@ export function bonusFormatado(valor: number) {
   return valor >= 0 ? `+${valor}` : String(valor);
 }
 
-export function dadosDoFormulario(formulario: FormData) {
+export function dadosDoFormulario(formulario: FormData, criacao = false) {
   const registros: Record<string, string> = {};
 
   function lerTexto(campo: string, maximo: number, obrigatorio = false) {
     const entrada = formulario.get(campo);
+    if (entrada === null && !obrigatorio) {
+      registros[campo] = "";
+      return true;
+    }
     if (typeof entrada !== "string") return false;
     const valor = entrada.trim();
     registros[campo] = valor;
@@ -76,7 +104,30 @@ export function dadosDoFormulario(formulario: FormData) {
     return { erro: "Confira o nome, a raça, a função, a classe e o nível do personagem." } as const;
   }
 
-  if (!atributos.every(campo => lerNumero(campo, 1, 30, true))) {
+  const periciasDisponiveis = pericias.map(([nome]) => nome);
+  const raca = registros.Raça;
+  const tracos = lerTracosRaciais(formulario, raca, periciasDisponiveis, criacao);
+  if (tracos.erro !== undefined) return { erro: tracos.erro } as const;
+  Object.assign(registros, tracos.dados);
+
+  if (criacao) {
+    registros["Nível"] = "1";
+    let valores: number[] | null = null;
+    try {
+      const lerJson = (campo: string) => {
+        const valor = formulario.get(campo);
+        return typeof valor === "string" && valor.length < 180 ? JSON.parse(valor) : null;
+      };
+      valores = lerDistribuicao(lerJson("rolagens"), lerJson("distribuicao"));
+    } catch {
+      return { erro: "As rolagens de atributos são inválidas." } as const;
+    }
+    if (!valores) return { erro: "Role os atributos e distribua os cinco resultados." } as const;
+    atributos.forEach((campo, indice) => {
+      const bonusClasse = campo === "Mente" && registros.Classe === "Inventor" ? 2 : 0;
+      registros[campo] = String(valores[indice] + bonusClasse + bonusDaRaca(raca, campo, tracos.dados));
+    });
+  } else if (!atributos.every(campo => lerNumero(campo, 1, 30, true))) {
     return { erro: "Preencha os cinco atributos com valores inteiros entre 1 e 30." } as const;
   }
 
@@ -85,12 +136,69 @@ export function dadosDoFormulario(formulario: FormData) {
     return { erro: "Confira os valores de recursos e combate." } as const;
   }
 
-  if (!pericias.every(([campo]) => lerOpcao(campo, dadosMaestria.map(String), true))) {
+  if (!criacao && !pericias.every(([campo]) => lerOpcao(campo, dadosMaestria.map(String), true))) {
     return { erro: "Confira os dados de maestria das perícias." } as const;
   }
 
-  if (!camposNarrativos.every(campo => lerTexto(campo, 4000))) {
+  if (!["Legado", tecnicaLegada, "Inventário"].every(campo => lerTexto(campo, 4000)) ||
+      !lerOpcao("Tipo de técnica", tiposTecnica, criacao) || !lerTexto(legendaTecnica, 100) ||
+      !camposTecnica.every(campo => lerTexto(campo, 4000)) || !lerNumero("Custo em Brasa", 0, 999999)) {
     return { erro: "Cada campo narrativo aceita até 4.000 caracteres." } as const;
+  }
+
+  const tipo = registros["Tipo de técnica"];
+  if (tipo && tipo !== "Sem técnica" && (!registros[legendaTecnica] || !registros.Conceito)) {
+    return { erro: "Preencha o nome e o conceito da técnica ou do item." } as const;
+  }
+  if (registros["Raça"] === "Elfo negro" && tipo === "Técnica de assinatura") {
+    return { erro: "Elfos negros não usam técnica de assinatura." } as const;
+  }
+  if (criacao && registros.Classe === "Mestre de feitiços" && tipo !== "Técnica de assinatura") {
+    return { erro: "Mestre de feitiços exige uma técnica de assinatura." } as const;
+  }
+  if (criacao && raca === "Prole demoníaca" && tipo !== "Técnica de assinatura") {
+    return { erro: "Registre a técnica de assinatura herdada do demônio patrono." } as const;
+  }
+  if (criacao && tipo !== "Técnica de assinatura") registros["Brasa máxima"] = "1";
+  if (criacao && tipo === "Técnica de assinatura" && Number(registros["Brasa máxima"]) > 6400) {
+    return { erro: "Na criação, uma técnica pode ter até 6.400 de Brasa." } as const;
+  }
+
+  const personalizado = formulario.get("Tipo de antecedente") === "personalizado";
+  registros["Tipo de antecedente"] = personalizado ? "personalizado" : "";
+  if (personalizado) {
+    if (criacao && !legados.includes(registros.Legado)) return { erro: "Escolha um legado da lista." } as const;
+    const completo = lerTexto("Antecedente", 100, true) && lerTexto("Legado", 4000, true) &&
+      [1, 2].every(numero => lerOpcao(`Perícia do antecedente ${numero}`, periciasDisponiveis, true) &&
+        lerOpcao(`Classe do antecedente ${numero}`, classes, true) &&
+        lerTexto(`Item do antecedente ${numero}`, 200, numero === 1));
+    if (!completo || registros["Perícia do antecedente 1"] === registros["Perícia do antecedente 2"] ||
+        registros["Classe do antecedente 1"] === registros["Classe do antecedente 2"]) {
+      return { erro: "O antecedente próprio precisa de um legado, duas perícias diferentes, duas classes diferentes e um ou dois itens." } as const;
+    }
+  }
+
+  if (criacao) {
+    const detalhes = lerDetalhesDoFormulario(formulario);
+    if (detalhes.erro !== undefined) return { erro: detalhes.erro } as const;
+    Object.assign(registros, detalhes.detalhes);
+    if (personalizado) {
+      registros["Inventário"] = [registros["Item do antecedente 1"], registros["Item do antecedente 2"]].filter(Boolean).join("\n");
+    }
+    const pronto = antecedentes.find(opcao => opcao.nome === registros.Antecedente);
+    if (!personalizado && !pronto) return { erro: "Escolha ou crie um antecedente." } as const;
+    const classe = classes.find(opcao => opcao === registros.Classe);
+    const daClasse: Readonly<Record<string, number>> = classe ? dadosClasses[classe].pericias : {};
+    for (const [nome] of pericias) {
+      const doAntecedente = personalizado
+        ? Number([registros["Perícia do antecedente 1"], registros["Perícia do antecedente 2"]].includes(nome))
+        : pronto?.pericias[nome] ?? 0;
+      const bonusLarapio = classe === "Larápio" && nome === "Furtividade" ? 2 : 0;
+      const racial = Number(raca === "Karáwara" && registros[prefixoRacial + "Perícia racial"] === nome);
+      const nivel = (daClasse[nome] ?? 0) + doAntecedente + bonusLarapio + racial;
+      registros[nome] = String(dadosMaestria[Math.min(nivel, dadosMaestria.length - 1)]);
+    }
+    if (!personalizado) registros.Legado = pronto?.legado ?? "";
   }
 
   for (const { nome, atual, maximo } of recursosComLimite) {

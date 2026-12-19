@@ -1,0 +1,198 @@
+"use client";
+
+import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import CartoesEspecie from "../../_compartilhado/cartoes-especie";
+import { salvarFichaYacidia } from "./actions";
+import CamposAntecedente from "./campos-antecedente";
+import CamposDetalhes from "./campos-detalhes";
+import CamposRaca from "./campos-raca";
+import CamposTecnica from "./campos-tecnica";
+import { dadosClasses, dadosFuncoes, dadosRacas, habilidadesIniciais, resumoMaestrias } from "./catalogo";
+import { atributos, classes, funcoes, pericias, racas } from "./dados";
+import { lerTracosRaciais } from "./tracos-raciais";
+import EtapaAtributos from "./etapa-atributos";
+import { prepararRetrato } from "./preparar-retrato";
+import styles from "./yacidia.module.css";
+
+const etapas = ["Nome", "Atributos", "Raça", "Antecedente", "Função", "Classe", "Técnica de assinatura", "Detalhes"];
+type Raca = typeof racas[number];
+type Funcao = typeof funcoes[number];
+type Classe = typeof classes[number];
+
+export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
+  const id = useId();
+  const [etapa, definirEtapa] = useState(0);
+  const [erroEtapa, definirErroEtapa] = useState("");
+  const [preparando, definirPreparando] = useState(false);
+  const [erro, salvar, pendente] = useActionState(salvarFichaYacidia.bind(null, campanhaId, null), null);
+  const [raca, definirRaca] = useState<Raca | "">("");
+  const [funcao, definirFuncao] = useState<Funcao | "">("");
+  const [classe, definirClasse] = useState<Classe | "">("");
+  const [rolagens, definirRolagens] = useState<(number[] | null)[]>(() => atributos.map(() => null));
+  const [distribuicao, definirDistribuicao] = useState(() => atributos.map((_, indice) => indice));
+  const formulario = useRef<HTMLFormElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const ultimaEtapa = etapa === etapas.length - 1;
+
+  useEffect(() => {
+    if (etapa > 0) titulo.current?.focus();
+  }, [etapa]);
+
+  async function avancar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (pendente || preparando) return;
+    const form = formulario.current;
+    if (!form) return;
+    const campos = form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      `[data-etapa="${etapa}"] :is(input, select, textarea)`,
+    );
+    for (const campo of campos) {
+      if (!campo.reportValidity()) return;
+    }
+
+    const dados = new FormData(form);
+    if (etapa === 0 && !String(dados.get("Nome") ?? "").trim()) {
+      definirErroEtapa("Preencha o nome do personagem.");
+      return;
+    }
+    if (etapa === 1 && rolagens.some(rolagem => !rolagem)) {
+      definirErroEtapa("Role os cinco atributos antes de continuar.");
+      return;
+    }
+    if (etapa === 2 && !raca) {
+      definirErroEtapa("Escolha uma raça.");
+      return;
+    }
+    if (etapa === 2 && raca) {
+      const tracos = lerTracosRaciais(dados, raca, pericias.map(([nome]) => nome), true);
+      if (tracos.erro !== undefined) {
+        definirErroEtapa(tracos.erro);
+        return;
+      }
+    }
+    if (etapa === 3 && dados.get("Tipo de antecedente") === "personalizado") {
+      const repetiuPericia = dados.get("Perícia do antecedente 1") === dados.get("Perícia do antecedente 2");
+      const repetiuClasse = dados.get("Classe do antecedente 1") === dados.get("Classe do antecedente 2");
+      if (repetiuPericia || repetiuClasse) {
+        definirErroEtapa("Escolha duas perícias diferentes e duas classes diferentes.");
+        return;
+      }
+    }
+    if (ultimaEtapa && !String(dados.get("História") ?? "").trim()) {
+      definirErroEtapa("Preencha a história do personagem.");
+      return;
+    }
+    definirErroEtapa("");
+    if (!ultimaEtapa) {
+      definirEtapa(etapa + 1);
+      return;
+    }
+    dados.set("rolagens", JSON.stringify(rolagens));
+    dados.set("distribuicao", JSON.stringify(distribuicao));
+    definirPreparando(true);
+    try {
+      await prepararRetrato(dados);
+      startTransition(() => salvar(dados));
+    } catch (falha) {
+      definirErroEtapa(falha instanceof Error ? falha.message : "Não foi possível preparar o retrato.");
+    } finally {
+      definirPreparando(false);
+    }
+  }
+
+  return (
+    <form ref={formulario} action={salvar} onSubmit={avancar} noValidate aria-describedby={erroEtapa || erro ? `${id}-erro` : undefined}>
+      <div className="vtt-criacao-progresso">
+        <label htmlFor={`${id}-progresso`}>Etapa {etapa + 1} de {etapas.length}</label>
+        <progress id={`${id}-progresso`} max={etapas.length} value={etapa + 1} />
+      </div>
+      <h2 ref={titulo} tabIndex={-1}>{etapas[etapa]}</h2>
+      <div className={styles.etapa} data-etapa={0} hidden={etapa !== 0}>
+        <label>Nome do personagem<input name="Nome" maxLength={80} required /></label>
+        <input type="hidden" name="Nível" value="1" />
+      </div>
+      <div className={styles.etapa} data-etapa={1} hidden={etapa !== 1}>
+        <EtapaAtributos rolagens={rolagens} distribuicao={distribuicao} aoRolar={(indice, dados) => {
+          definirRolagens(anteriores => anteriores.map((valor, posicao) => posicao === indice ? dados : valor));
+        }} aoDistribuir={(indice, novo) => {
+          definirDistribuicao(anteriores => anteriores.map((valor, posicao) =>
+            posicao === indice ? novo : valor === novo ? anteriores[indice] : valor));
+        }} />
+      </div>
+      <div className={styles.etapa} data-etapa={2} hidden={etapa !== 2}>
+        <CartoesEspecie sistema="yacidia" titulo="Escolha uma raça" valor={raca}
+          opcoes={racas.map(nome => ({ id: dadosRacas[nome].id, valor: nome, nome }))}
+          aoEscolher={valor => {
+            const escolhida = racas.find(nome => nome === valor);
+            if (escolhida) definirRaca(escolhida);
+            if (escolhida === "Elfo negro" && classe === "Mestre de feitiços") definirClasse("");
+          }} />
+        <input type="hidden" name="Raça" value={raca} />
+        {raca && <p className={styles.beneficios}>{dadosRacas[raca].descricao}</p>}
+        <CamposRaca key={raca} raca={raca} criacao />
+      </div>
+      <div className={styles.etapa} data-etapa={3} hidden={etapa !== 3}>
+        <CamposAntecedente criacao />
+      </div>
+      <div className={styles.etapa} data-etapa={4} hidden={etapa !== 4}>
+        <label>
+          Função do personagem
+          <select name="Função" value={funcao} onChange={evento => {
+            definirFuncao(funcoes.find(opcao => opcao === evento.target.value) ?? "");
+          }}>
+            <option value="">Sem função</option>
+            {funcoes.map(opcao => <option key={opcao}>{opcao}</option>)}
+          </select>
+        </label>
+        {funcao && (
+          <div className={styles.beneficios}>
+            <h3>{funcao}</h3>
+            <p>{dadosFuncoes[funcao].descricao}</p>
+          </div>
+        )}
+      </div>
+      <div className={styles.etapa} data-etapa={5} hidden={etapa !== 5}>
+        <label>
+          Classe do personagem
+          <select name="Classe" value={classe} onChange={evento => {
+            definirClasse(classes.find(opcao => opcao === evento.target.value) ?? "");
+          }}>
+            <option value="">Sem classe</option>
+            {classes.map(opcao => (
+              <option key={opcao} disabled={raca === "Elfo negro" && opcao === "Mestre de feitiços"}>{opcao}</option>
+            ))}
+          </select>
+        </label>
+        {classe && (
+          <div className={styles.beneficios}>
+            <h3>{classe}</h3>
+            <p>{dadosClasses[classe].descricao}</p>
+            <p><strong>Perícias:</strong> {resumoMaestrias(dadosClasses[classe].pericias)}</p>
+            <p><strong>Bônus de Vida por nível:</strong> +{dadosClasses[classe].vida}</p>
+            <div className={styles.habilidadeInicial}>
+              <h4>{habilidadesIniciais[classe][0]} <small>· Nível 1</small></h4>
+              <p>{habilidadesIniciais[classe][1]}</p>
+            </div>
+          </div>
+        )}
+      </div>
+      <div className={styles.etapa} data-etapa={6} hidden={etapa !== 6}>
+        <CamposTecnica criacao elfoNegro={raca === "Elfo negro"}
+          requerTecnica={classe === "Mestre de feitiços" || raca === "Prole demoníaca"} />
+      </div>
+      <div className={styles.etapa} data-etapa={7} hidden={!ultimaEtapa}>
+        <CamposDetalhes />
+      </div>
+      {(erroEtapa || erro) && <p role="alert" id={`${id}-erro`} className={styles.erro}>{erroEtapa || erro}</p>}
+      {etapa > 0 && (
+        <button type="button" disabled={pendente || preparando} onClick={() => {
+          definirEtapa(etapa - 1);
+          definirErroEtapa("");
+        }}>Voltar</button>
+      )}
+      <button type="submit" disabled={pendente || preparando}>
+        {pendente || preparando ? "Criando…" : ultimaEtapa ? "Criar personagem" : "Continuar"}
+      </button>
+    </form>
+  );
+}

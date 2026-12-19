@@ -66,7 +66,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   if (campanha.sistema === "Yacidia") {
     return (
       <FichaYacidia campanhaId={campanhaId} campanha={campanha} personagem={personagem}
-        editar={consulta.editar === "1"} />
+        editar={consulta.editar === "1"} aba={consulta.aba === "tecnica" || consulta.aba === "detalhes" ? consulta.aba : "ficha"} />
     );
   }
 

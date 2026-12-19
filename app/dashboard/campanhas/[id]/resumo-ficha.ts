@@ -2,6 +2,7 @@ import { especies } from "./personagens/_sistemas/jujutsu/criacao/especies-jujut
 import { estilosJujutsu } from "./personagens/_sistemas/jujutsu/criacao/estilos-jujutsu";
 import { bonusRecursosDaProgressao, lerProgressao } from "./personagens/_sistemas/jujutsu/ficha/progressao-jujutsu";
 import { calcularRecursosJujutsu } from "./personagens/_sistemas/jujutsu/ficha/recursos-jujutsu";
+import { lerFichaYacidia, recursosComLimite } from "./personagens/_sistemas/yacidia/dados";
 
 export function resumirFicha(dados: unknown) {
   const ficha = dados && typeof dados === "object" && !Array.isArray(dados)
@@ -29,3 +30,23 @@ export function resumirFicha(dados: unknown) {
 }
 
 export type ResumoFicha = ReturnType<typeof resumirFicha>;
+
+export function resumirFichaYacidia(dados: unknown) {
+  const ficha = lerFichaYacidia(dados);
+  const nivel = Number(ficha.Nível);
+  return {
+    especie: ficha.Raça || undefined,
+    estilo: ficha.Classe || ficha.Função || undefined,
+    nivel: Number.isInteger(nivel) && nivel > 0 ? nivel : undefined,
+    recursos: null,
+    restricaoCelestial: false,
+    recursosYacidia: [
+      ...recursosComLimite.map(({ nome, atual, maximo }) => ({
+        id: nome === "Vida" ? "pv" : "pea", nome,
+        valor: ficha[maximo] ? `${ficha[atual] || ficha[maximo]}/${ficha[maximo]}` : "—",
+      })),
+      { id: "motivacao", nome: "Motivação", valor: ficha["Fator de motivação"] || "0" },
+      { id: "desespero", nome: "Desespero", valor: ficha["Fator de desespero"] || "0" },
+    ],
+  };
+}

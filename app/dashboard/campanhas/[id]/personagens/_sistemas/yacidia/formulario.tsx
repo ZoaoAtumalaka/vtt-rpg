@@ -2,26 +2,30 @@
 
 import { startTransition, useActionState, useId, useState, type FormEvent } from "react";
 import { salvarFichaYacidia } from "./actions";
+import CamposAntecedente from "./campos-antecedente";
+import CamposRaca from "./campos-raca";
+import CamposTecnica from "./campos-tecnica";
 import {
-  atributos, bonusFormatado, camposCombate, camposNarrativos, camposRecursos, classes,
+  atributos, bonusFormatado, camposCombate, camposRecursos, classes,
   dadosMaestria, funcoes, modificador, pericias, racas, recursosComLimite,
 } from "./dados";
 import styles from "./yacidia.module.css";
 
 type Props = {
   campanhaId: string;
-  personagemId?: string;
+  personagemId: string;
   nome?: string;
   ficha?: Record<string, string>;
   versao?: string;
+  abaTecnica?: boolean;
 };
 
 export default function FormularioYacidia({
-  campanhaId, personagemId, nome, ficha = {}, versao = "",
+  campanhaId, personagemId, nome, ficha = {}, versao = "", abaTecnica = false,
 }: Props) {
   const id = useId();
   const [erro, salvar, pendente] = useActionState(
-    salvarFichaYacidia.bind(null, campanhaId, personagemId ?? null), null,
+    salvarFichaYacidia.bind(null, campanhaId, personagemId), null,
   );
   const [valores, definirValores] = useState<Record<string, string>>(ficha);
   const [raca, definirRaca] = useState(ficha["Raça"] ?? "");
@@ -31,15 +35,6 @@ export default function FormularioYacidia({
     evento.preventDefault();
     const formulario = new FormData(evento.currentTarget);
     startTransition(() => salvar(formulario));
-  }
-
-  function rolarAtributos() {
-    const rolados = atributos.map(atributo => {
-      const dados = Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 6));
-      const soma = dados.reduce((total, dado) => total + dado, 0) - Math.min(...dados);
-      return [atributo, String(soma)];
-    });
-    definirValores(anteriores => ({ ...anteriores, ...Object.fromEntries(rolados) }));
   }
 
   function seletor(campo: string, opcoes: readonly string[], opcaoVazia: string) {
@@ -56,7 +51,9 @@ export default function FormularioYacidia({
 
   return (
     <form action={salvar} onSubmit={enviar} aria-describedby={erro ? id : undefined}>
-      {personagemId && <input type="hidden" name="versao" value={versao} />}
+      <input type="hidden" name="versao" value={versao} />
+      {abaTecnica && <input type="hidden" name="abaRetorno" value="tecnica" />}
+      {abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} />}
       <fieldset className={styles.campos} disabled={pendente}>
         <legend>Identidade</legend>
         <div className={styles.grade}>
@@ -70,17 +67,15 @@ export default function FormularioYacidia({
           </label>
           {seletor("Função", funcoes, "Sem função")}
           {seletor("Classe", classes, "Sem classe")}
-          <label>Antecedente<input name="Antecedente" defaultValue={ficha.Antecedente} maxLength={100} /></label>
           <label>Nível<input type="number" name="Nível" min={1} max={99} defaultValue={ficha["Nível"] ?? 1} required /></label>
         </div>
       </fieldset>
 
+      <CamposRaca key={raca} raca={raca} ficha={ficha} />
+
       <fieldset className={styles.campos} disabled={pendente}>
         <legend>Atributos</legend>
-        <p>Role 4d6 para cada atributo, descarte o menor dado e ajuste o valor final com os bônus da ficha.</p>
-        {!personagemId && (
-          <button type="button" className={styles.botaoRolar} onClick={rolarAtributos}>Rolar os cinco atributos</button>
-        )}
+        <p>Registre os valores base já ajustados com os bônus da ficha.</p>
         <div className={styles.gradeNumeros}>
           {atributos.map(atributo => {
             const valor = valores[atributo] ?? "";
@@ -96,7 +91,7 @@ export default function FormularioYacidia({
         </div>
       </fieldset>
 
-      <fieldset className={styles.campos} disabled={pendente}>
+      <fieldset id="recursos" className={styles.campos} disabled={pendente}>
         <legend>Recursos e combate</legend>
         <p>Preencha os valores acertados com o mestre. Campos em branco podem ser completados depois.</p>
         <div className={styles.gradeNumeros}>
@@ -113,7 +108,7 @@ export default function FormularioYacidia({
               )}
             </label>
           ))}
-          {recursosComLimite.map(({ nome, atual }) => personagemId ? (
+          {recursosComLimite.map(({ nome, atual }) => (
             <label key={atual}>
               {atual}
               {nome === "Brasa" && elfoNegro ? (
@@ -123,7 +118,7 @@ export default function FormularioYacidia({
                   defaultValue={ficha[atual] ?? ""} />
               )}
             </label>
-          ) : <input key={atual} type="hidden" name={atual} value="" />)}
+          ))}
           {camposCombate.map(campo => (
             <label key={campo}>
               {campo}
@@ -151,19 +146,18 @@ export default function FormularioYacidia({
         </div>
       </fieldset>
 
-      <fieldset className={styles.campos} disabled={pendente}>
-        <legend>Detalhes</legend>
-        {camposNarrativos.map(campo => (
-          <label key={campo}>
-            {campo}
-            <textarea name={campo} rows={3} maxLength={4000} defaultValue={ficha[campo]} />
-          </label>
-        ))}
-      </fieldset>
+      <CamposAntecedente ficha={ficha} />
+      <label id="inventario">
+        Inventário
+        <textarea name="Inventário" rows={5} maxLength={4000} defaultValue={ficha["Inventário"]}
+          placeholder={"Corda × 1\nChá de louro × 5"} />
+        <small>Coloque um item por linha, com a quantidade ao lado do nome.</small>
+      </label>
+      {!abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} />}
 
       {erro && <p id={id} role="alert" className={styles.erro}>{erro}</p>}
       <button type="submit" disabled={pendente}>
-        {pendente ? "Salvando…" : personagemId ? "Salvar alterações" : "Criar personagem"}
+        {pendente ? "Salvando…" : "Salvar alterações"}
       </button>
     </form>
   );

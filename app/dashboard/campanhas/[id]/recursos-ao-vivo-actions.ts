@@ -3,7 +3,7 @@
 import { prisma } from "../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
 import { formatoUuid } from "./edicao-campanha";
-import { resumirFicha } from "./resumo-ficha";
+import { resumirFicha, resumirFichaYacidia } from "./resumo-ficha";
 import { lerCondicoesDosPersonagens } from "./condicoes-dados";
 import { condicoesVazias } from "./condicoes-jujutsu";
 
@@ -21,13 +21,18 @@ export async function lerRecursosAoVivo(campanhaId: string, personagens?: string
     where: {
       campanhaId,
       ...(personagens && { id: { in: personagens } }),
-      participacao: { campanha: { mestreId, sistema: "Jujutsu", encerradaEm: null } },
+      participacao: { campanha: { mestreId, sistema: { in: ["Jujutsu", "Yacidia"] }, encerradaEm: null } },
     },
-    select: { id: true, dados: true },
+    select: { id: true, dados: true, participacao: { select: { campanha: { select: { sistema: true } } } } },
   });
 
-  const condicoes = personagens ? undefined : await lerCondicoesDosPersonagens(fichas.map(({ id }) => id));
-  return Object.fromEntries(fichas.map(({ id, dados }) => {
+  const condicoes = personagens ? undefined : await lerCondicoesDosPersonagens(fichas
+    .filter(ficha => ficha.participacao.campanha.sistema === "Jujutsu").map(ficha => ficha.id));
+  return Object.fromEntries(fichas.map(({ id, dados, participacao }) => {
+    if (participacao.campanha.sistema === "Yacidia") {
+      const { recursos, restricaoCelestial, recursosYacidia } = resumirFichaYacidia(dados);
+      return [id, { recursos, restricaoCelestial, recursosYacidia, condicoes: undefined }] as const;
+    }
     const { recursos, restricaoCelestial } = resumirFicha(dados);
     return [id, { recursos, restricaoCelestial, condicoes: condicoes ? condicoes[id] ?? condicoesVazias : undefined }] as const;
   }));

@@ -7,7 +7,7 @@ import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
 import { sistemasCampanha } from "../../../nova/sistemas-campanha";
 import { formatoUuid } from "../../edicao-campanha";
-import FormularioYacidia from "../_sistemas/yacidia/formulario";
+import CriacaoYacidia from "../_sistemas/yacidia/criacao";
 import FormularioPersonagem from "../_sistemas/jujutsu/criacao/formulario-personagem";
 import "../_compartilhado/ficha-visual.css";
 import "../_compartilhado/criacao-visual.css";
@@ -64,7 +64,7 @@ async function CriacaoPersonagem({ params }: Props) {
         ) : campanha.sistema === "Jujutsu" ? (
           <FormularioPersonagem campanhaId={id} />
         ) : campanha.sistema === "Yacidia" ? (
-          <FormularioYacidia campanhaId={id} />
+          <CriacaoYacidia campanhaId={id} />
         ) : (
           <p>A criação de personagens para este sistema ainda está em desenvolvimento.</p>
         )}

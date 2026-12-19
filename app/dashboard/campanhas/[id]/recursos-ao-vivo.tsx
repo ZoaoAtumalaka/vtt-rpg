@@ -3,11 +3,13 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { lerRecursosAoVivo } from "./recursos-ao-vivo-actions";
-import type { ResumoFicha } from "./resumo-ficha";
+import type { ResumoFicha, resumirFichaYacidia } from "./resumo-ficha";
 import { recursosJujutsu } from "./personagens/_sistemas/jujutsu/ficha/recursos-jujutsu";
 import type { AtualizacaoCondicoes, EstadoCondicoes } from "./condicoes-jujutsu";
 
-type RecursosFicha = Pick<ResumoFicha, "recursos" | "restricaoCelestial">;
+type RecursosFicha = Pick<ResumoFicha, "recursos" | "restricaoCelestial"> & {
+  recursosYacidia?: ReturnType<typeof resumirFichaYacidia>["recursosYacidia"];
+};
 type RecursosPorFicha = Record<string, RecursosFicha>;
 const RecursosAoVivo = createContext<RecursosPorFicha>({});
 const CondicoesAoVivo = createContext<{
@@ -114,7 +116,14 @@ export function SincronizarRecursosMestre({ campanhaId, children }: { campanhaId
 }
 
 export function RecursosNoCartao({ personagemId, inicial }: { personagemId: string; inicial: RecursosFicha }) {
-  const { recursos, restricaoCelestial } = useContext(RecursosAoVivo)[personagemId] ?? inicial;
+  const { recursos, restricaoCelestial, recursosYacidia } = useContext(RecursosAoVivo)[personagemId] ?? inicial;
+  if (recursosYacidia) return (
+    <dl className="vtt-mesa-recursos vtt-mesa-recursos-yacidia">
+      {recursosYacidia.map(({ id, nome, valor }) => (
+        <div key={id} data-recurso={id} className="vtt-mestre-recurso"><dt>{nome}</dt><dd>{valor}</dd></div>
+      ))}
+    </dl>
+  );
   return (
     <dl className="vtt-mesa-recursos">
       {recursosJujutsu.map(({ id, nome }) => {

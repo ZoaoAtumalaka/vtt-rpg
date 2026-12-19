@@ -11,23 +11,26 @@ const temas = [
 ] as const;
 
 type Tema = (typeof temas)[number]["id"];
+const temasYacidia = [
+  { id: "dourado", nome: "Dourado" },
+  { id: "amazonia", nome: "Amazônia" },
+  { id: "yacidia", nome: "Yacidia" },
+  { id: "brasa", nome: "Brasa" },
+] as const;
 
 const eventoTema = "vttetas:tema-ficha";
-const preferenciasLocais = new Map<string, Tema>();
+const preferenciasLocais = new Map<string, string>();
 
 function temaPadrao(): Tema {
   return "dourado";
 }
 
-function lerTema(chave: string): Tema {
-  const temporario = preferenciasLocais.get(chave);
-  if (temporario) return temporario;
-
+function lerTema<Id extends string>(chave: string, opcoes: readonly { id: Id }[]): Id | "dourado" {
   try {
-    const salvo = window.localStorage.getItem(chave);
-    return temas.find(({ id }) => id === salvo)?.id ?? temaPadrao();
+    const salvo = preferenciasLocais.get(chave) ?? window.localStorage.getItem(chave);
+    return opcoes.find(({ id }) => id === salvo)?.id ?? "dourado";
   } catch {
-    return temaPadrao();
+    return "dourado";
   }
 }
 
@@ -40,26 +43,29 @@ function observarTema(atualizar: () => void) {
   };
 }
 
-export function useTemaFicha(personagemId?: string): Tema {
-  const chave = `vttetas:tema-ficha:${personagemId}`;
-  return useSyncExternalStore(observarTema, () => personagemId ? lerTema(chave) : "oceano", temaPadrao);
+export function useTemaFicha(personagemId?: string, sistema: "jujutsu" | "yacidia" = "jujutsu") {
+  const chave = sistema === "yacidia" ? `vttetas:tema-ficha:yacidia:${personagemId}` : `vttetas:tema-ficha:${personagemId}`;
+  return useSyncExternalStore(observarTema, () => personagemId
+    ? sistema === "yacidia" ? lerTema(chave, temasYacidia) : lerTema(chave, temas)
+    : "oceano", temaPadrao);
 }
 
-export default function TemaFicha({ personagemId }: { personagemId: string }) {
-  const chave = `vttetas:tema-ficha:${personagemId}`;
-  const tema = useTemaFicha(personagemId);
+export default function TemaFicha({ personagemId, sistema = "jujutsu" }: { personagemId: string; sistema?: "jujutsu" | "yacidia" }) {
+  const chave = sistema === "yacidia" ? `vttetas:tema-ficha:yacidia:${personagemId}` : `vttetas:tema-ficha:${personagemId}`;
+  const opcoes: readonly { id: string; nome: string }[] = sistema === "yacidia" ? temasYacidia : temas;
+  const tema = useSyncExternalStore(observarTema, () => lerTema(chave, opcoes), temaPadrao);
 
   const [aberto, setAberto] = useState(false);
   const opcoesId = useId();
   const botaoTema = useRef<HTMLButtonElement>(null);
-  const nomeAtual = temas.find(({ id }) => id === tema)?.nome;
+  const nomeAtual = opcoes.find(({ id }) => id === tema)?.nome;
 
   function recolher() {
     setAberto(false);
     botaoTema.current?.focus();
   }
 
-  function selecionar(novoTema: Tema) {
+  function selecionar(novoTema: string) {
     try {
       window.localStorage.setItem(chave, novoTema);
       preferenciasLocais.delete(chave);
@@ -94,7 +100,7 @@ export default function TemaFicha({ personagemId }: { personagemId: string }) {
       </button>
       <div className="vtt-ficha-temas-trilho" id={opcoesId} inert={!aberto}>
         <div className="vtt-ficha-temas-opcoes" role="group" aria-label="Cores da ficha">
-          {temas.map(({ id, nome }) => (
+          {opcoes.map(({ id, nome }) => (
             <button
               key={id}
               type="button"
