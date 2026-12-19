@@ -28,6 +28,7 @@
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
+  flex: none;
   overflow: hidden;
   border-radius: .5rem;
   background: radial-gradient(ellipse at 50% 25%, #65412c, #201817 72%);
@@ -45,8 +46,19 @@
   overflow-wrap: anywhere;
 }
 
-.info :is(h2, h3, h4) { font: 750 clamp(.95rem, 2vw, 1.15rem)/1.2 system-ui, sans-serif; }
+.info :is(h2, h3, h4), .info :is(.detalhes, .subtitulo) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.info :is(h2, h3, h4) {
+  min-block-size: 2lh;
+  font: 750 clamp(.95rem, 2vw, 1.15rem)/1.2 system-ui, sans-serif;
+}
 .info p { color: #d1bdac; font: .82rem/1.3 system-ui, sans-serif; }
+.info .detalhes { min-block-size: 2lh; }
+.info .subtitulo { -webkit-line-clamp: 1; }
 .info .nivel { color: #f0c57f; font-weight: 750; }
 .info .estado { color: #e2a994; }
 

@@ -8,7 +8,20 @@
 .ficha { display: grid; gap: .45rem; margin-top: .55rem; }
 .ficha h3 { color: #f0ca92; font-size: .88rem; font-weight: 750; }
 .cartao { display: grid; gap: .35rem; }
-.fichaMestre { align-self: start; }
+.fichaMestre:global(.vtt-mestre-personagem) {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-self: stretch;
+  row-gap: .3rem;
+}
+.fichaMestre > :global(.vtt-mesa-nome-jogador) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  align-self: end;
+}
+.fichaMestre > .cartao { align-self: start; }
 .lista { display: grid; gap: .35rem; }
 .linha, .efeito {
   padding: .3rem .4rem;

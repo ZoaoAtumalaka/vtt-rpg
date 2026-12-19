@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import styles from "./rodape-inicio.module.css";
 
 const sistemas = [
   {
@@ -7,37 +8,49 @@ const sistemas = [
     estado: null,
     descricao: "Campanhas de feiticeiros e maldições, com fichas de técnica, inventário e progressão.",
     imagem: "/imgs/vtt-sistemas/jujutsu-capa.webp",
-    alt: "Uma rua à meia-noite iluminada por um arco de energia violeta",
+    alt: "",
     tom: "violeta",
   },
   {
     nome: "Yacidia RPG",
     estado: "Em teste",
-    descricao: "Sistema autoral com criação de personagem e ficha básica.",
+    descricao: "Sistema autoral com criação guiada, ficha de técnica de assinatura e rolagens com dados de maestria.",
     imagem: "/imgs/vtt-sistemas/yacidia_foda.jpg",
-    alt: "Ruínas de pedra à beira da água, entre névoa azul e luz dourada",
+    alt: "",
     tom: "verde",
   },
 ] as const;
 
-const etapas = [
+const recursos = [
   {
-    titulo: "Crie ou entre em uma campanha",
-    descricao: "Mestres criam a campanha e compartilham o convite. Jogadores entram usando o código.",
+    titulo: "Campanhas por convite",
+    descricao: "O mestre cria a campanha, escolhe o sistema e compartilha um código para reunir os jogadores.",
   },
   {
-    titulo: "Monte seu personagem",
-    descricao: "Preencha a ficha do sistema e deixe talentos, equipamentos e anotações no mesmo lugar.",
+    titulo: "Criação guiada e fichas editáveis",
+    descricao: "Monte o personagem em etapas. A ficha reúne retrato, atributos, perícias, técnica, inventário e anotações do personagem.",
   },
   {
-    titulo: "Acompanhe a sessão",
-    descricao: "Registre recursos e experiência. O mestre pode ver o resumo de todos os personagens da campanha.",
+    titulo: "Rolagens ao vivo",
+    descricao: "Role atributos e perícias pela ficha ou escolha dados livres. A mesa vê a animação e pode rever o lançamento no histórico.",
+  },
+  {
+    titulo: "Recursos da mesa em tempo real",
+    descricao: "O mestre acompanha os recursos do grupo no painel, como PV, energia amaldiçoada e determinação em Kegare, ou Vida e Brasa em Yacidia.",
+  },
+  {
+    titulo: "Condições e progressão em Kegare",
+    descricao: "Aplique condições, acompanhe efeitos por rodada e veja como eles afetam os testes. A ficha também registra experiência e talentos adquiridos.",
+  },
+  {
+    titulo: "Mundo e ferramentas do mestre",
+    descricao: "Compartilhe páginas do mundo com os jogadores. O mestre tem anotações privadas e pode consultar as regras no Escudo do Mestre.",
   },
 ];
 
 export default function Inicio() {
   return (
-    <div className="vtt-inicio-pagina">
+    <div className="vtt-inicio-pagina" id="inicio">
       <header className="vtt-inicio-cabecalho">
         <nav className="vtt-inicio-barra" aria-label="Navegação principal">
           <p className="vtt-inicio-marca" aria-label="VTTETAS, página inicial">
@@ -114,18 +127,35 @@ export default function Inicio() {
           </div>
         </section>
 
-        <section className="vtt-inicio-comoFunciona" aria-labelledby="titulo-como-funciona">
+        <section className="vtt-inicio-comoFunciona" id="recursos" aria-labelledby="titulo-como-funciona">
           <h2 id="titulo-como-funciona">Da campanha à sessão</h2>
-          <ol className="vtt-inicio-gradeEtapas">
-            {etapas.map(({ titulo, descricao }) => (
+          <ul className="vtt-inicio-gradeEtapas">
+            {recursos.map(({ titulo, descricao }) => (
               <li key={titulo}>
                 <h3>{titulo}</h3>
                 <p>{descricao}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
       </main>
+
+      <footer className={styles.rodape}>
+        <div className={styles.conteudo}>
+          <div className={styles.identidade}>
+            <a href="#inicio" className="vtt-inicio-marca" aria-label="VTTETAS, voltar ao início">
+              VT<span>TETAS </span> ( ๏ )( ๏ )
+            </a>
+            <p>Mesa virtual para campanhas de RPG.</p>
+          </div>
+          <nav className={styles.links} aria-label="Rodapé">
+            <a href="#sistemas">Sistemas</a>
+            <a href="#recursos">Recursos</a>
+            <Link href="/login">Entrar</Link>
+          </nav>
+          <Link className="vtt-inicio-botao" href="/cadastro">Criar conta</Link>
+        </div>
+      </footer>
     </div>
   );
 }

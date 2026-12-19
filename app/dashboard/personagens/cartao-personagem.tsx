@@ -31,9 +31,9 @@ export default function CartaoPersonagem({
           : <span aria-hidden="true">{Array.from(nome.trim())[0] || "?"}</span>}
       </div>
       <div className={styles.info}>
-        <Titulo>{nome}</Titulo>
-        {detalhes && <p>{detalhes}</p>}
-        {subtitulo && <p>{subtitulo}</p>}
+        <Titulo title={nome}>{nome}</Titulo>
+        {detalhes && <p className={styles.detalhes} title={detalhes}>{detalhes}</p>}
+        {subtitulo && <p className={styles.subtitulo} title={subtitulo}>{subtitulo}</p>}
         {nivel !== undefined && <p className={styles.nivel}>Nível {nivel}</p>}
         {encerrada && <p className={styles.estado}>Campanha encerrada</p>}
         {personagemEstaMorto(dados) && <p className={styles.estado}>Morto</p>}

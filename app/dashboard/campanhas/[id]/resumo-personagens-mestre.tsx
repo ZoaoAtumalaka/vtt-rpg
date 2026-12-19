@@ -57,7 +57,7 @@ export default async function ResumoPersonagensMestre({ campanhaId }: { campanha
             const resumo = kegare ? resumirFicha(personagem.dados) : yacidia ? resumirFichaYacidia(personagem.dados) : undefined;
             return (
               <li key={personagem.id} className={`vtt-mestre-personagem ${condicoesStyles.fichaMestre}`}>
-                <p className="vtt-mesa-nome-jogador">{jogador}</p>
+                <p className="vtt-mesa-nome-jogador" title={jogador}>{jogador}</p>
                 <CartaoPersonagem campanhaId={campanhaId} personagem={personagem}
                   especie={resumo?.especie} estilo={resumo?.estilo} nivel={resumo?.nivel}>
                   {resumo && <RecursosNoCartao personagemId={personagem.id} inicial={resumo} />}
