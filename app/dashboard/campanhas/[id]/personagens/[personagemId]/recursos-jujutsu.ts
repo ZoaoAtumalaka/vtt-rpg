@@ -62,16 +62,21 @@ export function lerAjustesMaximos(valor: unknown): Record<RecursoJujutsu, number
   return { pv: ler("pv"), pea: ler("pea"), pd: ler("pd") };
 }
 
+export function lerReducaoSangramento(valor: unknown) {
+  return typeof valor === "number" && Number.isInteger(valor) && valor >= 0 && valor <= 9999 ? valor : 0;
+}
+
 export function calcularRecursosJujutsu(
   especie: BasesDaEspecie,
   valorSalvo: unknown,
   bonus = { pv: 0, pea: 0 },
   ajustesSalvos?: unknown,
+  sangramento?: unknown,
 ): EstadoDosRecursos {
   const gastos = lerRecursosGastos(valorSalvo);
 
   const ajustes = lerAjustesMaximos(ajustesSalvos);
-  const pvMaximo = Math.max(0, especie.pvBase + bonus.pv + ajustes.pv);
+  const pvMaximo = Math.max(0, especie.pvBase + bonus.pv + ajustes.pv - lerReducaoSangramento(sangramento));
   const peaMaximo = Math.max(0, especie.peaBase + bonus.pea + ajustes.pea);
   const pdMaximo = Math.max(0, 10 + ajustes.pd);
 

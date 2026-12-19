@@ -6,6 +6,10 @@ import { formatoUuid } from "./edicao-campanha";
 import { carregarNomes } from "./jogadores-campanha";
 import { RecursosNoCartao, SincronizarRecursosMestre } from "./recursos-ao-vivo";
 import { resumirFicha } from "./resumo-ficha";
+import { lerCondicoesDosPersonagens } from "./condicoes-dados";
+import condicoesStyles from "./condicoes.module.css";
+import { condicoesVazias } from "./condicoes-jujutsu";
+import { AvancarRodada, CondicoesNoCartao } from "./condicoes-ui";
 
 export default async function ResumoPersonagensMestre({ campanhaId }: { campanhaId: string }) {
   if (!formatoUuid.test(campanhaId)) return null;
@@ -39,20 +43,26 @@ export default async function ResumoPersonagensMestre({ campanhaId }: { campanha
   const fichas = jogadores.flatMap(({ nome, personagens }) =>
     personagens.map(personagem => ({ jogador: nome || "Jogador sem nome", personagem })),
   );
+  const kegare = campanha.sistema === "Jujutsu";
+  const aoVivo = kegare && !campanha.encerradaEm && fichas.length > 0;
+  const condicoes = kegare ? await lerCondicoesDosPersonagens(fichas.map(({ personagem }) => personagem.id)) : {};
 
   const lista = (
     <>
+      {aoVivo && <AvancarRodada campanhaId={campanhaId} />}
       {fichas.length > 0 && (
         <ul className={`${styles.grade} vtt-mestre-grupos`}>
           {fichas.map(({ jogador, personagem }) => {
-            const resumo = campanha.sistema === "Jujutsu" ? resumirFicha(personagem.dados) : undefined;
+            const resumo = kegare ? resumirFicha(personagem.dados) : undefined;
             return (
-              <li key={personagem.id} className="vtt-mestre-personagem">
+              <li key={personagem.id} className={`vtt-mestre-personagem ${condicoesStyles.fichaMestre}`}>
                 <p className="vtt-mesa-nome-jogador">{jogador}</p>
                 <CartaoPersonagem campanhaId={campanhaId} personagem={personagem}
                   especie={resumo?.especie} estilo={resumo?.estilo} nivel={resumo?.nivel}>
                   {resumo && <RecursosNoCartao personagemId={personagem.id} inicial={resumo} />}
                 </CartaoPersonagem>
+                {kegare && <CondicoesNoCartao campanhaId={campanhaId} personagemId={personagem.id}
+                  inicial={condicoes[personagem.id] ?? condicoesVazias} editavel={aoVivo} />}
               </li>
             );
           })}
@@ -65,7 +75,6 @@ export default async function ResumoPersonagensMestre({ campanhaId }: { campanha
       )}
     </>
   );
-  const aoVivo = campanha.sistema === "Jujutsu" && !campanha.encerradaEm && fichas.length > 0;
 
   return (
     <section aria-labelledby="personagens-da-campanha">

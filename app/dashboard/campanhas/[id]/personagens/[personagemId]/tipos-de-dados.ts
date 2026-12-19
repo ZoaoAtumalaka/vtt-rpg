@@ -15,6 +15,7 @@ function eResultadoDado(dado: unknown): dado is ResultadoDado {
 }
 
 export function lerDadosRolagem(dados: unknown, faces: unknown, valor: number): ResultadoDado[] {
+  if (dados && typeof dados === "object" && "dados" in dados) dados = dados.dados;
   if (Array.isArray(dados) && dados.length > 0 && dados.length <= limiteDadosPorRolagem && dados.every(eResultadoDado)) {
     return dados;
   }

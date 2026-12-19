@@ -41,6 +41,9 @@ import { AtributosDoNucleo, EscolherTalentoCoringa, NomeDoNucleo } from "./formu
 import { calcularTalentoCoringa } from "./talento-coringa";
 import { especieComNucleos, lerNucleos, numerosNucleos } from "./nucleos-jujutsu";
 import PainelRecursos from "./painel-recursos";
+import { CondicoesNaFicha } from "../../condicoes-ui";
+import { condicoesVazias } from "../../condicoes-jujutsu";
+import { lerCondicoesDosPersonagens } from "../../condicoes-dados";
 import HabilidadeEditavel from "./habilidade-editavel";
 import PainelRecolhivel from "./painel-recolhivel";
 import PainelShikigamis from "./painel-shikigamis";
@@ -161,6 +164,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
 
   const campanha = personagem.participacao.campanha;
   const fichaJujutsu = campanha.sistema === "Jujutsu";
+  const condicoes = fichaJujutsu ? (await lerCondicoesDosPersonagens([personagem.id]))[personagem.id] : undefined;
   const consulta = await searchParams;
   const abaTecnica = fichaJujutsu && consulta.aba === "tecnica";
   const abaDetalhes = fichaJujutsu && consulta.aba === "detalhes";
@@ -210,7 +214,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   const recursos = especie
     ? calcularRecursosJujutsu(
         especie, dadosFicha?.recursosGastos, bonusRecursosDaProgressao(contexto.progressao),
-        dadosFicha?.recursosAjustesMaximos,
+        dadosFicha?.recursosAjustesMaximos, dadosFicha?.reducaoPvSangramento,
       )
     : null;
 
@@ -430,6 +434,8 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
                   <p className="mt-2 text-sm">Escolha a espécie em Editar para calcular os recursos.</p>
                 </>
               )}
+              <CondicoesNaFicha key={personagem.id} campanhaId={campanhaId} personagemId={personagem.id}
+                inicial={condicoes ?? condicoesVazias} ativa={!campanha.encerradaEm} />
             </div>
           )}
         </div>

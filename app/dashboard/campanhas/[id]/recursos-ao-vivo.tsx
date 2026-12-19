@@ -1,18 +1,37 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { lerRecursosAoVivo } from "./recursos-ao-vivo-actions";
 import type { ResumoFicha } from "./resumo-ficha";
 import { recursosJujutsu } from "./personagens/[personagemId]/recursos-jujutsu";
+import type { AtualizacaoCondicoes, EstadoCondicoes } from "./condicoes-jujutsu";
 
 type RecursosFicha = Pick<ResumoFicha, "recursos" | "restricaoCelestial">;
 type RecursosPorFicha = Record<string, RecursosFicha>;
 const RecursosAoVivo = createContext<RecursosPorFicha>({});
+const CondicoesAoVivo = createContext<{
+  estados: Record<string, EstadoCondicoes>;
+  receber: (atualizacoes: AtualizacaoCondicoes[]) => void;
+}>({ estados: {}, receber: () => undefined });
 const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export function useCondicoesDoPainel() {
+  return useContext(CondicoesAoVivo);
+}
 
 export function SincronizarRecursosMestre({ campanhaId, children }: { campanhaId: string; children: ReactNode }) {
   const [recursos, definirRecursos] = useState<RecursosPorFicha>({});
+  const [estados, definirCondicoes] = useState<Record<string, EstadoCondicoes>>({});
+  const receber = useCallback((atualizacoes: AtualizacaoCondicoes[]) => {
+    definirCondicoes(anteriores => {
+      const proximos = { ...anteriores };
+      for (const { personagemId, versao, ativas, emTurno } of atualizacoes) {
+        if (versao >= (proximos[personagemId]?.versao ?? 0)) proximos[personagemId] = { versao, ativas, emTurno };
+      }
+      return proximos;
+    });
+  }, []);
 
   useEffect(() => {
     const cliente = createBrowserClient(
@@ -34,7 +53,11 @@ export function SincronizarRecursosMestre({ campanhaId, children }: { campanhaId
       consultando = true;
       try {
         const atualizacao = await lerRecursosAoVivo(campanhaId, ids);
-        if (ativo && atualizacao) definirRecursos(anteriores => ids ? { ...anteriores, ...atualizacao } : atualizacao);
+        if (ativo && atualizacao) {
+          definirRecursos(anteriores => ids ? { ...anteriores, ...atualizacao } : atualizacao);
+          if (!ids) receber(Object.entries(atualizacao).flatMap(([personagemId, { condicoes }]) =>
+            condicoes ? [{ personagemId, ...condicoes }] : []));
+        }
       } catch {
         // O próximo evento ou retorno à aba tenta sincronizar novamente.
       } finally {
@@ -59,6 +82,11 @@ export function SincronizarRecursosMestre({ campanhaId, children }: { campanhaId
         if (typeof id !== "string" || !formatoUuid.test(id)) return;
         alterados.add(id);
         agendar();
+      })
+      .on("broadcast", { event: "condicoes" }, ({ payload }) => {
+        if (!ativo || !payload || typeof payload.personagemId !== "string" || !formatoUuid.test(payload.personagemId)
+            || !Number.isInteger(payload.versao) || !Array.isArray(payload.ativas)) return;
+        receber([payload as AtualizacaoCondicoes]);
       });
 
     void cliente.realtime.setAuth().then(() => {
@@ -76,9 +104,13 @@ export function SincronizarRecursosMestre({ campanhaId, children }: { campanhaId
       document.removeEventListener("visibilitychange", sincronizar);
       void cliente.removeChannel(canal);
     };
-  }, [campanhaId]);
+  }, [campanhaId, receber]);
 
-  return <RecursosAoVivo.Provider value={recursos}>{children}</RecursosAoVivo.Provider>;
+  return (
+    <RecursosAoVivo.Provider value={recursos}>
+      <CondicoesAoVivo.Provider value={{ estados, receber }}>{children}</CondicoesAoVivo.Provider>
+    </RecursosAoVivo.Provider>
+  );
 }
 
 export function RecursosNoCartao({ personagemId, inicial }: { personagemId: string; inicial: RecursosFicha }) {

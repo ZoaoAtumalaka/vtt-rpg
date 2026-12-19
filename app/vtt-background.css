@@ -4,6 +4,20 @@
   --background: #100f0e;
   --foreground: #f7f2e8;
   --vtt-acento: #f1ab1e;
+  --vtt-transicao-borda: 220ms ease-out;
+  --vtt-textura-campanha:
+    linear-gradient(110deg, rgb(35 28 20 / 50%), rgb(65 48 24 / 37%) 44%, rgb(35 28 20 / 50%)),
+    #231c14 url("/imgs/papel-navbar.webp") center / cover no-repeat;
+}
+
+@layer base {
+  :where(a, button, summary, input, select, textarea, [role="button"], [class*="hover:border-"]) {
+    transition: border-color var(--vtt-transicao-borda);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --vtt-transicao-borda: 0s; }
 }
 
 html {
@@ -55,14 +69,7 @@ body:has(.vtt-inicio-pagina)::after {
 .vtt-inicio-barra,
 .vtt-auth-cartao,
 .vtt-campanha-capa {
-  background:
-    linear-gradient(
-      110deg,
-      rgb(35 28 20 / 50%),
-      rgb(65 48 24 / 37%) 44%,
-      rgb(35 28 20 / 50%)
-    ),
-    #231c14 url("/imgs/papel-navbar.webp") center / cover no-repeat;
+  background: var(--vtt-textura-campanha);
 }
 
 /* Página inicial do VTTETAS. */

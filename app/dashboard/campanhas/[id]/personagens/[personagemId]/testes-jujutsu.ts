@@ -3,7 +3,16 @@ import { atributosTecnicaJujutsu, lerTecnicaSalva } from "../novo/atributos-tecn
 import { especieComNucleos, lerNucleos, type NumeroNucleo } from "./nucleos-jujutsu";
 import { calcularProgressaoFicha } from "./progressao-jujutsu";
 
-export type Pedido = { atributo: string; pericia?: string; nucleo: NumeroNucleo };
+export type ContextoTeste = "desviar" | "ataque" | "escapar";
+export type ModoTeste = "vantagem" | "desvantagem" | "normal";
+export type Pedido = { atributo: string; pericia?: string; nucleo: NumeroNucleo;
+  contexto?: ContextoTeste; alvoFlanqueado?: boolean };
+export type MetadadosTeste = { modo: ModoTeste; dados: { faces: 20; valor: number }[]; resultadoOposto?: { alvo: number; venceu: boolean } };
+export function lerMetadadosTeste(dados: unknown): MetadadosTeste | null {
+  if (!dados || typeof dados !== "object" || !("modo" in dados) || !("dados" in dados)
+      || !["normal", "vantagem", "desvantagem"].includes(String(dados.modo)) || !Array.isArray(dados.dados)) return null;
+  return dados as MetadadosTeste;
+}
 export type Rolagem = {
   id: string;
   campanhaId: string;
@@ -27,7 +36,7 @@ export function sugerirAtributo(nome: string): AtributoJujutsu {
   return "intelecto";
 }
 
-export function modificadores(dados: unknown, { atributo, pericia, nucleo }: Pedido) {
+export function modificadores(dados: unknown, { atributo, pericia, nucleo, contexto: acao }: Pedido) {
   if (!dados || typeof dados !== "object" || ![1, 2, 3].includes(nucleo)) return null;
   const ficha = dados as Record<string, unknown>;
   const corpo = ficha.especieId === especieComNucleos;
@@ -45,12 +54,14 @@ export function modificadores(dados: unknown, { atributo, pericia, nucleo }: Ped
   if (typeof valor !== "number") return null;
   const alternativo = corpo ? lerNucleos(ficha.nucleos)[nucleo].atributos?.[comum.id] : undefined;
   const bonus = contexto.atributosFinais[comum.id] + (alternativo ?? valor) - valor;
-  if (pericia !== undefined && (typeof pericia !== "string" || !Object.hasOwn(contexto.ranks, pericia)))
+  const periciaDeCombate = (acao === "desviar" && pericia === "Reflexos")
+    || (acao === "ataque" && (pericia === "Luta" || pericia === "Pontaria"));
+  if (pericia !== undefined && (typeof pericia !== "string" || (!periciaDeCombate && !Object.hasOwn(contexto.ranks, pericia))))
     return null;
   return {
     atributo: comum.nome,
     bonus,
     pericia: pericia ?? null,
-    treino: pericia ? contexto.ranks[pericia] * 2 : 0,
+    treino: pericia ? (contexto.ranks[pericia] ?? 0) * 2 : 0,
   };
 }

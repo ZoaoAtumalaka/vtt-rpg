@@ -4,7 +4,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { atributosJujutsu } from "../novo/atributos-jujutsu";
 import { grausDeTreino } from "./progressao-jujutsu";
-import { sugerirAtributo, type Pedido, type Rolagem } from "./testes-jujutsu";
+import { lerMetadadosTeste, sugerirAtributo, type Pedido, type Rolagem } from "./testes-jujutsu";
 import { rolar, rolarDadosLivres } from "./rolar-actions";
 import { lerDadosRolagem, limiteDadosPorRolagem, type FacesDado, type ResultadoDado } from "./tipos-de-dados";
 import { MenuDados, RolagemLivre } from "./menu-dados";
@@ -18,7 +18,11 @@ export function HistoricoTestes() {
   return useContext(Historico);
 }
 
-const Mesa = createContext<null | ((atributo: string, pericia?: string) => void)>(null);
+type OpcoesTeste = Pick<Pedido, "contexto" | "alvoFlanqueado">;
+const Mesa = createContext<null | ((atributo: string, pericia?: string, opcoes?: OpcoesTeste) => Promise<boolean>)>(null);
+export function useTesteDaFicha() {
+  return useContext(Mesa);
+}
 
 export function BotaoDado({ atributo, nome, pericia }: { atributo: string; nome: string; pericia?: string }) {
   const testar = useContext(Mesa);
@@ -96,10 +100,18 @@ function Conta({ r }: { r: Rolagem }) {
       {" = "}<strong>{dados.reduce((soma, dado) => soma + dado.valor, 0)}</strong>
     </p>;
   }
+  const teste = lerMetadadosTeste(r.dados);
   return (
     <div>
       {r.pericia && r.pericia + " · "}
       {r.atributo}
+      {teste && teste.modo !== "normal" && <p>
+        {teste.modo === "vantagem" ? "Vantagem" : "Desvantagem"} · {teste.dados.map(({ valor }) => valor).join(" e ")}
+        {" · usou "}<strong>{r.dado}</strong>
+      </p>}
+      {teste?.resultadoOposto && <p>
+        Escape contra {teste.resultadoOposto.alvo} · <strong>{teste.resultadoOposto.venceu ? "Escapou" : "Continua agarrado"}</strong>
+      </p>}
       <p>
         D20 ({r.dado}) {r.bonus < 0 ? "−" : "+"} {Math.abs(r.bonus)}
         {r.pericia && " + " + r.treino} = <strong>{r.dado + r.bonus + r.treino}</strong>
@@ -337,8 +349,8 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     }
   }
 
-  function testar(atributo: string, pericia?: string) {
-    if (personagemId) void enviarRolagem(() => rolar(campanhaId, personagemId, { atributo, pericia, nucleo }));
+  async function testar(atributo: string, pericia?: string, opcoes?: OpcoesTeste) {
+    return personagemId ? enviarRolagem(() => rolar(campanhaId, personagemId, { atributo, pericia, nucleo, ...opcoes })) : false;
   }
 
   function testarDado(selecao: FacesDado[]) {

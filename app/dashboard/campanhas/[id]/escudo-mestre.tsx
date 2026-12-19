@@ -1,3 +1,4 @@
+import { condicoesJujutsu } from "./condicoes-jujutsu";
 import type { ReactNode } from "react";
 
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -105,21 +106,7 @@ export default function EscudoMestre() {
 
       <Secao titulo="Condições e Rasgos">
         <h3>Condições</h3>
-        <Tabela colunas={["Condição", "Efeito"]} linhas={[
-          ["Atordoado", "Desvantagem em Agilidade."],
-          ["Debilitado", "Desvantagem em Vigor."],
-          ["Confuso", "Desvantagem em Intelecto."],
-          ["Abalado", "Desvantagem em Emoção."],
-          ["Fraco", "Desvantagem em Luta e Pontaria."],
-          ["Pesado", "Desvantagem em Vigor e Agilidade."],
-          ["Lento", "Movimento pela metade."],
-          ["Terreno difícil", "Cada metro percorrido custa 2 m de Movimento."],
-          ["Flanqueado", "Ataques contra você têm vantagem com 2 ou mais inimigos adjacentes em lados opostos."],
-          ["Derrubado / Caído", "Desvantagem em Luta, Pontaria e ao desviar. Levantar custa 1 ação."],
-          ["Agarrado", "Movimento 0. Para escapar, gaste 1 ação e vença um teste oposto de Vigor."],
-          ["Envenenado", "Perde X PV no início de cada turno pela duração indicada na fonte."],
-          ["Sangrando", "Perde X PV atuais e máximos uma vez. Qualquer cura encerra a condição e devolve o máximo perdido."],
-        ]} />
+        <Tabela colunas={["Condição", "Efeito"]} linhas={condicoesJujutsu.map(({ nome, efeito }) => [nome, efeito])} />
         <ul>
           <li><strong>Resistência.</strong> Fortitude para condições do corpo e Vontade para as da mente. Use a DT da habilidade, 10 + bônus do atributo escolhido.</li>
           <li><strong>Duração padrão.</strong> Até o fim do próximo turno do alvo, salvo duração indicada no efeito.</li>

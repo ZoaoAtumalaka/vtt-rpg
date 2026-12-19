@@ -5,12 +5,14 @@ import { redirect } from "next/navigation";
 
 import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
+import { lerTurnoCondicoes, salvarEstadoCondicoes } from "../../efeitos-condicoes";
 import { especies } from "../novo/especies-jujutsu";
 import { bonusRecursosDaProgressao, lerProgressao } from "./progressao-jujutsu";
 import {
   calcularRecursosJujutsu,
   lerAjustesMaximos,
   lerRecursosGastos,
+  lerReducaoSangramento,
   aplicarAjusteDeRecurso,
   maximoDeAjustesPorEnvio,
   type AjusteDeRecurso,
@@ -97,7 +99,7 @@ async function salvarRecursos(
   const filtro = {
     id: personagemId,
     campanhaId,
-    participacao: { is: { campanha: { is: { sistema: "Jujutsu" } } } },
+    participacao: { is: { campanha: { is: { sistema: "Jujutsu", encerradaEm: null } } } },
     OR: [
       { usuarioId },
       { participacao: { is: { campanha: { is: { mestreId: usuarioId } } } } },
@@ -125,13 +127,27 @@ async function salvarRecursos(
           const gastos = lerRecursosGastos(dadosFicha.recursosGastos);
           const bonus = bonusRecursosDaProgressao(lerProgressao(dadosFicha.progressao));
           const ajustes = lerAjustesMaximos(dadosFicha.recursosAjustesMaximos);
-          const recursos = calcularRecursosJujutsu(especie, gastos, bonus, ajustes);
+          let reducao = lerReducaoSangramento(dadosFicha.reducaoPvSangramento);
+          const recursos = calcularRecursosJujutsu(especie, gastos, bonus, ajustes, reducao);
+          let curouSangramento = false;
 
           if (movimentos.length > 0) {
             const ajustados = movimentos.reduce(aplicarAjusteDeRecurso, recursos);
             if (ajustados === recursos) return recursos;
+            if (movimentos.some(movimento => movimento.id === "pv" && movimento.delta > 0)) {
+              const estado = await lerTurnoCondicoes(tx, personagemId);
+              if (estado.ativas.some(item => item.id === "sangrando")) {
+                await salvarEstadoCondicoes(tx, personagemId, estado, estado.ativas.filter(item => item.id !== "sangrando"));
+                curouSangramento = true;
+              }
+            }
             for (const { id } of recursosJujutsu) {
               if (ajustados[id] !== recursos[id]) gastos[id] = ajustados[id].maximo - ajustados[id].atual;
+            }
+            if (curouSangramento) {
+              reducao = 0;
+              const restaurados = calcularRecursosJujutsu(especie, gastos, bonus, ajustes);
+              gastos.pv = restaurados.pv.maximo - ajustados.pv.atual;
             }
           } else {
             const recursosBase = calcularRecursosJujutsu(especie, null, bonus);
@@ -139,10 +155,10 @@ async function salvarRecursos(
               const informado = novosMaximos.get(id);
               if (informado === undefined) continue;
               const base = recursosBase[id].maximo;
-              const novoMaximo = informado ?? base;
+              const novoMaximo = informado ?? Math.max(0, base - (id === "pv" ? reducao : 0));
               const { atual, maximo } = recursos[id];
               const novoAtual = novoMaximo < maximo ? Math.min(atual, novoMaximo) : atual;
-              ajustes[id] = novoMaximo - base;
+              ajustes[id] = informado === null ? 0 : novoMaximo - base + (id === "pv" ? reducao : 0);
               if (novoMaximo !== maximo) gastos[id] = novoMaximo - novoAtual;
             }
           }
@@ -153,6 +169,7 @@ async function salvarRecursos(
               dados: {
                 ...dadosFicha,
                 recursosGastos: gastos,
+              ...(curouSangramento && { reducaoPvSangramento: 0, alteracaoPvCondicao: crypto.randomUUID() }),
                 ...(movimentos.length === 0 && { recursosAjustesMaximos: ajustes }),
               },
             },
@@ -160,7 +177,7 @@ async function salvarRecursos(
 
           if (alterado.count !== 1) return "sem-acesso";
 
-          return calcularRecursosJujutsu(especie, gastos, bonus, ajustes);
+          return calcularRecursosJujutsu(especie, gastos, bonus, ajustes, reducao);
         },
         { isolationLevel: "Serializable" },
       );

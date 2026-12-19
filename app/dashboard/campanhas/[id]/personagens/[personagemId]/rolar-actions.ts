@@ -6,13 +6,24 @@ import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
 import { nomeDaConta } from "../../../../../../lib/supabase/conta";
 import { eSelecaoDeDados } from "./tipos-de-dados";
 import { filtroFichaJujutsu } from "./acesso-ficha-jujutsu";
-import { modificadores, type Pedido } from "./testes-jujutsu";
+import { capacidadeInventario, totalEspacos, validarItensInventario } from "../novo/equipamentos-jujutsu";
+import { modoDaCondicao } from "../../condicoes-jujutsu";
+import { lerTurnoCondicoes } from "../../efeitos-condicoes";
+import { calcularProgressaoFicha } from "./progressao-jujutsu";
+import { calcularTalentoCoringa } from "./talento-coringa";
+import { especieComNucleos } from "./nucleos-jujutsu";
+import { modificadores, type MetadadosTeste, type Pedido } from "./testes-jujutsu";
 
 export async function rolar(campanhaId: string, personagemId: string, pedido: Pedido) {
   if (typeof campanhaId !== "string" || typeof personagemId !== "string" || !pedido) return null;
   const filtro = await filtroFichaJujutsu(campanhaId, personagemId);
   if (!filtro) return null;
   return prisma.$transaction(async (tx) => {
+    const { contexto } = pedido;
+    if (contexto && !["desviar", "ataque", "escapar"].includes(contexto)) return null;
+    if (contexto === "desviar" && (pedido.atributo !== "agilidade" || pedido.pericia !== "Reflexos")) return null;
+    if (contexto === "ataque" && !["Luta", "Pontaria"].includes(pedido.pericia ?? "")) return null;
+    if (contexto === "escapar" && (pedido.atributo !== "vigor" || pedido.pericia !== undefined)) return null;
     const ficha = await tx.personagem.findFirst({
       where: { AND: [filtro, { participacao: { is: { campanha: { is: { encerradaEm: null } } } } }] },
       select: { nome: true, dados: true },
@@ -20,8 +31,24 @@ export async function rolar(campanhaId: string, personagemId: string, pedido: Pe
     if (!ficha) return null;
     const valores = modificadores(ficha.dados, pedido);
     if (!valores) return null;
+    const estado = await lerTurnoCondicoes(tx, personagemId);
+    if (contexto === "escapar" && !estado.ativas.some(item => item.id === "agarrado")) return null;
+    const fichaDados = ficha.dados as Record<string, unknown>;
+    const itens = validarItensInventario(fichaDados.itensInventario) ?? [];
+    const progressao = calcularProgressaoFicha(fichaDados);
+    const forma = fichaDados.especieId === especieComNucleos ? calcularTalentoCoringa(fichaDados, pedido.nucleo) : null;
+    const vigor = (forma?.contexto ?? progressao).atributosFinais.vigor;
+    const bemEquipado = (forma ? (forma.atual?.motivo ? null : forma.atual?.id) : fichaDados.talentoInicialId) === "bem-equipado"
+      || progressao.progressao.evolucoes.some(item => item.talentoId === "bem-equipado");
+    const cargaExcedida = typeof vigor === "number"
+      && totalEspacos(itens) > capacidadeInventario(vigor, bemEquipado ? "bem-equipado" : null);
+    const modo = modoDaCondicao(estado.ativas, pedido, cargaExcedida);
+    const valoresDados = Array.from({ length: modo === "normal" ? 1 : 2 }, () => randomInt(1, 21));
+    const dado = modo === "desvantagem" ? Math.min(...valoresDados) : Math.max(...valoresDados);
+    const meta: MetadadosTeste = { modo, dados: valoresDados.map(valor => ({ faces: 20, valor })) };
     const registro = await tx.rolagem.create({
-      data: { campanhaId, personagem: ficha.nome, ...valores, dado: randomInt(1, 21) },
+      data: { campanhaId, personagem: ficha.nome, ...valores, dado,
+        ...(modo !== "normal" ? { dados: meta } : {}) },
     });
     return { ...registro, criadaEm: registro.criadaEm.toISOString() };
   });

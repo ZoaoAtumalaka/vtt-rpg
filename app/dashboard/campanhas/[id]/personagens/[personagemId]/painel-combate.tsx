@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import JanelaFicha from "./janela-ficha";
+import { useTesteDaFicha } from "./mesa-testes";
 
 import { editarCombatePersonagem } from "../novo/actions";
 import { salvarNucleo } from "./nucleos-actions";
@@ -20,6 +21,8 @@ function exibir(numero: number) {
 }
 
 export default function PainelCombate({ campanhaId, personagemId, versao, valores, nucleo }: Props) {
+  const testar = useTesteDaFicha();
+  const [flanqueado, definirFlanqueado] = useState(false);
   const [resposta, salvar, salvando] = useActionState<string | null, FormData>(
     nucleo
       ? salvarNucleo.bind(null, campanhaId, personagemId, nucleo, "combate")
@@ -49,6 +52,20 @@ export default function PainelCombate({ campanhaId, personagemId, versao, valore
             <li>Defender é gratuito. Use Reflexos para desviar ou Fortitude para bloquear. Num Bloqueio bem-sucedido, reduza em 3 o dano que sobrou após a Defesa, até o mínimo de 0. Alguns ataques pedem Vontade.</li>
             <li>Preparar custa 1 Ação e concede +1d6 no próximo teste. Conversar e largar um item são ações simples, gratuitas.</li>
           </ul>
+          {testar && <div className="mt-3 grid gap-2">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={flanqueado} onChange={evento => definirFlanqueado(evento.target.checked)} />
+              O alvo está flanqueado
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="vtt-ficha-botao-modal"
+                onClick={() => void testar("vigor", "Luta", { contexto: "ataque", alvoFlanqueado: flanqueado })}>Atacar em Luta</button>
+              <button type="button" className="vtt-ficha-botao-modal"
+                onClick={() => void testar("agilidade", "Pontaria", { contexto: "ataque", alvoFlanqueado: flanqueado })}>Atacar em Pontaria</button>
+              <button type="button" className="vtt-ficha-botao-modal"
+                onClick={() => void testar("agilidade", "Reflexos", { contexto: "desviar" })}>Desviar</button>
+            </div>
+          </div>}
           </JanelaFicha>
           <JanelaFicha titulo="Ajustar valores">
             <form action={salvar} className="mt-3 grid gap-3">

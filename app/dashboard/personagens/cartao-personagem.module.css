@@ -13,9 +13,10 @@
   padding: .55rem;
   border: 1px solid #c89f6a55;
   border-radius: .8rem;
-  background: linear-gradient(160deg, #302419, #1c1716);
+  background: var(--vtt-textura-campanha, #231c14);
   color: #fff2df;
   text-decoration: none;
+  transition: border-color var(--vtt-transicao-borda, 220ms ease-out);
 }
 
 .cartao:hover, .cartao:focus-visible { border-color: #e3b977; }

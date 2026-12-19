@@ -281,6 +281,7 @@
     linear-gradient(90deg, #160f0f66 25%, transparent 78%);
 }
 .atalho:hover, .personagem:hover, .campanha:hover { border-color: var(--dourado); }
+.atalho, .personagem, .campanha, .previaDestaque { transition: border-color var(--vtt-transicao-borda, 220ms ease-out); }
 .atalhoTexto {
   font-size: clamp(.9rem, 1.9vw, 1.16rem);
   font-weight: 750;
@@ -348,14 +349,31 @@
 .personagemInfo .estado, .sistemaInfo .estado { color: var(--dourado); font-size: .78rem; }
 
 .sistemas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 14rem)); }
-.sistema { scroll-margin-top: 1rem; }
+.sistema { position: relative; scroll-margin-top: 1rem; }
 .sistema:target { border-color: var(--dourado); }
+.sistema::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--dourado);
+  border-radius: inherit;
+  box-shadow: inset 0 0 .55rem #efba6855;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+.sistema:hover::after, .sistema:has(a:focus-visible)::after { opacity: 1; }
+.sistemaLink { display: block; height: 100%; }
 .sistemaInfo a:hover { color: var(--dourado); }
 .capaSistema {
   aspect-ratio: 5 / 7;
   background-size: contain, cover;
   background-position: center;
   background-repeat: no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sistema::after { transition: none; }
 }
 
 @media (width < 55rem) {

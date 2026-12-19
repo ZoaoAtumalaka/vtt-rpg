@@ -1,0 +1,68 @@
+.ficha, .cartao {
+  min-width: 0;
+  padding: .55rem;
+  border: 1px solid var(--ficha-borda, #8e69484f);
+  border-radius: .5rem;
+  background: var(--ficha-base, #251c18);
+}
+.ficha { display: grid; gap: .45rem; margin-top: .55rem; }
+.ficha h3 { color: #f0ca92; font-size: .88rem; font-weight: 750; }
+.cartao { display: grid; gap: .35rem; }
+.fichaMestre { align-self: start; }
+.lista { display: grid; gap: .35rem; }
+.linha, .efeito {
+  padding: .3rem .4rem;
+  border-radius: .25rem;
+  background: linear-gradient(100deg, #23060be8, #330810ba),
+    #4e0f1b url("/imgs/textura-condicoes.webp") center / cover no-repeat;
+  color: #fff0f2;
+  overflow-wrap: anywhere;
+}
+.linha { display: flex; align-items: center; justify-content: space-between; gap: .25rem; }
+.efeito p { margin-top: .28rem; font-size: .76rem; }
+.rotulos { display: grid; min-width: 0; gap: .12rem; font-size: .79rem; }
+.rotulos small, .vazio, .rodada small { color: #e0c9ac; font-size: .72rem; }
+.rotulos strong { color: #ffb0ba; }
+.rotulos small { color: #ffccd3; }
+.acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.2rem;
+  padding: .32rem .48rem;
+  border: 1px solid #b1825866;
+  border-radius: .38rem;
+  background: #35251c;
+  color: #ffddb0;
+  font: 650 .77rem/1.15 system-ui, sans-serif;
+  cursor: pointer;
+}
+summary.acao { width: 100%; }
+.acao:disabled, .remover:disabled { opacity: .6; cursor: default; }
+.remover {
+  flex: none;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 1px solid #ff657b80;
+  border-radius: .3rem;
+  background: transparent;
+  color: #ffd6dc;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.acao:hover:not(:disabled) { background: #61412c; }
+.remover:hover:not(:disabled) { background: #a2273d; }
+.formulario { display: grid; gap: .35rem; margin-top: .35rem; min-width: 0; }
+.formulario label { display: grid; gap: .2rem; grid-template-columns: minmax(0, 1fr); font-size: .74rem; }
+.formulario :is(select, input) {
+  min-width: 0;
+  width: 100%;
+  padding: .3rem;
+  border: 1px solid #b1825866;
+  border-radius: .3rem;
+  background: #211915;
+  color: #fff1dd;
+}
+.formulario p, .erro { font-size: .72rem; overflow-wrap: anywhere; }
+.erro { color: #ffb9a6; }
+.rodada { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .5rem; }

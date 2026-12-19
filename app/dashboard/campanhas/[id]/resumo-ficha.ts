@@ -22,6 +22,7 @@ export function resumirFicha(dados: unknown) {
           ficha?.recursosGastos,
           bonusRecursosDaProgressao(progressao),
           ficha?.recursosAjustesMaximos,
+          ficha?.reducaoPvSangramento,
         )
       : null,
   };

@@ -4,6 +4,8 @@ import { prisma } from "../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
 import { formatoUuid } from "./edicao-campanha";
 import { resumirFicha } from "./resumo-ficha";
+import { lerCondicoesDosPersonagens } from "./condicoes-dados";
+import { condicoesVazias } from "./condicoes-jujutsu";
 
 export async function lerRecursosAoVivo(campanhaId: string, personagens?: string[]) {
   if (typeof campanhaId !== "string" || !formatoUuid.test(campanhaId)
@@ -24,8 +26,9 @@ export async function lerRecursosAoVivo(campanhaId: string, personagens?: string
     select: { id: true, dados: true },
   });
 
+  const condicoes = personagens ? undefined : await lerCondicoesDosPersonagens(fichas.map(({ id }) => id));
   return Object.fromEntries(fichas.map(({ id, dados }) => {
     const { recursos, restricaoCelestial } = resumirFicha(dados);
-    return [id, { recursos, restricaoCelestial }] as const;
+    return [id, { recursos, restricaoCelestial, condicoes: condicoes ? condicoes[id] ?? condicoesVazias : undefined }] as const;
   }));
 }
