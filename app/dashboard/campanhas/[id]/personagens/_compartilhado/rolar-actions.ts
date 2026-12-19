@@ -5,14 +5,14 @@ import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
 import { nomeDaConta } from "../../../../../../lib/supabase/conta";
 import { eSelecaoDeDados } from "./tipos-de-dados";
-import { filtroFichaJujutsu } from "./acesso-ficha-jujutsu";
-import { capacidadeInventario, totalEspacos, validarItensInventario } from "../novo/equipamentos-jujutsu";
+import { filtroFichaJujutsu } from "../_sistemas/jujutsu/ficha/acesso-ficha-jujutsu";
+import { capacidadeInventario, totalEspacos, validarItensInventario } from "../_sistemas/jujutsu/criacao/equipamentos-jujutsu";
 import { modoDaCondicao } from "../../condicoes-jujutsu";
 import { lerTurnoCondicoes } from "../../efeitos-condicoes";
-import { calcularProgressaoFicha } from "./progressao-jujutsu";
-import { calcularTalentoCoringa } from "./talento-coringa";
-import { especieComNucleos } from "./nucleos-jujutsu";
-import { modificadores, type MetadadosTeste, type Pedido } from "./testes-jujutsu";
+import { calcularProgressaoFicha } from "../_sistemas/jujutsu/ficha/progressao-jujutsu";
+import { calcularTalentoCoringa } from "../_sistemas/jujutsu/ficha/talento-coringa";
+import { especieComNucleos } from "../_sistemas/jujutsu/ficha/nucleos-jujutsu";
+import { modificadores, type MetadadosTeste, type Pedido } from "../_sistemas/jujutsu/ficha/testes-jujutsu";
 
 export async function rolar(campanhaId: string, personagemId: string, pedido: Pedido) {
   if (typeof campanhaId !== "string" || typeof personagemId !== "string" || !pedido) return null;

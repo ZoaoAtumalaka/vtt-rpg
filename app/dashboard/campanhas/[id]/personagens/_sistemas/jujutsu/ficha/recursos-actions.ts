@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { prisma } from "../../../../../../lib/prisma";
-import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
-import { lerTurnoCondicoes, salvarEstadoCondicoes } from "../../efeitos-condicoes";
-import { especies } from "../novo/especies-jujutsu";
+import { prisma } from "../../../../../../../../lib/prisma";
+import { criarClienteSupabase } from "../../../../../../../../lib/supabase/server";
+import { lerTurnoCondicoes, salvarEstadoCondicoes } from "../../../../efeitos-condicoes";
+import { especies } from "../criacao/especies-jujutsu";
 import { bonusRecursosDaProgressao, lerProgressao } from "./progressao-jujutsu";
 import {
   calcularRecursosJujutsu,

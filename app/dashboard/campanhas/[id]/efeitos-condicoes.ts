@@ -5,7 +5,7 @@ import {
   condicoesVazias, type AtualizacaoCondicoes, type CondicaoAtiva, type EstadoCondicoes,
 } from "./condicoes-jujutsu";
 import { resumirFicha } from "./resumo-ficha";
-import { lerReducaoSangramento, lerRecursosGastos } from "./personagens/[personagemId]/recursos-jujutsu";
+import { lerReducaoSangramento, lerRecursosGastos } from "./personagens/_sistemas/jujutsu/ficha/recursos-jujutsu";
 
 type Turno = EstadoCondicoes & { turnos: number; emTurno: boolean };
 

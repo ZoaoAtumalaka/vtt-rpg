@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
 
-import JanelaFicha from "./janela-ficha";
+import JanelaFicha from "../../../_compartilhado/janela-ficha";
 import { ajustarRecursoPersonagem, ajustarRecursosEmLote } from "./recursos-actions";
 import {
   aplicarAjusteDeRecurso,

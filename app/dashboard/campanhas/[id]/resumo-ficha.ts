@@ -1,7 +1,7 @@
-import { especies } from "./personagens/novo/especies-jujutsu";
-import { estilosJujutsu } from "./personagens/novo/estilos-jujutsu";
-import { bonusRecursosDaProgressao, lerProgressao } from "./personagens/[personagemId]/progressao-jujutsu";
-import { calcularRecursosJujutsu } from "./personagens/[personagemId]/recursos-jujutsu";
+import { especies } from "./personagens/_sistemas/jujutsu/criacao/especies-jujutsu";
+import { estilosJujutsu } from "./personagens/_sistemas/jujutsu/criacao/estilos-jujutsu";
+import { bonusRecursosDaProgressao, lerProgressao } from "./personagens/_sistemas/jujutsu/ficha/progressao-jujutsu";
+import { calcularRecursosJujutsu } from "./personagens/_sistemas/jujutsu/ficha/recursos-jujutsu";
 
 export function resumirFicha(dados: unknown) {
   const ficha = dados && typeof dados === "object" && !Array.isArray(dados)

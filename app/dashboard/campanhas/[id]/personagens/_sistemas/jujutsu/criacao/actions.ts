@@ -4,11 +4,11 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import type { Prisma } from "../../../../../../generated/prisma/client";
-import { prisma } from "../../../../../../lib/prisma";
-import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
-import { lerIdRetrato } from "../../../../../../lib/retrato-personagem";
-import { apagarRetrato, salvarRetrato, validarRetrato } from "../../../../../../lib/retratos-storage";
+import type { Prisma } from "../../../../../../../../generated/prisma/client";
+import { prisma } from "../../../../../../../../lib/prisma";
+import { criarClienteSupabase } from "../../../../../../../../lib/supabase/server";
+import { lerIdRetrato } from "../../../../../../../../lib/retrato-personagem";
+import { apagarRetrato, salvarRetrato, validarRetrato } from "../../../../../../../../lib/retratos-storage";
 import { atributosJujutsu, bonusIniciais } from "./atributos-jujutsu";
 import {
   atributosTecnicaJujutsu,
@@ -17,9 +17,9 @@ import {
   motivoBloqueioComTecnica,
   validarAtributosTecnica,
 } from "./atributos-tecnica-jujutsu";
-import { lerProgressao } from "../[personagemId]/progressao-jujutsu";
-import { especieComNucleos, lerNucleos } from "../[personagemId]/nucleos-jujutsu";
-import { lerAjustesDoFormulario } from "../[personagemId]/combate-jujutsu";
+import { lerProgressao } from "../ficha/progressao-jujutsu";
+import { especieComNucleos, lerNucleos } from "../ficha/nucleos-jujutsu";
+import { lerAjustesDoFormulario } from "../ficha/combate-jujutsu";
 import { lerDetalhesDoFormulario } from "./detalhes-personagem";
 import { pacotesEquipamentoJujutsu } from "./equipamentos-jujutsu";
 import { especies } from "./especies-jujutsu";

@@ -1,4 +1,4 @@
-import { gruposDeTalentosIniciais, type TalentoJujutsu } from "../novo/estilos-jujutsu";
+import { gruposDeTalentosIniciais, type TalentoJujutsu } from "../criacao/estilos-jujutsu";
 import { lerNucleos, numerosNucleos, type NumeroNucleo } from "./nucleos-jujutsu";
 import { calcularProgressaoFicha, motivoTalentoDaEvolucao } from "./progressao-jujutsu";
 

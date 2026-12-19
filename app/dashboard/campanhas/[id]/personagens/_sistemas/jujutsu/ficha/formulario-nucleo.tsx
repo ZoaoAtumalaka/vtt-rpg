@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { atributosJujutsu, bonusIniciais } from "../novo/atributos-jujutsu";
-import JanelaFicha from "./janela-ficha";
+import { atributosJujutsu, bonusIniciais } from "../criacao/atributos-jujutsu";
+import JanelaFicha from "../../../_compartilhado/janela-ficha";
 import { salvarNucleo } from "./nucleos-actions";
 import { limiteNomeNucleo, type NumeroNucleo } from "./nucleos-jujutsu";
 

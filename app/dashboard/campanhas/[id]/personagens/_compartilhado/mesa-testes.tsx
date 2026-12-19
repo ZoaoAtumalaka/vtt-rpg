@@ -2,9 +2,9 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { atributosJujutsu } from "../novo/atributos-jujutsu";
-import { grausDeTreino } from "./progressao-jujutsu";
-import { lerMetadadosTeste, sugerirAtributo, type Pedido, type Rolagem } from "./testes-jujutsu";
+import { atributosJujutsu } from "../_sistemas/jujutsu/criacao/atributos-jujutsu";
+import { grausDeTreino } from "../_sistemas/jujutsu/ficha/progressao-jujutsu";
+import { lerMetadadosTeste, sugerirAtributo, type Pedido, type Rolagem } from "../_sistemas/jujutsu/ficha/testes-jujutsu";
 import { rolar, rolarDadosLivres } from "./rolar-actions";
 import { lerDadosRolagem, limiteDadosPorRolagem, type FacesDado, type ResultadoDado } from "./tipos-de-dados";
 import { MenuDados, RolagemLivre } from "./menu-dados";

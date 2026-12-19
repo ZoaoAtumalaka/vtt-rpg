@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
-import { comprimirRetrato } from "../../../../../../lib/comprimir-retrato";
+import { comprimirRetrato } from "../../../../../../../../lib/comprimir-retrato";
 
-import DetalhesEspecie from "../detalhes-especie";
+import DetalhesEspecie from "./detalhes-especie";
 import { criarPersonagem, editarPersonagem } from "./actions";
 import {
   atributosJujutsu,
@@ -49,7 +49,7 @@ import {
 
 import { lerPeculiaridade, peculiaridadesJujutsu } from "./peculiaridades-jujutsu";
 
-import { especieComNucleos } from "../[personagemId]/nucleos-jujutsu";
+import { especieComNucleos } from "../ficha/nucleos-jujutsu";
 
 const etapasCriacao = [
   "identidade",

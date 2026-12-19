@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import JanelaFicha from "./janela-ficha";
-import { useTesteDaFicha } from "./mesa-testes";
+import JanelaFicha from "../../../_compartilhado/janela-ficha";
+import { useTesteDaFicha } from "../../../_compartilhado/mesa-testes";
 
-import { editarCombatePersonagem } from "../novo/actions";
+import { editarCombatePersonagem } from "../criacao/actions";
 import { salvarNucleo } from "./nucleos-actions";
 import { type calcularCombate } from "./combate-jujutsu";
 

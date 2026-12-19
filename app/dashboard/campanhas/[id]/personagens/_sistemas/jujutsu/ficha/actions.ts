@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "../../../../../../lib/prisma";
-import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
+import { prisma } from "../../../../../../../../lib/prisma";
+import { criarClienteSupabase } from "../../../../../../../../lib/supabase/server";
 
 const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 

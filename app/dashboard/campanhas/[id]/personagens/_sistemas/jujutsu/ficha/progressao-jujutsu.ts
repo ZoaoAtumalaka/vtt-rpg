@@ -1,14 +1,14 @@
-import { atributosJujutsu } from "../novo/atributos-jujutsu";
+import { atributosJujutsu } from "../criacao/atributos-jujutsu";
 import {
   atributosTecnicaJujutsu, atributosTecnicaZerados, calcularAtributosTecnica,
   lerTecnicaSalva,
-} from "../novo/atributos-tecnica-jujutsu";
+} from "../criacao/atributos-tecnica-jujutsu";
 import {
   estilosJujutsu, prepararPericiasDoEstilo, talentosGeraisJujutsu,
-} from "../novo/estilos-jujutsu";
-import { bonusDaOrigem, lerEscolhasOrigem, origensJujutsu, periciasDaOrigem } from "../novo/origens-jujutsu";
+} from "../criacao/estilos-jujutsu";
+import { bonusDaOrigem, lerEscolhasOrigem, origensJujutsu, periciasDaOrigem } from "../criacao/origens-jujutsu";
 
-import { lerAtributosDaRestricao } from "../novo/peculiaridades-jujutsu";
+import { lerAtributosDaRestricao } from "../criacao/peculiaridades-jujutsu";
 
 import { especieComNucleos, lerNucleos } from "./nucleos-jujutsu";
 

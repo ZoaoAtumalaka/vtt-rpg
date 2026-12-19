@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { totalEspacos, validarItensInventario, type ItemInventario } from "../novo/equipamentos-jujutsu";
+import { totalEspacos, validarItensInventario, type ItemInventario } from "../criacao/equipamentos-jujutsu";
 import { salvarInventarioPersonagem } from "./inventario-actions";
-import PainelRecolhivel from "./painel-recolhivel";
+import PainelRecolhivel from "../../../_compartilhado/painel-recolhivel";
 
 type Linha = Omit<ItemInventario, "quantidade" | "espacos"> & {
   quantidade: string;

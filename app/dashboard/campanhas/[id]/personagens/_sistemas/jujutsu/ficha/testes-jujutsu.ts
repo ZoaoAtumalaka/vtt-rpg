@@ -1,5 +1,5 @@
-import { atributosJujutsu, type AtributoJujutsu } from "../novo/atributos-jujutsu";
-import { atributosTecnicaJujutsu, lerTecnicaSalva } from "../novo/atributos-tecnica-jujutsu";
+import { atributosJujutsu, type AtributoJujutsu } from "../criacao/atributos-jujutsu";
+import { atributosTecnicaJujutsu, lerTecnicaSalva } from "../criacao/atributos-tecnica-jujutsu";
 import { especieComNucleos, lerNucleos, type NumeroNucleo } from "./nucleos-jujutsu";
 import { calcularProgressaoFicha } from "./progressao-jujutsu";
 

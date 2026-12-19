@@ -1,4 +1,4 @@
-import type { ContextoTeste, ModoTeste } from "./personagens/[personagemId]/testes-jujutsu";
+import type { ContextoTeste, ModoTeste } from "./personagens/_sistemas/jujutsu/ficha/testes-jujutsu";
 
 export const condicoesJujutsu = [
   { id: "atordoado", nome: "Atordoado", efeito: "Desvantagem em Agilidade." },

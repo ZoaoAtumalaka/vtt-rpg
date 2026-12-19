@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "../../../../../../lib/prisma";
-import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
+import { prisma } from "../../../../../../../../lib/prisma";
+import { criarClienteSupabase } from "../../../../../../../../lib/supabase/server";
 import {
   calcularProgressaoFicha, expPorNivel, nivelMaximo, validarEvolucao,
 } from "./progressao-jujutsu";

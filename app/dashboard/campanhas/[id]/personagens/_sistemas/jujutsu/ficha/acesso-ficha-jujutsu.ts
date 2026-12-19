@@ -2,7 +2,7 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 
-import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
+import { criarClienteSupabase } from "../../../../../../../../lib/supabase/server";
 
 const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 

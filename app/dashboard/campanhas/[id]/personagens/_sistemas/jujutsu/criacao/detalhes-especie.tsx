@@ -1,4 +1,4 @@
-import type { especies } from "./novo/especies-jujutsu";
+import type { especies } from "./especies-jujutsu";
 
 type Props = {
   especie: (typeof especies)[number];

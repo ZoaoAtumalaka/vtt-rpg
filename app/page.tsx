@@ -12,8 +12,8 @@ const sistemas = [
   },
   {
     nome: "Yacidia RPG",
-    estado: "Em desenvolvimento",
-    descricao: "Um sistema autoral em preparação, com ficha e regras próprias.",
+    estado: "Em teste",
+    descricao: "Sistema autoral com criação de personagem e ficha básica.",
     imagem: "/imgs/vtt-sistemas/yacidia_foda.jpg",
     alt: "Ruínas de pedra à beira da água, entre névoa azul e luz dourada",
     tom: "verde",

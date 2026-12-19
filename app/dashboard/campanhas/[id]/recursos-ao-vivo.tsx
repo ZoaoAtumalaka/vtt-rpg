@@ -4,7 +4,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { lerRecursosAoVivo } from "./recursos-ao-vivo-actions";
 import type { ResumoFicha } from "./resumo-ficha";
-import { recursosJujutsu } from "./personagens/[personagemId]/recursos-jujutsu";
+import { recursosJujutsu } from "./personagens/_sistemas/jujutsu/ficha/recursos-jujutsu";
 import type { AtualizacaoCondicoes, EstadoCondicoes } from "./condicoes-jujutsu";
 
 type RecursosFicha = Pick<ResumoFicha, "recursos" | "restricaoCelestial">;

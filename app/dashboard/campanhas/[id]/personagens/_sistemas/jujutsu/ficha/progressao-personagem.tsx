@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { atributosJujutsu } from "../novo/atributos-jujutsu";
-import { atributosTecnicaJujutsu } from "../novo/atributos-tecnica-jujutsu";
+import { atributosJujutsu } from "../criacao/atributos-jujutsu";
+import { atributosTecnicaJujutsu } from "../criacao/atributos-tecnica-jujutsu";
 import { confirmarEvolucao, ganharExperiencia, removerExperiencia } from "./progressao-actions";
 import {
   expPorNivel, grausDeTreino, modificadoresHorizontais, motivoTalentoDaEvolucao,

@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "../../../../../../lib/prisma";
-import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
-import { validarItensInventario } from "../novo/equipamentos-jujutsu";
+import { prisma } from "../../../../../../../../lib/prisma";
+import { criarClienteSupabase } from "../../../../../../../../lib/supabase/server";
+import { validarItensInventario } from "../criacao/equipamentos-jujutsu";
 
 const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 

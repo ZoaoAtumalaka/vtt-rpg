@@ -1,4 +1,4 @@
-import { atributosJujutsu, bonusIniciais, type AtributoJujutsu } from "../novo/atributos-jujutsu";
+import { atributosJujutsu, bonusIniciais, type AtributoJujutsu } from "../criacao/atributos-jujutsu";
 import { lerAjustesCombate, type ValoresCombate } from "./combate-jujutsu";
 
 export const especieComNucleos = "corpo-amaldicoado";

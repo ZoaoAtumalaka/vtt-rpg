@@ -3,8 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
-import { prisma } from "../../../../../../lib/prisma";
-import { lerTecnicaSalva } from "../novo/atributos-tecnica-jujutsu";
+import { prisma } from "../../../../../../../../lib/prisma";
+import { lerTecnicaSalva } from "../criacao/atributos-tecnica-jujutsu";
 import { filtroFichaJujutsu } from "./acesso-ficha-jujutsu";
 import { calcularProgressaoFicha } from "./progressao-jujutsu";
 import { camposShikigami, lerShikigamis, talentoDeShikigami, type CampoShikigami } from "./shikigamis-jujutsu";

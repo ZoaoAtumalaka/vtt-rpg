@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { alterarCondicoes, lerCondicoesDaFicha, levantarPersonagem } from "./condicoes-actions";
 import { condicoesJujutsu, movimentoComCondicoes, regraCondicao, textoDuracao, type CondicaoAtiva, type EstadoCondicoes } from "./condicoes-jujutsu";
-import { useTesteDaFicha } from "./personagens/[personagemId]/mesa-testes";
+import { useTesteDaFicha } from "./personagens/_compartilhado/mesa-testes";
 import { useCondicoesDoPainel } from "./recursos-ao-vivo";
 import styles from "./condicoes.module.css";
 

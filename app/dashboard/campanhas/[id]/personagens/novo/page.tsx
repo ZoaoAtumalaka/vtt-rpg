@@ -5,15 +5,16 @@ import { Suspense } from "react";
 
 import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
-import FormularioPersonagem from "./formulario-personagem";
-import "../[personagemId]/ficha-visual.css";
-import "./criacao-visual.css";
+import { sistemasCampanha } from "../../../nova/sistemas-campanha";
+import { formatoUuid } from "../../edicao-campanha";
+import FormularioYacidia from "../_sistemas/yacidia/formulario";
+import FormularioPersonagem from "../_sistemas/jujutsu/criacao/formulario-personagem";
+import "../_compartilhado/ficha-visual.css";
+import "../_compartilhado/criacao-visual.css";
 
 type Props = {
   params: Promise<{ id: string }>;
 };
-
-const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 async function CriacaoPersonagem({ params }: Props) {
   await connection();
@@ -53,7 +54,7 @@ async function CriacaoPersonagem({ params }: Props) {
           )}
         </div>
         <p className="vtt-criacao-sistema">
-          {campanha.sistema === "Jujutsu" ? "Jujutsu Kaisen Kegare" : campanha.sistema}
+          {sistemasCampanha.find(sistema => sistema.id === campanha.sistema)?.nome ?? campanha.sistema}
         </p>
       </header>
 
@@ -62,6 +63,8 @@ async function CriacaoPersonagem({ params }: Props) {
           <p>Esta campanha foi encerrada e não aceita novos personagens.</p>
         ) : campanha.sistema === "Jujutsu" ? (
           <FormularioPersonagem campanhaId={id} />
+        ) : campanha.sistema === "Yacidia" ? (
+          <FormularioYacidia campanhaId={id} />
         ) : (
           <p>A criação de personagens para este sistema ainda está em desenvolvimento.</p>
         )}

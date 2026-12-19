@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import type { Prisma } from "../../../../../../generated/prisma/client";
-import { prisma } from "../../../../../../lib/prisma";
-import { lerTecnicaSalva } from "../novo/atributos-tecnica-jujutsu";
+import type { Prisma } from "../../../../../../../../generated/prisma/client";
+import { prisma } from "../../../../../../../../lib/prisma";
+import { lerTecnicaSalva } from "../criacao/atributos-tecnica-jujutsu";
 import { filtroFichaJujutsu } from "./acesso-ficha-jujutsu";
 import { custoMinimoExpansaoHorizontal, lerProgressao, nivelMaximo, tetoDaHabilidade } from "./progressao-jujutsu";
 

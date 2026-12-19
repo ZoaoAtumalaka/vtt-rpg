@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import { editarDetalhesPersonagem } from "../novo/actions";
-import PainelRecolhivel from "./painel-recolhivel";
-import { camposDetalhes, type DetalhesPersonagem } from "../novo/detalhes-personagem";
+import { editarDetalhesPersonagem } from "../criacao/actions";
+import PainelRecolhivel from "../../../_compartilhado/painel-recolhivel";
+import { camposDetalhes, type DetalhesPersonagem } from "../criacao/detalhes-personagem";
 
 type Props = {
   campanhaId: string;

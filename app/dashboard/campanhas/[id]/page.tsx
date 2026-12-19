@@ -1,4 +1,4 @@
-import { HistoricoTestes, MesaTestes } from "./personagens/[personagemId]/mesa-testes";
+import { HistoricoTestes, MesaTestes } from "./personagens/_compartilhado/mesa-testes";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -14,7 +14,7 @@ import ResumoPersonagensMestre from "./resumo-personagens-mestre";
 import MundoCampanha from "./mundo-campanha";
 import PainelMestre from "./painel-mestre";
 import { formatoUuid } from "./edicao-campanha";
-import "./personagens/[personagemId]/rolagens-visual.css";
+import "./personagens/_compartilhado/rolagens-visual.css";
 import "./campanha-visual.css";
 
 type Props = {

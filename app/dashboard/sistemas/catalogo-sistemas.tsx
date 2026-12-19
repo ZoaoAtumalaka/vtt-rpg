@@ -24,7 +24,7 @@ export default function CatalogoSistemas({ resumo = false }: { resumo?: boolean 
               <Titulo>{resumo && !material
                 ? <Link href={`/dashboard/sistemas#${id}`}>{sistema.nome}</Link>
                 : sistema.nome}</Titulo>
-              {!sistema.disponivel && <p className={styles.estado}>Em desenvolvimento</p>}
+              {sistema.id === "Yacidia" && <p className={styles.estado}>Em teste</p>}
             </div>
           </>
         );

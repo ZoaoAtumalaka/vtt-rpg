@@ -1,4 +1,4 @@
-import { talentosDaTecnica, type ValoresTecnica } from "../novo/atributos-tecnica-jujutsu";
+import { talentosDaTecnica, type ValoresTecnica } from "../criacao/atributos-tecnica-jujutsu";
 
 export const camposShikigami = [
   { id: "nome", nome: "Nome", limite: 80 },

@@ -1,0 +1,87 @@
+.pagina { width: min(100%, 100rem); }
+
+.cabecalho { align-items: center; }
+
+.editar {
+  align-self: center;
+  justify-self: start;
+  padding: .55rem .8rem;
+  border-radius: .6rem;
+  background: var(--vtt-acento, #f1ab1e);
+  color: #231707;
+  font-weight: 700;
+  text-align: center;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr);
+  gap: .75rem;
+}
+
+.coluna, .campos, .narrativa { display: grid; gap: .75rem; align-content: start; min-width: 0; }
+
+.campos {
+  padding: .8rem;
+  border: 1px solid #665139;
+  border-radius: .7rem;
+}
+
+.campos legend { padding-inline: .35rem; }
+.campos p, .campos small, .pericia small { color: #dfcdb2; font-size: .85rem; }
+.campos label { display: grid; align-content: start; gap: .3rem; min-width: 0; overflow-wrap: anywhere; }
+
+.grade, .gradeNumeros, .recursos, .identidade {
+  display: grid;
+  gap: .6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.gradeNumeros { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+.coluna .gradeNumeros { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+
+.botaoRolar {
+  justify-self: start;
+  border: 1px solid #8b7150;
+  border-radius: .55rem;
+  padding: .45rem .65rem;
+  color: #ffe0a1;
+  cursor: pointer;
+}
+
+.erro { color: #ffb9b9; }
+
+.retrato {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin-bottom: .75rem;
+  border: 1px solid #665139;
+  border-radius: .75rem;
+  background: radial-gradient(ellipse at 50% 15%, #59402a, #1a1511 78%);
+  color: #ffe0a1;
+  font-size: clamp(2.25rem, 7vw, 5rem);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.identidade dt { color: #dfcdb2; font-size: .85rem; }
+.identidade dd { font-weight: 650; overflow-wrap: anywhere; }
+.recursos dt { color: var(--tom-recurso); }
+.recursos dd { font-weight: 700; }
+.recursos [data-recurso="brasa"] { --tom-recurso: #ffd28c; --fundo-barra: #9a5724; }
+
+.pericia { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.pericia small { display: block; }
+.pericia dd { color: #ffe0a1; font-weight: 700; white-space: nowrap; }
+.narrativa dt { font-weight: 700; }
+.narrativa dd { margin-top: .2rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 44rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .retrato { max-width: 12rem; }
+}
+
+@media (max-width: 32rem) {
+  .pagina .cabecalho { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+}
