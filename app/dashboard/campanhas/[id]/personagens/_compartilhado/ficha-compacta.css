@@ -238,7 +238,6 @@
   .vtt-ficha-detalhe-peculiaridade) .vtt-ficha-recolhivel-conteudo {
   font: .8rem/1.45 system-ui, sans-serif;
 }
-.vtt-ficha-ampla .vtt-ficha-tecnica-prosa p { max-inline-size: 95ch }
 .vtt-ficha-ampla .vtt-ficha-tecnica-prosa article > header p { font-size: .72rem }
 .vtt-ficha-ampla .vtt-ficha-tecnica-prosa article > header button { min-height: 2rem }
 .vtt-ficha-ampla :is(.vtt-ficha-talentos, .vtt-ficha-tecnica-prosa) .vtt-ficha-item { padding: .5rem .58rem }
