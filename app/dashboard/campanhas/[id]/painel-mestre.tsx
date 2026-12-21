@@ -21,7 +21,7 @@ export default async function PainelMestre({ campanhaId, usuarioId, encerrada }:
           <FormularioAnotacoesMestre campanhaId={campanhaId} texto={anotacoes?.conteudo ?? ""} versao={anotacoes?.versao ?? 0} />
         )}
       </div>
-      <EscudoMestre sistema={campanha.sistema} />
+      {campanha.sistema !== "Generico" && <EscudoMestre sistema={campanha.sistema} />}
     </section>
   );
 }

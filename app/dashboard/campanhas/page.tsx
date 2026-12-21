@@ -49,7 +49,7 @@ async function ListaCampanhas({ usuarioId }: { usuarioId: string }) {
                 </p>
 
                 <h2 className="break-words text-xl font-bold">{campanha.nome}</h2>
-                <p className="break-words text-[#d2c6b5]">{campanha.sistema}</p>
+                <p className="break-words text-[#d2c6b5]">{campanha.sistema === "Generico" ? "Sistema Genérico" : campanha.sistema}</p>
 
                 {campanha.sinopse && (
                   <p className="mt-3 line-clamp-3 break-words text-sm">{campanha.sinopse}</p>

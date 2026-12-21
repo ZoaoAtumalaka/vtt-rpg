@@ -73,9 +73,9 @@ export async function rolarDadosLivres(campanhaId: string, selecao: number[], pe
         encerradaEm: null,
         OR: [{ mestreId: usuarioId }, { participacoes: { some: { usuarioId } } }],
       },
-      select: { mestreId: true, sistema: true },
+      select: { mestreId: true, sistema: true, modeloGenerico: true },
     });
-    if (!campanha) return null;
+    if (!campanha || (campanha.sistema === "Generico" && !campanha.modeloGenerico)) return null;
 
     const mestre = campanha.mestreId === usuarioId;
     let personagem = mestre ? "Mestre" : nomeDaConta(data.claims.user_metadata?.nome) || "Jogador";

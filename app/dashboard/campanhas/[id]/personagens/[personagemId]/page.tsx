@@ -6,6 +6,8 @@ import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
 import { formatoUuid } from "../../edicao-campanha";
 import FichaJujutsu from "../_sistemas/jujutsu/ficha/ficha";
+import FichaGenerica from "../_sistemas/generico/ficha";
+import { validarModelo } from "../_sistemas/generico/modelo";
 import FichaYacidia from "../_sistemas/yacidia/ficha";
 import "../_compartilhado/ficha-visual.css";
 import "../_compartilhado/rolagens-visual.css";
@@ -51,7 +53,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
       dados: true,
       participacao: {
         select: {
-          campanha: { select: { nome: true, sistema: true, encerradaEm: true, mestreId: true } },
+          campanha: { select: { nome: true, sistema: true, encerradaEm: true, mestreId: true, modeloGenerico: true } },
         },
       },
     },
@@ -63,6 +65,12 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
 
   const campanha = personagem.participacao.campanha;
   const consulta = await searchParams;
+  if (campanha.sistema === "Generico") {
+    const modelo = validarModelo(campanha.modeloGenerico);
+    if (!modelo) notFound();
+    return <FichaGenerica campanhaId={campanhaId} campanhaNome={campanha.nome} modelo={modelo}
+      personagem={personagem} encerrada={Boolean(campanha.encerradaEm)}/>;
+  }
   if (campanha.sistema === "Yacidia") {
     return (
       <FichaYacidia campanhaId={campanhaId} campanha={campanha} personagem={personagem}

@@ -6,6 +6,8 @@ import { atributosJujutsu } from "../_sistemas/jujutsu/criacao/atributos-jujutsu
 import { grausDeTreino } from "../_sistemas/jujutsu/ficha/progressao-jujutsu";
 import { lerMetadadosTeste, sugerirAtributo, type Pedido, type Rolagem } from "../_sistemas/jujutsu/ficha/testes-jujutsu";
 import { rolar, rolarDadosLivres } from "./rolar-actions";
+import { rolarGenerico } from "../_sistemas/generico/actions";
+import { lerRolagemGenerica } from "../_sistemas/generico/modelo";
 import { rolarYacidia } from "../_sistemas/yacidia/rolar-actions";
 import { eModoYacidia, lerTesteYacidia, type ModoYacidia } from "../_sistemas/yacidia/testes";
 import { lerDadosRolagem, limiteDadosPorRolagem, type FacesDado, type ResultadoDado } from "./tipos-de-dados";
@@ -102,6 +104,15 @@ function Conta({ r }: { r: Rolagem }) {
       {" = "}<strong>{dados.reduce((soma, dado) => soma + dado.valor, 0)}</strong>
     </p>;
   }
+  const generico = lerRolagemGenerica(r.dados);
+  if (generico) {
+    const modo = { soma: "Soma", maior: "Maior dado", menor: "Menor dado", sucessos: "Sucessos" }[generico.modo];
+    return <div><p>{r.atributo} · {modo}</p><p>
+      {generico.dados.map(d => `d${d.faces} (${d.valor})`).join(" · ")}
+      {generico.modo === "sucessos" ? ` · ≥ ${generico.alvo}` : ` ${r.bonus < 0 ? "−" : "+"} ${Math.abs(r.bonus)}`}
+      {" = "}<strong>{generico.total}</strong>
+    </p></div>;
+  }
   const yacidia = lerTesteYacidia(r.dados);
   if (yacidia) {
     return (
@@ -155,7 +166,7 @@ type Props = {
   painelMestre?: boolean;
   dadosLivres?: boolean;
   dadosFlutuantes?: boolean;
-  sistema?: "Jujutsu" | "Yacidia";
+  sistema?: "Jujutsu" | "Yacidia" | "Generico";
   children?: ReactNode;
 };
 type DadoAtivo = {
@@ -374,6 +385,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
 
   async function testar(atributo: string, pericia?: string, opcoes?: OpcoesTeste) {
     if (!personagemId) return false;
+    if (sistema === "Generico") return enviarRolagem(() => rolarGenerico(campanhaId, personagemId, atributo));
     return enviarRolagem(() => sistema === "Yacidia"
       ? rolarYacidia(campanhaId, personagemId, atributo, pericia, modoYacidia)
       : rolar(campanhaId, personagemId, { atributo, pericia, nucleo, ...opcoes }));

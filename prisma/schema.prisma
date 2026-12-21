@@ -24,6 +24,9 @@ model Campanha {
   rolagens      Rolagem[]
   paginasMundo  PaginaMundo[]
   anotacoesMestre AnotacoesMestre?
+  modeloGenerico Json?
+  rascunhoGenerico Json?
+  revisaoModeloGenerico Int @default(0)
 }
 
 model Participacao {

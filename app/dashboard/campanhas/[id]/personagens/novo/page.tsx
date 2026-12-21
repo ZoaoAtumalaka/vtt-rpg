@@ -7,6 +7,10 @@ import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
 import { sistemasCampanha } from "../../../nova/sistemas-campanha";
 import { formatoUuid } from "../../edicao-campanha";
+import FichaGenerica from "../_sistemas/generico/ficha";
+import { validarModelo } from "../_sistemas/generico/modelo";
+import "../_compartilhado/ficha-compacta.css";
+import "../_compartilhado/rolagens-visual.css";
 import CriacaoYacidia from "../_sistemas/yacidia/criacao";
 import FormularioPersonagem from "../_sistemas/jujutsu/criacao/formulario-personagem";
 import "../_compartilhado/ficha-visual.css";
@@ -31,13 +35,17 @@ async function CriacaoPersonagem({ params }: Props) {
   const campanha = await prisma.campanha.findFirst({
     where: {
       id,
-      mestreId: { not: usuarioId },
-      participacoes: { some: { usuarioId } },
+      OR: [{ mestreId: { not: usuarioId }, participacoes: { some: { usuarioId } } }, { mestreId: usuarioId, sistema: "Generico" }],
     },
-    select: { nome: true, sistema: true, sinopse: true, encerradaEm: true },
+    select: { nome: true, sistema: true, sinopse: true, encerradaEm: true, modeloGenerico: true },
   });
 
   if (!campanha) notFound();
+  if (campanha.sistema === "Generico") {
+    const modelo = validarModelo(campanha.modeloGenerico);
+    if (!modelo || campanha.encerradaEm) redirect(`/dashboard/campanhas/${id}`);
+    return <FichaGenerica campanhaId={id} campanhaNome={campanha.nome} modelo={modelo}/>;
+  }
 
   return (
     <main className="vtt-ficha vtt-criacao">

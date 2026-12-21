@@ -5,6 +5,7 @@ import styles from "../../personagens/cartao-personagem.module.css";
 import { formatoUuid } from "./edicao-campanha";
 import { carregarNomes } from "./jogadores-campanha";
 import { RecursosNoCartao, SincronizarRecursosMestre } from "./recursos-ao-vivo";
+import { recursosGenericos, validarModelo } from "./personagens/_sistemas/generico/modelo";
 import { resumirFicha, resumirFichaYacidia } from "./resumo-ficha";
 import { lerCondicoesDosPersonagens } from "./condicoes-dados";
 import condicoesStyles from "./condicoes.module.css";
@@ -22,7 +23,7 @@ export default async function ResumoPersonagensMestre({ campanhaId }: { campanha
 
   const campanha = await prisma.campanha.findFirst({
     where: { id: campanhaId, mestreId: usuarioId },
-    select: { sistema: true, encerradaEm: true },
+    select: { sistema: true, encerradaEm: true, modeloGenerico: true },
   });
   if (!campanha) return null;
 
@@ -45,7 +46,8 @@ export default async function ResumoPersonagensMestre({ campanhaId }: { campanha
   );
   const kegare = campanha.sistema === "Jujutsu";
   const yacidia = campanha.sistema === "Yacidia";
-  const aoVivo = (kegare || yacidia) && !campanha.encerradaEm && fichas.length > 0;
+  const modelo = campanha.sistema === "Generico" ? validarModelo(campanha.modeloGenerico) : null;
+  const aoVivo = (kegare || yacidia || Boolean(modelo)) && !campanha.encerradaEm && fichas.length > 0;
   const condicoes = kegare ? await lerCondicoesDosPersonagens(fichas.map(({ personagem }) => personagem.id)) : {};
 
   const lista = (
@@ -61,6 +63,7 @@ export default async function ResumoPersonagensMestre({ campanhaId }: { campanha
                 <CartaoPersonagem campanhaId={campanhaId} personagem={personagem}
                   especie={resumo?.especie} estilo={resumo?.estilo} nivel={resumo?.nivel}>
                   {resumo && <RecursosNoCartao personagemId={personagem.id} inicial={resumo} />}
+                  {modelo && <RecursosNoCartao personagemId={personagem.id} inicial={{ recursos:null, restricaoCelestial:false, recursosGenericos:recursosGenericos(modelo, personagem.dados) }}/>}
                 </CartaoPersonagem>
                 {kegare && <CondicoesNoCartao campanhaId={campanhaId} personagemId={personagem.id}
                   inicial={condicoes[personagem.id] ?? condicoesVazias} editavel={aoVivo} />}

@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { criarCampanha } from "./actions";
+import styles from "../[id]/personagens/_sistemas/generico/generico.module.css";
 import { sistemasCampanha } from "./sistemas-campanha";
 
 export default function FormularioCampanha() {
   const [mensagem, enviar, criando] = useActionState(criarCampanha, "");
   const [sistemaId, setSistemaId] = useState<string>(sistemasCampanha[0].id);
+  const janela = useRef<HTMLDialogElement>(null);
   const sistema = sistemasCampanha.find(({ id }) => id === sistemaId);
 
   return (
@@ -22,7 +24,7 @@ export default function FormularioCampanha() {
           id="sistema"
           name="sistema"
           value={sistemaId}
-          onChange={(evento) => setSistemaId(evento.target.value)}
+          onChange={(evento) => { setSistemaId(evento.target.value); if (evento.target.value === "Generico") janela.current?.showModal(); }}
           aria-describedby="sistema-campanha-status"
           className="vtt-auth-campo"
           required
@@ -40,6 +42,19 @@ export default function FormularioCampanha() {
         </p>
       </div>
 
+      <dialog ref={janela} className={styles.dialogo} aria-labelledby="explicacao-generico">
+        <header className={styles.modalTopo}><h2 id="explicacao-generico">Crie seu próprio sistema</h2><button type="button" onClick={() => janela.current?.close()}>Fechar ×</button></header>
+        <div className={styles.introCorpo}>
+          <p>O mestre constrói o modelo de ficha usado por todos os personagens da campanha.</p>
+          <ol>
+            <li><strong>Monte o modelo.</strong> Adicione retratos, atributos, recursos, abas, inventário e cards nas três colunas.</li>
+            <li><strong>Configure os testes.</strong> Escolha os dados, como calcular os resultados e quais campos entram como modificadores.</li>
+            <li><strong>Publique a ficha.</strong> O código de convite ficará bloqueado até você salvar e publicar o modelo.</li>
+            <li><strong>Jogue.</strong> Os jogadores preenchem a ficha diretamente, com histórico de testes, temas e dados livres.</li>
+          </ol>
+          <button type="button" className={styles.primario} onClick={() => janela.current?.close()}>Entendi, criar campanha</button>
+        </div>
+      </dialog>
       <div className="grid gap-2">
         <label htmlFor="sinopse">Sinopse</label>
         <textarea

@@ -26,6 +26,8 @@ export async function entrarCampanha(_anterior: string, formulario: FormData): P
             select: {
               id: true,
               mestreId: true,
+              sistema: true,
+              modeloGenerico: true,
               encerradaEm: true,
               participacoes: { where: { usuarioId }, select: { usuarioId: true }, take: 1 },
             },
@@ -36,6 +38,9 @@ export async function entrarCampanha(_anterior: string, formulario: FormData): P
             return { ok: false as const, mensagem: "Esta campanha foi encerrada e o convite expirou." };
           }
 
+          if (campanha.sistema === "Generico" && !campanha.modeloGenerico && campanha.mestreId !== usuarioId) {
+            return { ok: false as const, mensagem: "O mestre ainda não publicou o modelo de ficha desta campanha." };
+          }
           if (campanha.mestreId !== usuarioId && campanha.participacoes.length === 0) {
             await tx.participacao.create({ data: { campanhaId: campanha.id, usuarioId } });
           }

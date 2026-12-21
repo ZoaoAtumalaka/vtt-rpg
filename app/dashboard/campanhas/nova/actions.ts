@@ -26,10 +26,11 @@ export async function criarCampanha(_estadoAnterior: string, formulario: FormDat
   const sinopseRecebida = formulario.get("sinopse");
   const sinopse = typeof sinopseRecebida === "string" ? sinopseRecebida.trim() : "";
 
+  const id = randomUUID();
   try {
     await prisma.campanha.create({
       data: {
-        id: randomUUID(),
+        id,
         nome,
         sinopse,
         sistema: sistema.id,
@@ -43,5 +44,5 @@ export async function criarCampanha(_estadoAnterior: string, formulario: FormDat
   }
 
   revalidatePath("/dashboard/campanhas");
-  redirect("/dashboard/campanhas");
+  redirect(sistema.id === "Generico" ? `/dashboard/campanhas/${id}/modelo` : "/dashboard/campanhas");
 }

@@ -6,6 +6,7 @@ import { materiaisSistemas } from "./materiais-sistemas";
 const capas = {
   Jujutsu: "/imgs/vtt-sistemas/kegare-livro.webp",
   Yacidia: "/imgs/vtt-sistemas/yacidia_foda.jpg",
+  Generico: null,
 } as const;
 
 export default function CatalogoSistemas({ resumo = false }: { resumo?: boolean }) {
@@ -19,12 +20,15 @@ export default function CatalogoSistemas({ resumo = false }: { resumo?: boolean 
         const conteudo = (
           <>
             <div className={styles.capaSistema} data-tom={sistema.disponivel ? "cobre" : "verde"}
-              aria-hidden="true" style={{ backgroundImage: `url("${capas[sistema.id]}"), var(--gradiente)` }} />
+              aria-hidden="true" style={capas[sistema.id] ? { backgroundImage: `url("${capas[sistema.id]}"), var(--gradiente)` } : { background: "radial-gradient(ellipse at 50% 35%,#69502e,#1d1914 75%)", display: "grid", placeItems: "center", fontSize: "4rem", color: "#e8c48c" }}>
+                {sistema.id === "Generico" ? "▦" : null}
+              </div>
             <div className={styles.sistemaInfo}>
               <Titulo>{resumo && !material
                 ? <Link href={`/dashboard/sistemas#${id}`}>{sistema.nome}</Link>
                 : sistema.nome}</Titulo>
               {sistema.id === "Yacidia" && <p className={styles.estado}>Em teste</p>}
+              {sistema.id === "Generico" && <p className={styles.estado}>Monte sua própria ficha</p>}
             </div>
           </>
         );

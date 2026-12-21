@@ -8,6 +8,7 @@ import { recursosJujutsu } from "./personagens/_sistemas/jujutsu/ficha/recursos-
 import type { AtualizacaoCondicoes, EstadoCondicoes } from "./condicoes-jujutsu";
 
 type RecursosFicha = Pick<ResumoFicha, "recursos" | "restricaoCelestial"> & {
+  recursosGenericos?: { id: string; nome: string; valor: string }[];
   recursosYacidia?: ReturnType<typeof resumirFichaYacidia>["recursosYacidia"];
 };
 type RecursosPorFicha = Record<string, RecursosFicha>;
@@ -116,7 +117,10 @@ export function SincronizarRecursosMestre({ campanhaId, children }: { campanhaId
 }
 
 export function RecursosNoCartao({ personagemId, inicial }: { personagemId: string; inicial: RecursosFicha }) {
-  const { recursos, restricaoCelestial, recursosYacidia } = useContext(RecursosAoVivo)[personagemId] ?? inicial;
+  const { recursos, restricaoCelestial, recursosYacidia, recursosGenericos } = useContext(RecursosAoVivo)[personagemId] ?? inicial;
+  if (recursosGenericos) return recursosGenericos.length ? (
+    <dl className="vtt-mesa-recursos" style={{gridTemplateColumns:"repeat(auto-fit,minmax(4rem,1fr))"}}>{recursosGenericos.map(({id,nome,valor}) => <div key={id} className="vtt-mestre-recurso"><dt>{nome}</dt><dd>{valor}</dd></div>)}</dl>
+  ) : null;
   if (recursosYacidia) return (
     <dl className="vtt-mesa-recursos vtt-mesa-recursos-yacidia">
       {recursosYacidia.map(({ id, nome, valor }) => (

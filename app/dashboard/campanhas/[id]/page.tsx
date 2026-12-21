@@ -54,6 +54,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
       mestreId: true,
       codigoConvite: true,
       encerradaEm: true,
+      modeloGenerico: true,
     },
   });
 
@@ -62,6 +63,9 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
   }
 
   const souMestre = campanha.mestreId === usuarioId;
+  const generico = campanha.sistema === "Generico";
+  const publicado = !generico || Boolean(campanha.modeloGenerico);
+  if (!publicado && !souMestre) notFound();
   const encerrada = campanha.encerradaEm !== null;
   const consulta = await searchParams;
   const aba = consulta.aba === "mundo" || consulta.aba === "historico" ? consulta.aba : "personagens";
@@ -86,18 +90,23 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
         <Link href="/dashboard/campanhas" className="vtt-campanha-voltar">← Voltar às campanhas</Link>
         <div className="vtt-campanha-capa-texto">
           <p className="vtt-campanha-contexto">
-            <span>{campanha.sistema}</span><span>{souMestre ? "Mestre" : "Jogador"}</span>
+            <span>{generico ? "Sistema Genérico" : campanha.sistema}</span><span>{souMestre ? "Mestre" : "Jogador"}</span>
             {encerrada && <span>Encerrada</span>}
           </p>
           <h1>{campanha.nome}</h1>
           {campanha.sinopse && <p className="vtt-campanha-sinopse">{campanha.sinopse}</p>}
-          {souMestre && !encerrada && campanha.codigoConvite && (
+          {souMestre && !encerrada && publicado && campanha.codigoConvite && (
             <p className="vtt-campanha-convite">Código de convite <code>{campanha.codigoConvite}</code></p>
           )}
+          {generico && souMestre && !encerrada && <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Link href={caminho + "/modelo"} className="vtt-campanha-primario">{publicado ? "Editar modelo de ficha" : "Construir modelo de ficha"}</Link>
+            {!publicado && <p>Convites bloqueados até publicar o modelo.</p>}
+            {publicado && <Link href={caminho + "/personagens/novo"} className="vtt-campanha-primario">+ Criar personagem</Link>}
+          </div>}
         </div>
       </header>
 
-      <MesaTestes key={id} campanhaId={id} painelMestre={aba === "historico"} dadosLivres={!encerrada}>
+      <MesaTestes key={id} campanhaId={id} painelMestre={aba === "historico"} dadosLivres={!encerrada && publicado}>
         <section className="vtt-campanha-corpo" aria-label="Seções da campanha">
           <nav className="vtt-campanha-abas" aria-label="Navegação da campanha">
             {secoes.map(secao => (

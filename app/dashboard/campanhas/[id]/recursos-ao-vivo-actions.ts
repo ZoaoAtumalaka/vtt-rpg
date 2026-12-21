@@ -3,6 +3,7 @@
 import { prisma } from "../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
 import { formatoUuid } from "./edicao-campanha";
+import { recursosGenericos, validarModelo } from "./personagens/_sistemas/generico/modelo";
 import { resumirFicha, resumirFichaYacidia } from "./resumo-ficha";
 import { lerCondicoesDosPersonagens } from "./condicoes-dados";
 import { condicoesVazias } from "./condicoes-jujutsu";
@@ -21,14 +22,18 @@ export async function lerRecursosAoVivo(campanhaId: string, personagens?: string
     where: {
       campanhaId,
       ...(personagens && { id: { in: personagens } }),
-      participacao: { campanha: { mestreId, sistema: { in: ["Jujutsu", "Yacidia"] }, encerradaEm: null } },
+      participacao: { campanha: { mestreId, sistema: { in: ["Jujutsu", "Yacidia", "Generico"] }, encerradaEm: null } },
     },
-    select: { id: true, dados: true, participacao: { select: { campanha: { select: { sistema: true } } } } },
+    select: { id: true, dados: true, participacao: { select: { campanha: { select: { sistema: true, modeloGenerico: true } } } } },
   });
 
   const condicoes = personagens ? undefined : await lerCondicoesDosPersonagens(fichas
     .filter(ficha => ficha.participacao.campanha.sistema === "Jujutsu").map(ficha => ficha.id));
   return Object.fromEntries(fichas.map(({ id, dados, participacao }) => {
+    if (participacao.campanha.sistema === "Generico") {
+      const modelo = validarModelo(participacao.campanha.modeloGenerico);
+      return [id, { recursos: null, restricaoCelestial: false, recursosGenericos: modelo ? recursosGenericos(modelo, dados) : [], condicoes: undefined }] as const;
+    }
     if (participacao.campanha.sistema === "Yacidia") {
       const { recursos, restricaoCelestial, recursosYacidia } = resumirFichaYacidia(dados);
       return [id, { recursos, restricaoCelestial, recursosYacidia, condicoes: undefined }] as const;
