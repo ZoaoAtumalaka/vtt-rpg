@@ -20,7 +20,7 @@ export default function CatalogoSistemas({ resumo = false }: { resumo?: boolean 
         const capa = capas[sistema.id];
         const conteudo = (
           <>
-            <div className={styles.capaSistema} data-tom={sistema.disponivel ? "cobre" : "verde"}
+            <div className={styles.capaSistema} data-sistema={id} data-tom={sistema.disponivel ? "cobre" : "verde"}
               aria-hidden="true" style={capa ? { backgroundImage: `url("${capa}"), var(--gradiente)` } : { background: "radial-gradient(ellipse at 50% 35%,#69502e,#1d1914 75%)", display: "grid", placeItems: "center", fontSize: "4rem", color: "#e8c48c" }}>
                 {!capa ? "▦" : null}
               </div>

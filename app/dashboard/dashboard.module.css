@@ -274,6 +274,12 @@
 }
 
 .atalho[data-tom="cobre"] .arteAtalho { top: -68%; }
+/* O PNG do dado inclui margens transparentes: amplie a área da arte. */
+.atalho[data-tom="verde"] .arteAtalho {
+  inset: -55% 5% -18% auto;
+  width: 64%;
+}
+
 .atalho::after {
   z-index: -2;
   border-radius: inherit;
@@ -371,6 +377,7 @@
   background-position: center;
   background-repeat: no-repeat;
 }
+.capaSistema[data-sistema="generico"] { background-size: cover, cover; }
 
 @media (prefers-reduced-motion: reduce) {
   .sistema::after { transition: none; }
