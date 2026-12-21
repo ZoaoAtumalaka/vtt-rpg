@@ -152,17 +152,12 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
         )}
       </div>
       <div className={styles.etapa} data-etapa={5} hidden={etapa !== 5}>
-        <label>
-          Classe do personagem
-          <select name="Classe" value={classe} onChange={evento => {
-            definirClasse(classes.find(opcao => opcao === evento.target.value) ?? "");
-          }}>
-            <option value="">Sem classe</option>
-            {classes.map(opcao => (
-              <option key={opcao} disabled={raca === "Elfo negro" && opcao === "Mestre de feitiços"}>{opcao}</option>
-            ))}
-          </select>
-        </label>
+        <CartoesEspecie sistema="yacidia" titulo="Escolha sua classe" valor={classe}
+          opcoes={[{ id: "sem-classe", valor: "", nome: "Sem classe" }, ...classes.map(nome => ({
+            id: nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replaceAll(" ", "-"),
+            valor: nome, nome, desabilitada: raca === "Elfo negro" && nome === "Mestre de feitiços",
+          }))]} aoEscolher={valor => definirClasse(classes.find(opcao => opcao === valor) ?? "")} categoria="classes" />
+        <input type="hidden" name="Classe" value={classe} />
         {classe && (
           <div className={styles.beneficios}>
             <h3>{classe}</h3>
@@ -181,6 +176,10 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
           requerTecnica={classe === "Mestre de feitiços" || raca === "Prole demoníaca"} />
       </div>
       <div className={styles.etapa} data-etapa={7} hidden={!ultimaEtapa}>
+        <label>Movimento base (m, se definido pelo mestre)
+          <input type="number" name="Movimento" min={0} max={999999} placeholder="A definir" disabled={raca === "Unicórnio"}/>
+          {raca === "Fada" && <small>+6 m de bônus racial aplicado automaticamente.</small>}
+        </label>
         <CamposDetalhes />
       </div>
       {(erroEtapa || erro) && <p role="alert" id={`${id}-erro`} className={styles.erro}>{erroEtapa || erro}</p>}

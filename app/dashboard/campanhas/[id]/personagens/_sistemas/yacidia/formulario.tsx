@@ -67,7 +67,7 @@ export default function FormularioYacidia({
           </label>
           {seletor("Função", funcoes, "Sem função")}
           {seletor("Classe", classes, "Sem classe")}
-          <label>Nível<input type="number" name="Nível" min={1} max={99} defaultValue={ficha["Nível"] ?? 1} required /></label>
+          <label>Nível<input type="number" name="Nível" min={1} max={10} defaultValue={ficha["Nível"] ?? 1} readOnly required /></label>
         </div>
       </fieldset>
 
@@ -75,14 +75,14 @@ export default function FormularioYacidia({
 
       <fieldset className={styles.campos} disabled={pendente}>
         <legend>Atributos</legend>
-        <p>Registre os valores base já ajustados com os bônus da ficha.</p>
+        <p>Registre os valores base já ajustados com os bônus da ficha. Limites raciais e de classe validados ao salvar.</p>
         <div className={styles.gradeNumeros}>
           {atributos.map(atributo => {
             const valor = valores[atributo] ?? "";
             return (
               <label key={atributo}>
                 {atributo}
-                <input type="number" name={atributo} min={1} max={30} required value={valor}
+                <input type="number" name={atributo} min={1} max={40} required value={valor}
                   onChange={evento => definirValores({ ...valores, [atributo]: evento.target.value })} />
                 {valor && <small>Modificador {bonusFormatado(modificador(Number(valor)))}</small>}
               </label>
@@ -93,7 +93,7 @@ export default function FormularioYacidia({
 
       <fieldset id="recursos" className={styles.campos} disabled={pendente}>
         <legend>Recursos e combate</legend>
-        <p>Preencha os valores acertados com o mestre. Campos em branco podem ser completados depois.</p>
+        <p>Dano e movimento são ajustáveis. Armadura e resistência abaixo são valores base, sem os bônus dos itens equipados.</p>
         <div className={styles.gradeNumeros}>
           {camposRecursos.map(campo => (
             <label key={campo}>
@@ -124,6 +124,7 @@ export default function FormularioYacidia({
               {campo}
               <input type="number" name={campo} min={campo.startsWith("Dano") ? -999999 : 0}
                 max={999999} defaultValue={ficha[campo]} />
+              {ficha["Bônus pendente · "+campo] && <small>Bônus de nível a incorporar: +{ficha["Bônus pendente · "+campo]}</small>}
             </label>
           ))}
         </div>
@@ -147,12 +148,13 @@ export default function FormularioYacidia({
       </fieldset>
 
       <CamposAntecedente ficha={ficha} />
-      <label id="inventario">
+      {ficha["Itens estruturados"]===undefined && <label id="inventario">
         Inventário
         <textarea name="Inventário" rows={5} maxLength={4000} defaultValue={ficha["Inventário"]}
           placeholder={"Corda × 1\nChá de louro × 5"} />
         <small>Coloque um item por linha, com a quantidade ao lado do nome.</small>
-      </label>
+      </label>}
+      {ficha["Itens estruturados"]!==undefined && <input type="hidden" name="Inventário" value={ficha.Inventário||""}/>}
       {!abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} />}
 
       {erro && <p id={id} role="alert" className={styles.erro}>{erro}</p>}

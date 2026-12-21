@@ -1,3 +1,4 @@
+import EscudoYacidia from "./personagens/_sistemas/yacidia/escudo-yacidia";
 import { condicoesJujutsu } from "./condicoes-jujutsu";
 import type { ReactNode } from "react";
 
@@ -24,32 +25,7 @@ function Tabela({ colunas, linhas }: { colunas: string[]; linhas: string[][] }) 
 }
 
 export default function EscudoMestre({ sistema }: { sistema?: string }) {
-  if (sistema === "Yacidia") return (
-    <section className="vtt-painel-mestre-cartao vtt-escudo-mestre" aria-labelledby="escudo-mestre-titulo">
-      <h2 id="escudo-mestre-titulo">Escudo do Mestre</h2>
-      <p className="vtt-painel-mestre-legenda">Yacidia RPG</p>
-      <Secao titulo="Testes e dificuldade">
-        <p><strong>1d20 + modificador de atributo + dado de maestria.</strong> Os dados de maestria vão de d4 a d12. Em vantagem ou desvantagem, role o teste inteiro duas vezes e use o maior ou o menor total.</p>
-        <Tabela colunas={["Teste", "DT sugerida"]} linhas={[
-          ["Geral", "10–15"], ["Sobrevivência", "12–18"], ["Exploração ou investigação", "16–22"], ["Charme", "14–22"],
-        ]} />
-        <p>Risco direto aumenta a DT em 5. Vinte natural é crítico e um natural é desastre.</p>
-      </Secao>
-      <Secao titulo="Combate e reações">
-        <ul>
-          <li><strong>Iniciativa.</strong> Usa o modificador de Agilidade.</li>
-          <li><strong>Ataque.</strong> Usa Poder no corpo a corpo. Armas de longa distância e de fogo usam Agilidade com Mira.</li>
-          <li><strong>Reagir.</strong> Contra-ataque usa Poder, bloqueio usa Resiliência e esquiva usa Agilidade.</li>
-          <li><strong>Escudo.</strong> Absorve dano antes da Vida.</li>
-        </ul>
-      </Secao>
-      <Secao titulo="Magia e progressão">
-        <p>Conjuração usa Mente ou Poder. Defina os custos de Brasa de cada habilidade com o jogador.</p>
-        <p>Um fator de motivação pode ser gasto antes de um teste para adicionar 1d8. O mestre determina quando aplicar os fatores de desespero.</p>
-        <p>A progressão depende dos feitos do Legado e das metas da Função. A passagem ao nível 2 pede três feitos. Cada nível seguinte pede mais dois.</p>
-      </Secao>
-    </section>
-  );
+  if (sistema === "Yacidia") return <EscudoYacidia />;
   return (
     <section className="vtt-painel-mestre-cartao vtt-escudo-mestre" aria-labelledby="escudo-mestre-titulo">
       <h2 id="escudo-mestre-titulo">Escudo do Mestre</h2>

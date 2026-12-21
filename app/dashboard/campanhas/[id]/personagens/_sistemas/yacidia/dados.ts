@@ -1,3 +1,5 @@
+import { categoriasMagia } from "./magia";
+import { limiteAtributo } from "./status";
 import { antecedentes, dadosClasses, legados } from "./catalogo";
 import { atributos, lerDistribuicao } from "./rolar-atributos";
 import { bonusDaRaca, lerTracosRaciais, prefixoRacial } from "./tracos-raciais";
@@ -100,7 +102,7 @@ export function dadosDoFormulario(formulario: FormData, criacao = false) {
 
   if (!lerTexto("Nome", 80, true) || !lerOpcao("Raça", racas, true) ||
       !lerOpcao("Função", funcoes) || !lerOpcao("Classe", classes) ||
-      !lerNumero("Nível", 1, 99, true) || !lerTexto("Antecedente", 100)) {
+      !lerNumero("Nível", 1, 10, true) || !lerTexto("Antecedente", 100)) {
     return { erro: "Confira o nome, a raça, a função, a classe e o nível do personagem." } as const;
   }
 
@@ -125,10 +127,10 @@ export function dadosDoFormulario(formulario: FormData, criacao = false) {
     if (!valores) return { erro: "Role os atributos e distribua os cinco resultados." } as const;
     atributos.forEach((campo, indice) => {
       const bonusClasse = campo === "Mente" && registros.Classe === "Inventor" ? 2 : 0;
-      registros[campo] = String(valores[indice] + bonusClasse + bonusDaRaca(raca, campo, tracos.dados));
+      registros[campo] = String(Math.min(limiteAtributo(registros, campo), valores[indice] + bonusClasse + bonusDaRaca(raca, campo, tracos.dados)));
     });
-  } else if (!atributos.every(campo => lerNumero(campo, 1, 30, true))) {
-    return { erro: "Preencha os cinco atributos com valores inteiros entre 1 e 30." } as const;
+  } else if (!atributos.every(campo => lerNumero(campo, 1, 40, true))) {
+    return { erro: "Preencha os cinco atributos com valores inteiros entre 1 e 40." } as const;
   }
 
   if (!camposRecursos.every(campo => lerNumero(campo, campo === "Vida máxima" ? 1 : 0, 999999)) ||
@@ -141,7 +143,7 @@ export function dadosDoFormulario(formulario: FormData, criacao = false) {
   }
 
   if (!["Legado", tecnicaLegada, "Inventário"].every(campo => lerTexto(campo, 4000)) ||
-      !lerOpcao("Tipo de técnica", tiposTecnica, criacao) || !lerTexto(legendaTecnica, 100) ||
+      !lerOpcao("Categoria da técnica", categoriasMagia) || !lerOpcao("Tipo de técnica", tiposTecnica, criacao) || !lerTexto(legendaTecnica, 100) ||
       !camposTecnica.every(campo => lerTexto(campo, 4000)) || !lerNumero("Custo em Brasa", 0, 999999)) {
     return { erro: "Cada campo narrativo aceita até 4.000 caracteres." } as const;
   }
@@ -160,8 +162,8 @@ export function dadosDoFormulario(formulario: FormData, criacao = false) {
     return { erro: "Registre a técnica de assinatura herdada do demônio patrono." } as const;
   }
   if (criacao && tipo !== "Técnica de assinatura") registros["Brasa máxima"] = "1";
-  if (criacao && tipo === "Técnica de assinatura" && Number(registros["Brasa máxima"]) > 6400) {
-    return { erro: "Na criação, uma técnica pode ter até 6.400 de Brasa." } as const;
+  if (criacao && tipo === "Técnica de assinatura" && (!Number(registros["Brasa máxima"]) || Number(registros["Brasa máxima"]) > 6400)) {
+    return { erro: "Na criação, uma técnica precisa de 1 a 6.400 de Brasa." } as const;
   }
 
   const personalizado = formulario.get("Tipo de antecedente") === "personalizado";
@@ -199,6 +201,8 @@ export function dadosDoFormulario(formulario: FormData, criacao = false) {
       registros[nome] = String(dadosMaestria[Math.min(nivel, dadosMaestria.length - 1)]);
     }
     if (!personalizado) registros.Legado = pronto?.legado ?? "";
+    const compativeis = personalizado ? [registros["Classe do antecedente 1"], registros["Classe do antecedente 2"]] : pronto?.classes ?? [];
+    if (registros.Legado && classe && !compativeis.includes(classe)) registros.Legado = "Ambicioso";
   }
 
   for (const { nome, atual, maximo } of recursosComLimite) {

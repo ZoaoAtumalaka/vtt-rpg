@@ -354,3 +354,17 @@
   .pagina:global(.vtt-ficha-ampla) :global(.vtt-ficha-paineis) > * { gap: .75rem; }
 }
 
+
+.recursoPopup { display:grid; gap:.5rem; margin-top:.5rem; padding:.65rem; background:var(--ficha-painel, #211b15); border:1px solid currentColor; border-radius:.55rem; }
+.recursoPopup label { display:grid; gap:.25rem; }
+.recursoPopup input { min-width:0; width:100%; }
+.linhaAcoes { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.painelInterno { min-width:0; border:1px solid color-mix(in srgb,currentColor 25%, transparent); border-radius:.6rem; padding:.8rem; margin:.8rem 0; display:grid; gap:.6rem; }
+.painelInterno summary { cursor:pointer; font-weight:600; }
+.feito { padding:.65rem 0; border-bottom:1px solid color-mix(in srgb,currentColor 18%, transparent); display:grid; gap:.35rem; }
+.feito p { margin:0; line-height:1.5; }
+.feito form { display:flex; flex-wrap:wrap; gap:.4rem; }
+.inventarioPainel { display:grid; gap:.5rem; }
+.inventarioPainel input,.inventarioPainel select,.inventarioPainel textarea,.painelInterno input:not([type=checkbox]),.painelInterno select,.painelInterno textarea { max-width:100%; width:100%; min-width:0; }
+.painelInterno label { display:grid; gap:.25rem; }
+.painelInterno label:has(input[type=checkbox]) { display:flex; align-items:center; gap:.4rem; }

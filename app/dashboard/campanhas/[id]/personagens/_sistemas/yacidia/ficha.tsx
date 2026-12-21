@@ -1,3 +1,11 @@
+import { criarClienteSupabase } from "../../../../../../../lib/supabase/server";
+import { ranqueBrasa } from "./status";
+import { bonusEquipamentos } from "./inventario";
+import { habilidadesClasse } from "./progressao-catalogo";
+import PainelTestes from "./painel-testes";
+import PainelProgressao from "./painel-progressao";
+import PainelMagia from "./painel-magia";
+import PainelInventario from "./painel-inventario";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -15,7 +23,7 @@ import {
 } from "./dados";
 import EditarDetalhes from "./editar-detalhes";
 import FormularioYacidia from "./formulario";
-import Recurso from "./recursos";
+import Recurso, { Descanso } from "./recursos";
 import PericiaYacidia from "./pericia";
 import { camposPorRaca, prefixoRacial } from "./tracos-raciais";
 import styles from "./yacidia.module.css";
@@ -28,7 +36,7 @@ const abas = [
 
 type Props = {
   campanhaId: string;
-  campanha: { nome: string; encerradaEm: Date | null };
+  campanha: { nome: string; encerradaEm: Date | null; mestreId?: string };
   personagem: { id: string; nome: string; dados: unknown };
   editar: boolean;
   aba: typeof abas[number]["id"];
@@ -38,6 +46,7 @@ type DadosFicha = ReturnType<typeof lerFichaYacidia>;
 
 function AtributosECombate({ ficha, linkEditar }: { ficha: DadosFicha; linkEditar?: string }) {
   const grupos = [...dadosMaestria].reverse();
+  const equipamento = bonusEquipamentos(ficha);
   return (
     <div className="vtt-ficha-grade">
       <section>
@@ -57,10 +66,12 @@ function AtributosECombate({ ficha, linkEditar }: { ficha: DadosFicha; linkEdita
         <h2>Dano e defesa</h2>
         <dl className={styles.combate}>
           {["Dano físico", "Dano mágico", "Armadura", "Resistência mágica", "Iniciativa", "Movimento"].map(campo => {
-            const valor = campo === "Iniciativa" && ficha.Agilidade
+            const base = campo === "Iniciativa" && ficha.Agilidade
               ? bonusFormatado(modificador(Number(ficha.Agilidade)))
               : camposCombate.some(opcao => campo === opcao) ? ficha[campo] : undefined;
-            return <div key={campo}><dt>{campo}</dt><dd>{valor ? `${valor}${campo === "Movimento" ? " m" : ""}` : "—"}</dd></div>;
+            const adicional = equipamento[campo as keyof typeof equipamento] || 0;
+            const valor = campo === "Iniciativa" || campo === "Movimento" ? base : (base || adicional ? String(Number(base || 0)+adicional) : undefined);
+            return <div key={campo}><dt>{campo}</dt><dd>{valor ? `${valor}${campo === "Movimento" ? " m" : ""}` : campo === "Movimento" && ficha.Raça === "Fada" ? "A definir (+6 racial)" : "—"}</dd></div>;
           })}
         </dl>
         {linkEditar && <Link className="vtt-ficha-botao-modal" href={linkEditar}>Ajustar valores</Link>}
@@ -140,29 +151,25 @@ function Detalhes({ ficha }: { ficha: DadosFicha }) {
   );
 }
 
-function Consulta({ ficha, caminhoEdicao }: { ficha: DadosFicha; caminhoEdicao?: string }) {
+function Consulta({ ficha, caminhoEdicao, campanhaId, personagemId, versao }: { ficha: DadosFicha; caminhoEdicao?: string; campanhaId:string; personagemId:string; versao:string }) {
   const funcao = funcoes.find(opcao => opcao === ficha.Função);
   const classe = classes.find(opcao => opcao === ficha.Classe);
   const raca = racas.find(opcao => opcao === ficha.Raça);
   const antecedente = ficha["Tipo de antecedente"] !== "personalizado"
     ? antecedentes.find(opcao => opcao.nome === ficha.Antecedente)
     : undefined;
-  const itens = (ficha.Inventário ?? "").split("\n").map(item => item.trim()).filter(Boolean);
   const nivelAtual = Number(ficha.Nível) || 1;
-  const habilidadesDaFuncao = funcao ? dadosFuncoes[funcao].habilidades.filter(habilidade => habilidade.nivel <= nivelAtual) : [];
+  const segunda = classes.find(c=>c===ficha["Segunda classe"]);
+  const nivelPrincipal = segunda ? Math.min(nivelAtual,5) : nivelAtual;
+  const nivelSecundario = segunda ? Math.max(0,nivelAtual-5) : 0;
+  const habilidadesDaFuncao = funcao ? dadosFuncoes[funcao].habilidades.filter(habilidade => habilidade.nivel <= nivelPrincipal) : [];
+  const melhoradas: Record<string,string> = { Combatente:"Os efeitos de Ímpeto sanguinário agora duram duas rodadas.", Tanque:"Quatro reações extras de bloqueio por rodada.", Suporte:"O bônus de Adrenalina do salvador pode acumular." };
   const tracos = raca ? (camposPorRaca[raca] ?? []).filter(campo => ficha[prefixoRacial + campo.nome]) : [];
   return (
     <aside className="vtt-ficha-consulta" aria-label="Inventário e habilidades">
       <PainelRecolhivel titulo="Inventário" className="vtt-ficha-inventario">
-        {itens.length ? (
-          <ul className={styles.itens}>
-            {itens.map((item, indice) => <li className="vtt-ficha-item" key={indice}>{item}</li>)}
-          </ul>
-        ) : <p>Nenhum item registrado.</p>}
-        {antecedente?.itens && (
-          <PainelRecolhivel titulo="Itens do antecedente"><p>{antecedente.itens}</p></PainelRecolhivel>
-        )}
-        {caminhoEdicao && <Link href={`${caminhoEdicao}#inventario`} className="vtt-ficha-botao-modal">Editar inventário</Link>}
+        <PainelInventario campanhaId={campanhaId} personagemId={personagemId} ficha={ficha} versao={versao} editavel={!!caminhoEdicao}/>
+        {!ficha["Itens estruturados"] && antecedente?.itens && <p>Equipamento previsto no antecedente: {antecedente.itens}</p>}
       </PainelRecolhivel>
 
       <PainelRecolhivel titulo="Habilidades" className="vtt-ficha-talentos">
@@ -184,6 +191,10 @@ function Consulta({ ficha, caminhoEdicao }: { ficha: DadosFicha; caminhoEdicao?:
             <p>{habilidadesIniciais[classe][1]}</p>
           </PainelRecolhivel>
         )}
+        {classe && (habilidadesClasse[classe] || []).filter(h=>h.nivel<=nivelPrincipal).map(h=><PainelRecolhivel key={classe+"-"+h.nivel} titulo={h.nome}><p className={styles.origemHabilidade}>{classe} · Nível {h.nivel}</p><p className={styles.texto}>{h.efeito}</p></PainelRecolhivel>)}
+        {segunda && nivelSecundario>0 && <PainelRecolhivel titulo={habilidadesIniciais[segunda][0]}><p>{segunda} · Nível 1</p><p>{habilidadesIniciais[segunda][1]}</p></PainelRecolhivel>}
+        {segunda && (habilidadesClasse[segunda] || []).filter(h=>h.nivel<=nivelSecundario).map(h=><PainelRecolhivel key={segunda+"-"+h.nivel} titulo={h.nome}><p>{segunda} · Nível {h.nivel}</p><p className={styles.texto}>{h.efeito}</p></PainelRecolhivel>)}
+        {segunda && nivelSecundario>=2 && funcao && <PainelRecolhivel titulo="Habilidade de função aprimorada"><p>{melhoradas[funcao]}</p></PainelRecolhivel>}
         {funcao === "Tanque" && <PainelRecolhivel titulo="Vida adicional · Tanque"><p>+1d12 de Vida máxima por nível.</p></PainelRecolhivel>}
         {habilidadesDaFuncao.map(({ nome, nivel, efeito }) => (
           <PainelRecolhivel titulo={nome} key={nome}>
@@ -197,7 +208,10 @@ function Consulta({ ficha, caminhoEdicao }: { ficha: DadosFicha; caminhoEdicao?:
   );
 }
 
-export default function FichaYacidia({ campanhaId, campanha, personagem, editar, aba }: Props) {
+export default async function FichaYacidia({ campanhaId, campanha, personagem, editar, aba }: Props) {
+  const supabase = await criarClienteSupabase();
+  const {data} = await supabase.auth.getClaims();
+  const mestre = !!campanha.mestreId && data?.claims.sub===campanha.mestreId && !campanha.encerradaEm;
   const caminhoCampanha = `/dashboard/campanhas/${campanhaId}`;
   const caminhoFicha = `${caminhoCampanha}/personagens/${personagem.id}`;
   const urlDaAba = (selecao: Props["aba"]) => selecao === "ficha" ? caminhoFicha : `${caminhoFicha}?aba=${selecao}`;
@@ -258,6 +272,7 @@ export default function FichaYacidia({ campanhaId, campanha, personagem, editar,
                   <div key={campo}><dt>{campo}</dt><dd>{ficha[campo] || "—"}</dd></div>
                 ))}
               </dl>
+              {ficha["Segunda classe"] && <p>Multiclasse: {ficha["Segunda classe"]}</p>}
             </header>
             <section className="vtt-ficha-painel vtt-ficha-recursos-painel">
               <h2>Recursos</h2>
@@ -267,11 +282,14 @@ export default function FichaYacidia({ campanhaId, campanha, personagem, editar,
                     nome={nome} atual={ficha[atual]} maximo={ficha[maximo]} editavel={!!linkEdicaoGeral} />
                 ))}
               </div>
+              {ficha["Rolagem de Vida"] && <details><summary>Última rolagem de Vida</summary><small>{(() => { try { const r=JSON.parse(ficha["Rolagem de Vida"]); return r.dados.map((d:{faces:number;valor:number})=>"d"+d.faces+": "+d.valor).join(" + ")+" · Resiliência "+r.resiliencia+" · Classe +"+r.classe+" = "+r.ganho; } catch { return "—"; } })()}</small></details>}
+              {ficha["Tipo de técnica"]==="Técnica de assinatura" && <p>Potencial: {ranqueBrasa(ficha).nome}</p>}
               <dl className={styles.fatores}>
                 {["Fator de motivação", "Fator de desespero"].map(campo => (
                   <div className="vtt-ficha-item" key={campo}><dt>{campo}</dt><dd>{ficha[campo] || "—"}</dd></div>
                 ))}
               </dl>
+              {mestre && <Descanso campanhaId={campanhaId} personagemId={personagem.id} versao={versao}/>}
               {linkEdicaoGeral && <Link className="vtt-ficha-botao-modal" href={`${linkEdicaoGeral}#recursos`}>Ajustar recursos</Link>}
             </section>
           </aside>
@@ -284,10 +302,10 @@ export default function FichaYacidia({ campanhaId, campanha, personagem, editar,
                   aria-current={aba === opcao.id ? "page" : undefined}>{opcao.nome}</Link>
               ))}
             </nav>
-            {aba === "tecnica" ? <Tecnica ficha={ficha} /> : aba === "detalhes" ? <Detalhes ficha={ficha} />
-              : <AtributosECombate ficha={ficha} linkEditar={linkEdicaoGeral ? `${linkEdicaoGeral}#recursos` : undefined} />}
+            {aba === "tecnica" ? <><Tecnica ficha={ficha}/><PainelMagia campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} editavel={!!linkEdicaoGeral}/></> : aba === "detalhes" ? <><Detalhes ficha={ficha}/><PainelProgressao campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} mestre={mestre}/></>
+              : <><AtributosECombate ficha={ficha} linkEditar={linkEdicaoGeral ? `${linkEdicaoGeral}#recursos` : undefined} />{podeRolar&&<PainelTestes campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} mestre={mestre}/>}</>}
           </div>
-          <Consulta ficha={ficha} caminhoEdicao={linkEdicaoGeral} />
+          <Consulta ficha={ficha} caminhoEdicao={linkEdicaoGeral} campanhaId={campanhaId} personagemId={personagem.id} versao={versao} />
         </div>
       )}
       {modoEdicao && aba === "ficha" && (

@@ -12,6 +12,9 @@ const imagensDisponiveis: Record<"jujutsu" | "yacidia", readonly string[]> = {
   yacidia: [],
 };
 
+// Adicione os IDs de classes com imagem em public/imgs/classes/yacidia/<id>.webp.
+const imagensClassesDisponiveis: readonly string[] = [];
+
 function ArteEspecie({ caminho, posicao }: { caminho?: string; posicao: number }) {
   const [falhou, definirFalha] = useState(false);
   return (
@@ -24,8 +27,8 @@ function ArteEspecie({ caminho, posicao }: { caminho?: string; posicao: number }
 }
 
 export default function CartoesEspecie({
-  sistema, titulo, opcoes, valor, aoEscolher,
-}: { sistema: "jujutsu" | "yacidia"; titulo: string; opcoes: readonly Opcao[]; valor: string; aoEscolher: (valor: string) => void }) {
+  sistema, titulo, opcoes, valor, aoEscolher, categoria = "especies",
+}: { sistema: "jujutsu" | "yacidia"; titulo: string; categoria?: "especies" | "classes"; opcoes: readonly Opcao[]; valor: string; aoEscolher: (valor: string) => void }) {
   const grupo = useId();
   return (
     <fieldset className={styles.grupo}>
@@ -35,8 +38,8 @@ export default function CartoesEspecie({
           <label className={styles.cartao} key={opcao.id}>
             <input type="radio" name={grupo} value={opcao.valor} checked={valor === opcao.valor}
               disabled={opcao.desabilitada} onChange={() => aoEscolher(opcao.valor)} />
-            <ArteEspecie caminho={imagensDisponiveis[sistema].includes(opcao.id)
-              ? `/imgs/especies/${sistema}/${opcao.id}.webp`
+            <ArteEspecie caminho={(categoria === "classes" ? imagensClassesDisponiveis : imagensDisponiveis[sistema]).includes(opcao.id)
+              ? `/imgs/${categoria}/${sistema}/${opcao.id}.webp`
               : undefined} posicao={posicao} />
             <span className={styles.nome}>{opcao.nome}</span>
           </label>

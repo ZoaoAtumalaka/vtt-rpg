@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { camposTecnica, legendaTecnica, tecnicaLegada, tiposTecnica } from "./dados";
+import { categoriasMagia } from "./magia";
 import styles from "./yacidia.module.css";
 
 export default function CamposTecnica({
@@ -34,6 +35,12 @@ export default function CamposTecnica({
           {temTecnica ? "Nome da técnica" : "Nome do item"}
           <input name={legendaTecnica} maxLength={100} defaultValue={ficha[legendaTecnica]} required={temDetalhes} disabled={!temDetalhes} />
         </label>
+        <label hidden={!temTecnica}>Categoria da técnica
+          <select name="Categoria da técnica" disabled={!temTecnica} defaultValue={ficha["Categoria da técnica"] || ""}>
+            <option value="">Escolha com o mestre</option>
+            {categoriasMagia.map(c=><option key={c}>{c}</option>)}
+          </select>
+        </label>
         {camposTecnica.map(campo => (
           <label key={campo}>
             {campo === "Limites" ? "Limites e condições" : campo}
@@ -50,7 +57,7 @@ export default function CamposTecnica({
       {criacao && (
         <label hidden={!temTecnica}>
           Brasa máxima acordada com o mestre
-          <input name="Brasa máxima" type="number" min={1} max={6400} disabled={!temTecnica} />
+          <input name="Brasa máxima" type="number" min={1} max={6400} required={temTecnica} disabled={!temTecnica} />
         </label>
       )}
       {!!ficha[tecnicaLegada] && <input type="hidden" name={tecnicaLegada} value={ficha[tecnicaLegada]} />}

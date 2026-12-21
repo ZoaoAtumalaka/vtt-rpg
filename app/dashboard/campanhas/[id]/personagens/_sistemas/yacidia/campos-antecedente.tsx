@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { antecedentes, legados, resumoMaestrias } from "./catalogo";
 import { classes, pericias } from "./dados";
+import { escolhasEquipamento } from "./inventario";
 import styles from "./yacidia.module.css";
 
 const personalizado = "personalizado";
@@ -36,6 +37,12 @@ export default function CamposAntecedente({ ficha = {}, criacao = false }: { fic
           {pronto.nota && <p>{pronto.nota}</p>}
         </div>
       )}
+      {criacao && pronto && escolhasEquipamento[pronto.nome] && <label>Equipamento inicial
+        <select key={pronto.nome} name="Equipamento inicial" required>
+          <option value="">Escolha o equipamento</option>
+          {escolhasEquipamento[pronto.nome].map(item=><option key={item.nome} value={item.nome}>{item.quantidade ? item.quantidade+"× " : ""}{item.nome}</option>)}
+        </select>
+      </label>}
       {proprio ? (
         <>
           <input type="hidden" name="Tipo de antecedente" value={personalizado} />

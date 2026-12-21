@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -13,9 +13,14 @@ import { formatoUuid } from "../../../edicao-campanha";
 import {
   dadosDoFormulario, lerDetalhesDoFormulario, lerFichaYacidia, objetoSalvo, recursosComLimite,
 } from "./dados";
+import { alterarMagia } from "./magia";
+import { alterarInventario, iniciarInventario } from "./inventario";
+import { inicializarStatus, limiteAtributo, rolarVida, descansar } from "./status";
+import { atributos, classes, pericias } from "./dados";
+import { lerProgresso, podeRegistrarFeito, subirNivel } from "./progressao";
 import { prefixoRacial } from "./tracos-raciais";
 
-type Resultado = { id: string; retratoAnterior?: string | null } | { conflito: true } | null;
+type Resultado = { id: string; retratoAnterior?: string | null } | { conflito: true } | { erro: string } | null;
 
 const mensagemAcesso = "Esta campanha foi encerrada ou você não tem acesso para salvar esta ficha.";
 
@@ -38,13 +43,19 @@ export async function salvarFichaYacidia(
   const alterarDetalhes = !criacao && edicao === "detalhes";
   const alterarRecurso = !criacao && edicao === "recurso";
 
-  const dadosFicha = alterarDetalhes || alterarRecurso ? null : dadosDoFormulario(formulario, criacao);
+  const alterarProgressao = !criacao && edicao === "progressao";
+  const alterarItens = !criacao && edicao === "inventario";
+  const alterarMagias = !criacao && edicao === "magia";
+  const alterarFatores = !criacao && edicao === "fatores";
+  const alterarDescanso = !criacao && edicao === "descanso";
+  const dadosFicha = alterarDetalhes || alterarRecurso || alterarProgressao || alterarItens || alterarMagias || alterarFatores || alterarDescanso ? null : dadosDoFormulario(formulario, criacao);
   if (dadosFicha?.erro !== undefined) return dadosFicha.erro;
   const leituraDetalhes = alterarDetalhes ? lerDetalhesDoFormulario(formulario) : null;
   if (leituraDetalhes?.erro !== undefined) return leituraDetalhes.erro;
   const recurso = alterarRecurso ? recursosComLimite.find(item => item.nome === formulario.get("recurso")) : undefined;
   const delta = formulario.get("delta");
-  if (alterarRecurso && (!recurso || (delta !== "1" && delta !== "-1"))) return "Ajuste de recurso inválido.";
+  const ajuste = typeof delta === "string" && /^-?\d+$/.test(delta) ? Number(delta) : 0;
+  if (alterarRecurso && (!recurso || (!Number.isSafeInteger(ajuste) || ajuste === 0 || Math.abs(ajuste) > 999999))) return "Ajuste de recurso inválido.";
 
   const id = personagemId ?? randomUUID();
   const versao = randomUUID();
@@ -96,6 +107,10 @@ export async function salvarFichaYacidia(
         });
         if (!participacao) return null;
 
+        try {
+          inicializarStatus(dadosFicha.ficha, faces => randomInt(1,faces+1));
+          iniciarInventario(dadosFicha.ficha, String(formulario.get("Equipamento inicial") || ""), randomUUID);
+        } catch(e) { return { erro: e instanceof Error ? e.message : "Confira os status iniciais." }; }
         return tx.personagem.create({
           data: {
             id, campanhaId, usuarioId, nome: dadosFicha.nome,
@@ -118,14 +133,74 @@ export async function salvarFichaYacidia(
         const maximo = Number(ficha[recurso.maximo]);
         if (!Number.isInteger(maximo) || maximo <= 0) return { id };
         const atual = Number(ficha[recurso.atual] || maximo);
-        const valor = Math.max(0, Math.min(maximo, atual + Number(delta)));
+        const valor = Math.max(0, Math.min(maximo, atual + ajuste));
         ficha[recurso.atual] = String(valor);
+      } else if (alterarDescanso) {
+        if(campanha.mestreId!==usuarioId) return null;
+        try { descansar(ficha, formulario.get("tipo"), faces=>randomInt(1,faces+1)); }
+        catch(e) { return { erro:e instanceof Error?e.message:"Descanso inválido." }; }
+      } else if (alterarFatores) {
+        const op = formulario.get("operacao");
+        const motivacao = Number(ficha["Fator de motivação"]||0), desespero = Number(ficha["Fator de desespero"]||0);
+        if (op==="redimir" && motivacao>=2 && desespero>=1) {
+          ficha["Fator de motivação"]=String(motivacao-2);
+          ficha["Fator de desespero"]=String(desespero-1);
+        } else if(op==="desespero" && campanha.mestreId===usuarioId && !ficha["Desespero próximo teste"]) {
+          const custo=Number(formulario.get("desespero"));
+          if(![1,2,3].includes(custo)||desespero<custo) return {erro:"Fatores de desespero insuficientes."};
+          ficha["Fator de desespero"]=String(desespero-custo);
+          ficha["Desespero próximo teste"]=String(custo);
+        } else if(op==="cena" && campanha.mestreId===usuarioId) delete ficha["Teste forçado usado"];
+        else return {erro:"Operação indisponível."};
+      } else if (alterarItens || alterarMagias) {
+        try {
+          if (alterarItens) alterarInventario(ficha, formulario,randomUUID,faces=>randomInt(1,faces+1));
+          else alterarMagia(ficha, formulario,randomUUID);
+        } catch(e) { return { erro: e instanceof Error ? e.message : "Operação inválida." }; }
+      } else if (alterarProgressao) {
+        if (campanha.mestreId !== usuarioId) return null;
+        const progresso = lerProgresso(ficha);
+        const operacao = formulario.get("operacao");
+        if (operacao === "vidaInicial") {
+          if(ficha.Nível!=="1" || Number(ficha["Vida máxima"])>0) return {erro:"Disponível apenas para fichas de nível 1 sem Vida máxima."};
+          try { const vida=rolarVida(ficha,faces=>randomInt(1,faces+1)); ficha["Vida máxima"]=ficha["Vida atual"]=String(vida.ganho); ficha["Rolagem de Vida"]=JSON.stringify(vida); } catch(e) { return {erro:e instanceof Error?e.message:"Vida inválida."}; }
+        } else if (operacao === "sessao") {
+          progresso.sessao++;
+          ficha["Progresso de legado"] = JSON.stringify(progresso);
+        } else if (operacao === "meta") {
+          progresso.meta = !progresso.meta;
+          ficha["Progresso de legado"] = JSON.stringify(progresso);
+        } else if (operacao === "feito") {
+          const indice = Number(formulario.get("feito"));
+          if (!Number.isInteger(indice) || !podeRegistrarFeito(ficha, indice, progresso)) return { erro: "Feito indisponível nesta sessão ou neste nível." };
+          progresso.feitos.push({ indice, sessao: progresso.sessao });
+          ficha["Progresso de legado"] = JSON.stringify(progresso);
+        } else if (operacao === "desfazer") {
+          const indice = Number(formulario.get("feito"));
+          const posicao = progresso.feitos.map(f => f.indice === indice && f.sessao === progresso.sessao).lastIndexOf(true);
+          if(posicao < 0) return { erro: "Só é possível desfazer feitos da sessão atual." };
+          progresso.feitos.splice(posicao,1);
+          ficha["Progresso de legado"] = JSON.stringify(progresso);
+        } else if (operacao === "multiclasse") {
+          const segunda = classes.find(c => c === formulario.get("segunda"));
+          if (ficha.Nível !== "3" || !ficha.Classe || ficha["Segunda classe"] || !segunda || segunda === ficha.Classe || (segunda === "Mestre de feitiços" && ficha["Tipo de técnica"] !== "Técnica de assinatura")) return { erro: "Multiclasse somente no nível 3, com outra classe compatível." };
+          ficha["Segunda classe"] = segunda;
+        } else if (operacao === "subir") {
+          try {
+            Object.assign(ficha, subirNivel(ficha, formulario.getAll("maestria").map(String), pericias.map(([n])=>n), String(formulario.get("atributo") || ""), faces=>randomInt(1,faces+1)));
+          } catch(e) { return { erro: e instanceof Error ? e.message : "Progressão inválida." }; }
+        } else return { erro: "Operação de progressão inválida." };
       } else if (leituraDetalhes?.detalhes) {
         Object.assign(ficha, leituraDetalhes.detalhes);
       } else if (dadosFicha?.ficha) {
+        if (dadosFicha.ficha["Nível"] !== (ficha["Nível"] || "1")) return { erro: "Use a progressão para mudar o nível." };
+        if (!ficha["Brasa inicial"] && ficha["Brasa máxima"]) ficha["Brasa inicial"]=ficha["Brasa máxima"];
+        const proposta = { ...ficha, ...dadosFicha.ficha };
+        if (atributos.some(campo => Number(proposta[campo]) > limiteAtributo(proposta, campo))) return { erro: "Limite de atributo excedido." };
         for (const campo of Object.keys(ficha)) {
           if (campo.startsWith(prefixoRacial)) delete ficha[campo];
         }
+        if (ficha.Legado !== dadosFicha.ficha.Legado) delete ficha["Progresso de legado"];
         Object.assign(ficha, dadosFicha.ficha);
       }
 
@@ -151,6 +226,7 @@ export async function salvarFichaYacidia(
     return "Não foi possível confirmar o salvamento da ficha.";
   }
 
+  if (resultado && "erro" in resultado) { if(retratoId) await apagarRetrato(campanhaId,id,retratoId); return resultado.erro; }
   if (!resultado || "conflito" in resultado) {
     if (retratoId) await apagarRetrato(campanhaId, id, retratoId);
     return resultado ? "A ficha mudou enquanto você editava. Reabra para carregar os valores mais recentes." : mensagemAcesso;
@@ -160,7 +236,7 @@ export async function salvarFichaYacidia(
   const caminhoCampanha = `/dashboard/campanhas/${campanhaId}`;
   const caminhoFicha = `${caminhoCampanha}/personagens/${resultado.id}`;
   revalidatePath(caminhoFicha);
-  if (alterarRecurso) return null;
+  if (alterarRecurso || alterarProgressao || alterarItens || alterarMagias || alterarFatores || alterarDescanso) { revalidatePath(caminhoCampanha); return null; }
   revalidatePath(caminhoCampanha);
   revalidatePath("/dashboard/personagens");
   if (alterarDetalhes) redirect(`${caminhoFicha}?aba=detalhes`);

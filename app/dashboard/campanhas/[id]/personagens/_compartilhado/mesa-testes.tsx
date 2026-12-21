@@ -9,7 +9,7 @@ import { rolar, rolarDadosLivres } from "./rolar-actions";
 import { rolarGenerico } from "../_sistemas/generico/actions";
 import { lerRolagemGenerica } from "../_sistemas/generico/modelo";
 import { rolarYacidia } from "../_sistemas/yacidia/rolar-actions";
-import { eModoYacidia, lerTesteYacidia, type ModoYacidia } from "../_sistemas/yacidia/testes";
+import { eModoYacidia, lerTesteYacidia, type ModoYacidia, type OpcoesYacidia } from "../_sistemas/yacidia/testes";
 import { lerDadosRolagem, limiteDadosPorRolagem, type FacesDado, type ResultadoDado } from "./tipos-de-dados";
 import { MenuDados, RolagemLivre } from "./menu-dados";
 import DadoD20, { duracaoLancamentoMs } from "./dado-d20";
@@ -22,7 +22,7 @@ export function HistoricoTestes() {
   return useContext(Historico);
 }
 
-type OpcoesTeste = Pick<Pedido, "contexto" | "alvoFlanqueado">;
+type OpcoesTeste = Pick<Pedido, "contexto" | "alvoFlanqueado"> & { yacidia?: OpcoesYacidia };
 const Mesa = createContext<null | ((atributo: string, pericia?: string, opcoes?: OpcoesTeste) => Promise<boolean>)>(null);
 export function useTesteDaFicha() {
   return useContext(Mesa);
@@ -125,10 +125,14 @@ function Conta({ r }: { r: Rolagem }) {
           </p>
         )}
         <p>D20 ({r.dado}) {r.bonus < 0 ? "−" : "+"} {Math.abs(r.bonus)}
-          {yacidia.maestria > 0 && ` + maestria (${yacidia.maestria})`}
+          {yacidia.maestria > 0 && ` + dados bônus (${yacidia.maestria})`}
           {" = "}<strong>{r.dado + r.bonus + yacidia.maestria}</strong>
         </p>
-        {(r.dado === 20 || r.dado === 1) && <p>{r.dado === 20 ? "20 natural · Crítico" : "1 natural · Desastre"}</p>}
+        {yacidia.especial ? <>
+          <p>{yacidia.resultado}{yacidia.dt !== undefined ? " · DT "+yacidia.dt : ""}</p>
+          {yacidia.recompensas.length>0&&<p>Opções de crítico (gaste cada dado só uma vez): {yacidia.recompensas.map(r=>r.valor+" — "+r.descricao).join(" · ")}</p>}
+          {yacidia.agravantes.length>0&&<p>Agravações: {yacidia.agravantes.join(" · ")}</p>}
+        </> : (r.dado === 20 || r.dado === 1) && <p>{r.dado === 20 ? "20 natural · Crítico" : "1 natural · Desastre"}</p>}
       </div>
     );
   }
@@ -387,7 +391,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     if (!personagemId) return false;
     if (sistema === "Generico") return enviarRolagem(() => rolarGenerico(campanhaId, personagemId, atributo));
     return enviarRolagem(() => sistema === "Yacidia"
-      ? rolarYacidia(campanhaId, personagemId, atributo, pericia, modoYacidia)
+      ? rolarYacidia(campanhaId, personagemId, atributo, pericia, opcoes?.yacidia?.modo ?? modoYacidia, opcoes?.yacidia)
       : rolar(campanhaId, personagemId, { atributo, pericia, nucleo, ...opcoes }));
   }
 
