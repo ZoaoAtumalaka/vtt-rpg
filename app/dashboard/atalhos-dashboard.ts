@@ -12,10 +12,11 @@ export const atalhosDashboard = [
   {
     href: "/dashboard/sistemas", titulo: "Sistemas", chamada: "Escolha como jogar",
     descricao: "Veja os sistemas disponíveis no VTTETAS.",
-    banner: "banner-3", arte: null, tom: "verde", simbolo: "✧",
+    banner: "banner-3", arte: "dice.png", tom: "verde", simbolo: "✧",
   },
 ] as const;
 
 export function arteDashboard(nome: string) {
-  return `url("/imgs/dashboard/${nome}.webp")`;
+  const arquivo = /\.(webp|png|jpe?g)$/i.test(nome) ? nome : `${nome}.webp`;
+  return `url("/imgs/dashboard/${arquivo}")`;
 }
