@@ -133,7 +133,7 @@ export function ganhosProximoNivel(ficha: FichaStatus) {
     ...(dadosFuncoes[funcao]?.habilidades || []).filter(h=>h.nivel===Number(ficha.Nível)+1 && (!ficha["Segunda classe"] || h.nivel<=5)).map(h=>({...h,origem:funcao}))];
   if (ficha["Segunda classe"] && Number(ficha.Nível)+1===7 && dadosFuncoes[funcao]) {
     const efeitos: Record<string,string> = {Combatente:"Os efeitos de Ímpeto sanguinário agora duram duas rodadas.",Tanque:"Quatro reações extras de bloqueio por rodada.",Suporte:"O bônus de Adrenalina do salvador pode acumular."};
-    habilidades.push({nome:"Função aprimorada",efeito:efeitos[funcao],origem:funcao});
+    habilidades.push({nivel:7,nome:"Função aprimorada",efeito:efeitos[funcao],origem:funcao});
   }
   return habilidades;
 }
