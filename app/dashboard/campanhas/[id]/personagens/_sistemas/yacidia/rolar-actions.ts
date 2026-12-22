@@ -9,7 +9,7 @@ import { criarClienteSupabase } from "../../../../../../../lib/supabase/server";
 import { formatoUuid } from "../../../edicao-campanha";
 import { lerFichaYacidia, objetoSalvo } from "./dados";
 import { bonusConjuracao } from "./magia";
-import { ranqueBrasa } from "./status";
+import { ranqueBrasa, usaFatores } from "./status";
 import { eModoYacidia, prepararTesteYacidia, rolarEspecialYacidia, type ModoYacidia, type OpcoesYacidia } from "./testes";
 
 export async function rolarYacidia(
@@ -41,8 +41,9 @@ export async function rolarYacidia(
     if(opcoes.conjuracao&&salva.Raça==="Elfo negro")return null;
     const valores=prepararTesteYacidia(ficha.dados,atributo,pericia,!!opcoes.conjuracao);
     if(!valores || 1+Number(valores.maestria>0)+motivacao+Number(!!opcoes.extra)>5) return null;
-    if(motivacao>Number(salva["Fator de motivação"]||0)||opcoes.forcar&&salva["Teste forçado usado"]==="1")return null;
-    const desespero=Number(salva["Desespero próximo teste"]||0);
+    const fatores = usaFatores(salva);
+    if ((!fatores && motivacao !== 0) || motivacao>Number(salva["Fator de motivação"]||0)||opcoes.forcar&&salva["Teste forçado usado"]==="1")return null;
+    const desespero=fatores ? Number(salva["Desespero próximo teste"]||0) : 0;
     let bonus=valores.bonus;
     if(opcoes.conjuracao){
       bonus+=bonusConjuracao(salva);
@@ -51,9 +52,9 @@ export async function rolarYacidia(
     if(opcoes.forcar)modo=modo==="desvantagem"?"normal":"vantagem";
     if(desespero===1)modo=modo==="vantagem"?"normal":"desvantagem";
     const {maestria,...teste}=valores;
-    const {dado,metadados}=rolarEspecialYacidia(maestria,modo,bonus,opcoes,desespero,faces=>randomInt(1,faces+1));
+    const {dado,metadados}=rolarEspecialYacidia(maestria,modo,bonus,opcoes,desespero,faces=>randomInt(1,faces+1), fatores);
     if(motivacao||opcoes.forcar||desespero){
-      salva["Fator de motivação"]=String(Number(salva["Fator de motivação"]||0)-motivacao);
+      if (fatores) salva["Fator de motivação"]=String(Number(salva["Fator de motivação"]||0)-motivacao);
       if(opcoes.forcar)salva["Teste forçado usado"]="1";
       delete salva["Desespero próximo teste"];
       await tx.personagem.update({where:{id:personagemId},data:{dados:{...objetoSalvo(ficha.dados) as Prisma.JsonObject,yacidia:salva,yacidiaVersao:randomUUID()}}});

@@ -74,3 +74,143 @@ test("Descansos recuperam recursos conforme as três durações",()=>{
   descansar(f,"longo",()=>3);assert.equal(f["Vida atual"],"10");assert.equal(f["Brasa atual"],"75");
   descansar(f,"completo",()=>3);assert.equal(f["Vida atual"],"30");assert.equal(f["Brasa atual"],"100");
 });
+
+test("Vida confirmada pelo servidor é exatamente a Vida gravada, sem nova rolagem", async () => {
+  const { conferirVida } = await carregar("status");
+  const { emitirComprovante, validarComprovante } = await carregar("vida-comprovante");
+  const f=ficha(), dados=[4,5,9], vida=rolarVida(f,()=>dados.shift());
+  const contexto={campanhaId:"campanha",usuarioId:"jogador"}, segredo="segredo-de-teste";
+  const token=emitirComprovante(f,vida,contexto,segredo);
+  const confirmada=validarComprovante(f,token,contexto,segredo);
+  assert.deepEqual(confirmada,vida);
+  assert.deepEqual(inicializarStatus(f,()=>{throw Error("Não pode rolar outra vez");},confirmada),vida);
+  assert.equal(f["Vida máxima"],String(vida.ganho));
+  assert.equal(conferirVida(f,{dados:[{faces:12,valor:2}]}),null);
+  assert.equal(validarComprovante(f,token,{...contexto,usuarioId:"outro"},segredo),null);
+  assert.equal(validarComprovante(f,token,{...contexto,campanhaId:"outra"},segredo),null);
+  assert.equal(validarComprovante({...f,Resiliência:"18"},token,contexto,segredo),null);
+  assert.equal(validarComprovante(f,token.replace(/.$/,v=>v==="a"?"b":"a"),contexto,segredo),null);
+});
+
+test("Fatores exclusivos de quem não possui técnica de assinatura", async () => {
+  const {usaFatores}=await carregar("status");
+  const f=ficha();
+  assert.equal(usaFatores(f),false);
+  inicializarStatus(f,()=>2);
+  assert.equal(f["Fator de motivação"],undefined);
+  assert.equal(f["Fator de desespero"],undefined);
+  for (const tipo of ["Sem técnica","Item encantado"]) {
+    const g={...f,"Tipo de técnica":tipo};
+    assert.equal(usaFatores(g),true);
+    inicializarStatus(g,()=>2);
+    assert.equal(g["Fator de motivação"],"0");
+    assert.equal(g["Fator de desespero"],"0");
+  }
+  const r=rolarEspecialYacidia(8,"normal",0,{},0,faces=>faces===20?20:8,false);
+  assert.equal(r.metadados.recompensas.some(r=>r.valor===8),false);
+  const d=rolarEspecialYacidia(8,"normal",0,{},0,()=>1,false);
+  assert.equal(d.metadados.agravantes.some(a=>a.includes("desespero")),false);
+});
+
+test("Criação aceita as três funções válidas, rejeita função ausente e categoria inválida", async () => {
+  const { dadosDoFormulario } = await carregar("dados");
+  const base = {Nome:"Teste",Raça:"Humano",Classe:"Guerreiro",Nível:1,
+    "Racial · Atributo com bônus":"Poder",Antecedente:"Pescador / Marinheiro",
+    "Tipo de técnica":"Técnica de assinatura","Categoria da técnica":"Conjuração",
+    "Nome da técnica ou item":"Luz",Conceito:"Luz mágica","Brasa máxima":600,
+    História:"Uma aventura",rolagens:JSON.stringify(Array.from({length:5},()=>[3,4,5,6])),
+    distribuicao:JSON.stringify([0,1,2,3,4])};
+  for (const funcao of ["Tanque","Combatente","Suporte"]) {
+    const form=campos({...base,Função:funcao}); form.append("maestriaInicial","Mira"); form.append("maestriaInicial","Atletismo");
+    const dados=dadosDoFormulario(form,true);
+    assert.equal(dados.erro,undefined);
+    assert.equal(dados.ficha.Função,funcao);
+    assert.equal(dados.ficha["Categoria da técnica"],"Conjuração");
+    assert.equal(dados.ficha.Mira,"4");
+    assert.equal(dados.ficha.Atletismo,"6");
+  }
+  const form=campos({...base,Função:"Tanque"});
+  const previa=dadosDoFormulario(form,true,true);
+  assert.equal(previa.erro,undefined);
+  assert.equal(previa.ficha.Atletismo,"4");
+  assert.ok(dadosDoFormulario(form,true).erro);
+  form.append("maestriaInicial","Mira"); form.append("maestriaInicial","Mira");
+  assert.ok(dadosDoFormulario(form,true).erro);
+  form.delete("maestriaInicial"); form.append("maestriaInicial","Mira"); form.append("maestriaInicial","Inexistente");
+  assert.ok(dadosDoFormulario(form,true).erro);
+  for (const funcao of ["","inválida"]) assert.ok(dadosDoFormulario(campos({...base,Função:funcao}),true).erro);
+  assert.ok(dadosDoFormulario(campos({...base,Função:"Tanque","Categoria da técnica":"inválida"}),true).erro);
+});
+
+test("Progresso de fichas antigas preserva pontos, sessão e meta e acrescenta missões fixadas",()=>{
+  const f={...ficha(),Nível:"2","Progresso de legado":JSON.stringify({sessao:2,ultimaSubida:1,meta:true,feitos:[{indice:0,sessao:1}]})};
+  const p=lerProgresso(f);
+  assert.equal(p.sessao,2);assert.equal(p.meta,true);assert.equal(p.feitos.length,1);
+  assert.deepEqual(p.fixados,[]);assert.deepEqual(p.bloqueadosSessao,[]);
+  assert.equal(pontosFeitos(f),tabelasLegado[f.Legado][0].peso);
+});
+
+test("Fixar duas missões, desfixar, concluir e desfazer atualiza XP sem duplicações", async ()=>{
+  const {alterarMissao}=await carregar("progressao");
+  const f={...ficha(),Nível:"2"};
+  alterarMissao(f,"fixar",0);alterarMissao(f,"fixar",1);alterarMissao(f,"fixar",1);
+  assert.deepEqual(lerProgresso(f).fixados,[0,1]);
+  assert.throws(()=>alterarMissao(f,"fixar",2));
+  assert.equal(pontosFeitos(f),0);
+  alterarMissao(f,"feito",0);assert.equal(pontosFeitos(f),tabelasLegado[f.Legado][0].peso);
+  assert.deepEqual(lerProgresso(f).fixados,[1]);
+  assert.throws(()=>alterarMissao(f,"feito",0));
+  alterarMissao(f,"fixar",2);alterarMissao(f,"desfixar",1);
+  assert.deepEqual(lerProgresso(f).fixados,[2]);
+  alterarMissao(f,"desfazer",0);assert.equal(pontosFeitos(f),0);
+  assert.throws(()=>alterarMissao(f,"desfazer",0));assert.throws(()=>alterarMissao(f,"feito",999));
+});
+
+test("Subir de nível não permite concluir de novo a mesma missão na mesma sessão",async()=>{
+  const {alterarMissao}=await carregar("progressao");
+  const f=ficha();inicializarStatus(f,()=>3);const simples=tabelasLegado[f.Legado].findIndex(f=>f.peso===1);
+  alterarMissao(f,"feito",simples);alterarMissao(f,"fixar",0===simples?1:0);
+  f["Progresso de legado"]=JSON.stringify({...lerProgresso(f),meta:true});
+  const novo=subirNivel(f,["Mira","Atletismo"],["Mira","Atletismo"],"",()=>3);
+  assert.equal(pontosFeitos(novo),0);assert.equal(podeRegistrarFeito(novo,simples),false);
+  assert.throws(()=>alterarMissao(novo,"feito",simples));
+  assert.equal(lerProgresso(novo).fixados.length,1);
+  novo["Progresso de legado"]=JSON.stringify({...lerProgresso(novo),sessao:2,bloqueadosSessao:[]});
+  assert.equal(podeRegistrarFeito(novo,simples),true);
+  alterarMissao(novo,"feito",simples);assert.equal(pontosFeitos(novo),1);
+});
+
+test("Nível 2 precisa de três XP e da meta confirmada; completar XP não basta", async()=>{
+  const {alterarMissao}=await carregar("progressao");
+  const f={...ficha(),Nível:"2","Vida máxima":"20","Vida atual":"15"};
+  const lendario=tabelasLegado[f.Legado].findIndex(f=>f.peso===3);
+  f["Progresso de legado"]=JSON.stringify({...lerProgresso(f),meta:true});
+  assert.equal(podeSubir(f),false);
+  alterarMissao(f,"feito",lendario);assert.equal(pontosFeitos(f),3);assert.equal(podeSubir(f),true);
+  f["Progresso de legado"]=JSON.stringify({...lerProgresso(f),meta:false});
+  assert.equal(podeSubir(f),false);
+  assert.throws(()=>subirNivel(f,["Mira","Atletismo"],["Mira","Atletismo"],"",()=>3));
+});
+
+test("Duas maestrias livres sempre respeitam o máximo e os bônus da classe", async()=>{
+  const {aplicarMaestrias,baseProximoNivel,escolhasProximoNivel}=await carregar("progressao");
+  const f={...ficha(),Mira:"12",Atletismo:"10",Furtividade:"8",Carisma:"0",Nível:"5","Segunda classe":"Larápio"};
+  const base=baseProximoNivel(f);
+  assert.equal(base.Furtividade,"12");
+  assert.equal(base.Carisma,"4");
+  assert.equal(escolhasProximoNivel(f).pericias,2);
+  assert.throws(()=>aplicarMaestrias(base,["Furtividade","Carisma"],["Furtividade","Carisma","Atletismo"],2));
+  aplicarMaestrias(base,["Carisma","Atletismo"],["Furtividade","Carisma","Atletismo"],2);
+  assert.equal(base.Carisma,"6");assert.equal(base.Atletismo,"12");
+});
+test("Alquimista guarda individualmente os 8d4 extras no nível 8", async()=>{
+  const {feitosDaFicha,ganhosProximoNivel}=await carregar("progressao");
+  const f={...ficha(),Classe:"Alquimista",Nível:"7",Legado:"","Vida máxima":"50","Vida atual":"40","Progresso de legado":JSON.stringify({sessao:2,ultimaSubida:1,meta:true,feitos:[]})};
+  assert.ok(podeSubir(f));
+  assert.ok(ganhosProximoNivel(f).length);
+  const n=subirNivel(f,["Mira","Atletismo"],["Mira","Atletismo"],"",()=>3);
+  const vida=JSON.parse(n["Rolagem de Vida"]);
+  assert.equal(vida.dadosExtras.length,8);
+  assert.equal(vida.extra,39);
+  assert.equal(Number(n["Vida máxima"]),50+vida.ganho);
+});

@@ -1,51 +1,71 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { salvarFichaYacidia } from "./actions";
+import SimboloYacidia from "./simbolo-yacidia";
 import styles from "./yacidia.module.css";
 
 type Props = { campanhaId: string; personagemId: string; nome: "Vida" | "Brasa"; atual?: string; maximo?: string; editavel: boolean };
 
 export default function Recurso({ campanhaId, personagemId, nome, atual, maximo, editavel }: Props) {
-  const [erro, ajustar, pendente] = useActionState(salvarFichaYacidia.bind(null, campanhaId, personagemId), null);
   const [direcao, definirDirecao] = useState(-1);
   const [aberto, abrir] = useState(false);
   const [quantidade, definirQuantidade] = useState("1");
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [erro, ajustar, pendente] = useActionState(async (_estado: string | null, dados: FormData) => {
+    const falha = await salvarFichaYacidia(campanhaId, personagemId, null, dados);
+    if (!falha) abrir(false);
+    return falha;
+  }, null);
+  useEffect(() => {
+    const el = dialogo.current;
+    if (aberto && el && !el.open) el.showModal();
+    if (!aberto && el?.open) el.close();
+  }, [aberto]);
   const valor = Number(atual || maximo || 0);
   const limite = Number(maximo || 0);
-  const proporcao = limite ? Math.min(100, 100 * valor / limite) : 0;
+  const proporcao = limite ? Math.max(0, Math.min(100, 100 * valor / limite)) : 0;
   const ajuste = Number(quantidade);
+  const disponivel = direcao < 0 ? valor : Math.max(0,limite-valor);
   const valido = Number.isInteger(ajuste) && ajuste > 0 && ajuste <= 999999;
+  const resultado = valido ? Math.max(0,Math.min(limite,valor+direcao*ajuste)) : valor;
+  function abrirAjuste(delta: number) { definirDirecao(delta); definirQuantidade("1"); abrir(true); }
 
   return (
-    <form action={ajustar} className="vtt-ficha-recurso" data-recurso={nome === "Vida" ? "pv" : "brasa"}>
-      <input type="hidden" name="edicao" value="recurso" />
-      <input type="hidden" name="recurso" value={nome} />
+    <div className="vtt-ficha-recurso" data-recurso={nome === "Vida" ? "pv" : "brasa"}>
       <div className="vtt-ficha-recurso-titulo"><strong>{nome}</strong></div>
       <div className="vtt-ficha-recurso-controles">
-        {editavel && limite > 0 && <button type={nome === "Brasa" ? "button" : "submit"}
-          className="vtt-ficha-recurso-botao" name="delta" value="-1" aria-label={`Reduzir ${nome}`}
-          onClick={() => { if(nome === "Brasa") { definirDirecao(-1); definirQuantidade("1"); abrir(true); } }}
-          disabled={pendente || valor === 0}>−</button>}
+        {editavel && limite > 0 && <button type="button"
+          className="vtt-ficha-recurso-botao" aria-label={`Reduzir ${nome}`}
+          onClick={() => abrirAjuste(-1)} disabled={pendente || valor === 0}>−</button>}
         <span className="vtt-ficha-recurso-preenchimento" style={{ width: `${proporcao}%` }} aria-hidden="true" />
         <span className={`vtt-ficha-recurso-valor ${styles.recursoValor}`} aria-live="polite">{maximo ? `${valor} / ${limite}` : "—"}</span>
-        {editavel && limite > 0 && <button type={nome === "Brasa" ? "button" : "submit"}
-          className="vtt-ficha-recurso-botao" name="delta" value="1" aria-label={`Aumentar ${nome}`}
-          onClick={() => { if(nome === "Brasa") { definirDirecao(1); definirQuantidade("1"); abrir(true); } }}
-          disabled={pendente || valor >= limite}>+</button>}
+        {editavel && limite > 0 && <button type="button"
+          className="vtt-ficha-recurso-botao" aria-label={`Aumentar ${nome}`}
+          onClick={() => abrirAjuste(1)} disabled={pendente || valor >= limite}>+</button>}
       </div>
-      {aberto && <div className={styles.recursoPopup} role="group" aria-label="Ajustar Brasa">
-        <label>{direcao < 0 ? "Retirar" : "Adicionar"} Brasa
-          <input type="number" min={1} max={999999} autoFocus value={quantidade} onChange={e => definirQuantidade(e.target.value)} />
-        </label>
-        <small>Resultado: {valido ? Math.max(0, Math.min(limite, valor + direcao * ajuste)) : valor} / {limite}</small>
-        <div className={styles.linhaAcoes}>
-          <button type="button" onClick={() => abrir(false)}>Cancelar</button>
-          <button type="submit" name="delta" value={direcao * ajuste} disabled={!valido || pendente}>Confirmar</button>
-        </div>
-      </div>}
-      {erro && <small className={styles.erro} role="alert">{erro}</small>}
-    </form>
+      <dialog ref={dialogo} className={styles.recursoDialogo} aria-label={`Ajustar ${nome}`} onCancel={e=>{e.preventDefault();if(!pendente)abrir(false);}}>
+        <header className={styles.recursoDialogoTitulo}>
+          <div><SimboloYacidia nome={nome==="Vida"?"vida":"Canalização do arcano"}/><h2>{direcao < 0 ? "Retirar" : "Adicionar"} {nome}</h2></div>
+          <button type="button" className={styles.secundario} aria-label="Fechar" onClick={()=>abrir(false)} disabled={pendente}>×</button>
+        </header>
+        {aberto&&<form action={ajustar} className={styles.uiForm}>
+          <input type="hidden" name="edicao" value="recurso"/><input type="hidden" name="recurso" value={nome}/>
+          <div className={styles.recursoComparacao}><div><small>Atual</small><strong>{valor.toLocaleString("pt-BR")}</strong></div><span>→</span><div><small>Após ajuste</small><strong>{resultado.toLocaleString("pt-BR")}</strong></div></div>
+          <div className={styles.recursoTrilha}><span style={{width:`${limite>0?resultado/limite*100:0}%`}}/></div><small className={styles.notaMagia}>Máximo: {limite.toLocaleString("pt-BR")}</small>
+          <label>Quantidade<input type="number" min={1} max={999999} autoFocus required value={quantidade} onChange={e=>definirQuantidade(e.target.value)}/></label>
+          <div className={styles.ajustesRapidos}>
+            {[1,10,100].map(n=><button type="button" key={n} className={styles.secundario} onClick={()=>definirQuantidade(String(Math.min(disponivel,n)))} disabled={disponivel<n}>{n}</button>)}
+            <button type="button" className={styles.secundario} onClick={()=>definirQuantidade(String(disponivel))} disabled={disponivel<=0}>Tudo</button>
+          </div>
+          {erro&&<p className={styles.erro} role="alert">{erro}</p>}
+          <div className={styles.dialogoRodape}>
+            <button type="button" className={styles.secundario} onClick={()=>abrir(false)} disabled={pendente}>Cancelar</button>
+            <button type="submit" className={styles.primario} name="delta" value={direcao*ajuste} disabled={!valido||pendente}>{pendente?"Salvando…":"Confirmar"}</button>
+          </div>
+        </form>}
+      </dialog>
+    </div>
   );
 }
 

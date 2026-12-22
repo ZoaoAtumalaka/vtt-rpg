@@ -1,16 +1,29 @@
-import { dadosClasses } from "./catalogo";
-import { tabelasLegado } from "./progressao-catalogo";
-import { limiteAtributo, rolarVida, type FichaStatus } from "./status";
+import { dadosClasses, dadosFuncoes, habilidadesIniciais } from "./catalogo";
+import { tabelasLegado, habilidadesClasse } from "./progressao-catalogo";
+import { limiteAtributo, rolarVida, type FichaStatus, type RolagemVida } from "./status";
 import { atributos } from "./rolar-atributos";
 
 const etapasMaestria = [0, 4, 6, 8, 10, 12];
-export type Progresso = { sessao: number; ultimaSubida: number; meta: boolean; feitos: { indice: number; sessao: number }[] };
+export type Progresso = {
+  sessao: number; ultimaSubida: number; meta: boolean;
+  feitos: { indice: number; sessao: number }[];
+  fixados: number[]; bloqueadosSessao: number[];
+};
 export function lerProgresso(ficha: FichaStatus): Progresso {
   try {
     const p = JSON.parse(ficha["Progresso de legado"] || "null");
-    if (p && Number.isInteger(p.sessao) && p.sessao >= 1 && Number.isInteger(p.ultimaSubida) && typeof p.meta === "boolean" && Array.isArray(p.feitos)) return p;
+    if (p && Number.isInteger(p.sessao) && p.sessao >= 1 && Number.isInteger(p.ultimaSubida) && typeof p.meta === "boolean" && Array.isArray(p.feitos)) {
+      const tabela = feitosDaFicha(ficha);
+      const valido = (i: unknown): i is number => typeof i === "number" && Number.isInteger(i) && i >= 0 && i < tabela.length;
+      const indices = (v: unknown): number[] => Array.isArray(v) ? [...new Set(v.filter(valido))] : [];
+      return {
+        sessao: p.sessao, ultimaSubida: p.ultimaSubida, meta: p.meta,
+        feitos: p.feitos.filter((f: { indice: number; sessao: number }) => f && valido(f.indice) && Number.isInteger(f.sessao) && f.sessao >= 1 && f.sessao <= p.sessao),
+        fixados: indices(p.fixados).slice(0, 2), bloqueadosSessao: indices(p.bloqueadosSessao),
+      };
+    }
   } catch {}
-  return { sessao: 1, ultimaSubida: 0, meta: false, feitos: [] };
+  return { sessao: 1, ultimaSubida: 0, meta: false, feitos: [], fixados: [], bloqueadosSessao: [] };
 }
 
 export function metaFuncao(ficha: FichaStatus) {
@@ -35,7 +48,31 @@ export function pontosFeitos(ficha: FichaStatus, p = lerProgresso(ficha)) {
 }
 export function podeRegistrarFeito(ficha: FichaStatus, indice: number, p = lerProgresso(ficha)) {
   const feito = feitosDaFicha(ficha)[indice];
-  return !!feito && !p.feitos.some(f => f.indice === indice && (f.sessao === p.sessao || feito.peso > 1));
+  return Number(ficha.Nível || 1) < 10 && !!feito && !(p.bloqueadosSessao ?? []).includes(indice) && !p.feitos.some(f => f.indice === indice && (f.sessao === p.sessao || feito.peso > 1));
+}
+export function alterarMissao(ficha: FichaStatus, operacao: string, indice: number) {
+  const p = lerProgresso(ficha);
+  if (!Number.isInteger(indice) || !feitosDaFicha(ficha)[indice]) throw new Error("Missão inválida.");
+  if (operacao === "desfixar") {
+    p.fixados = p.fixados.filter(i => i !== indice);
+  } else if (operacao === "desfazer") {
+    const posicao = p.feitos.findIndex(f => f.indice === indice && f.sessao === p.sessao);
+    if (posicao < 0) throw new Error("Só é possível desfazer feitos da sessão atual.");
+    p.feitos.splice(posicao, 1);
+  } else {
+    if (!podeRegistrarFeito(ficha, indice, p)) throw new Error("Missão indisponível nesta sessão ou neste nível.");
+    if (operacao === "fixar") {
+      if (!p.fixados.includes(indice)) {
+        if (p.fixados.length >= 2) throw new Error("Desfixe uma das duas missões acompanhadas primeiro.");
+        p.fixados.push(indice);
+      }
+    } else if (operacao === "feito") {
+      p.feitos.push({ indice, sessao: p.sessao });
+      p.fixados = p.fixados.filter(i => i !== indice);
+    } else throw new Error("Operação de missão inválida.");
+  }
+  ficha["Progresso de legado"] = JSON.stringify(p);
+  return p;
 }
 export function podeSubir(ficha: FichaStatus) {
   const p = lerProgresso(ficha);
@@ -61,7 +98,7 @@ function somar(ficha: FichaStatus, campo: string, valor: number) {
   }
   ficha[campo] = String(Number(ficha[campo] || 0) + valor);
 }
-function melhorar(ficha: FichaStatus, nome: string, passos = 1) {
+export function melhorar(ficha: FichaStatus, nome: string, passos = 1) {
   const atual = Math.max(0, etapasMaestria.indexOf(Number(ficha[nome] || 0)));
   ficha[nome] = String(etapasMaestria[Math.min(5,atual+passos)]);
 }
@@ -69,13 +106,8 @@ function bonusAtributo(ficha: FichaStatus, nome: string) {
   somar(ficha,"Limite extra · "+nome,2);
   ficha[nome] = String(Math.min(limiteAtributo(ficha,nome), Number(ficha[nome] || 10)+2));
 }
-export function subirNivel(ficha: FichaStatus, pericias: string[], disponiveis: readonly string[], atributo: string, rolar: (faces:number)=>number) {
-  if (!podeSubir(ficha)) throw new Error("A meta, os feitos e a sessão precisam estar válidos para subir de nível.");
+export function baseProximoNivel(ficha: FichaStatus) {
   const e = escolhasProximoNivel(ficha);
-  const elegiveis = disponiveis.filter(n => Number(ficha[n] || 0) < 12);
-  if (pericias.length !== Math.min(e.pericias,elegiveis.length) || new Set(pericias).size !== pericias.length || pericias.some(n=>!elegiveis.includes(n))) throw new Error("Selecione as maestrias diferentes exigidas, sem ultrapassar d12.");
-  if (e.atributosEscolha.length && !e.atributosEscolha.includes(atributo)) throw new Error("Escolha o atributo da melhoria de classe.");
-  const p = lerProgresso(ficha);
   const novo = { ...ficha };
   novo.Nível = String(Number(ficha.Nível)+1);
   if (e.nivel === 1 && novo["Segunda classe"]) {
@@ -84,10 +116,39 @@ export function subirNivel(ficha: FichaStatus, pericias: string[], disponiveis: 
     if (classe === "Larápio") melhorar(novo,"Furtividade",2);
     if (classe === "Inventor") novo.Mente = String(Math.min(limiteAtributo(novo,"Mente"), Number(novo.Mente)+2));
   }
+  return novo;
+}
+export function aplicarMaestrias(ficha: FichaStatus, escolhidas: string[], disponiveis: readonly string[], quantidade: number) {
+  const elegiveis = disponiveis.filter(n => Number(ficha[n] || 0) < 12);
+  if (escolhidas.length !== Math.min(quantidade,elegiveis.length) || new Set(escolhidas).size !== escolhidas.length || escolhidas.some(n=>!elegiveis.includes(n))) throw new Error("Selecione as maestrias diferentes exigidas, sem ultrapassar d12.");
+  for (const nome of escolhidas) melhorar(ficha,nome);
+}
+export type RolagemVidaNivel = RolagemVida & { extra: number; dadosExtras: { faces: number; valor: number }[] };
+export function ganhosProximoNivel(ficha: FichaStatus) {
+  const e = escolhasProximoNivel(ficha);
+  const c = e.classe as keyof typeof habilidadesIniciais;
+  const funcao = ficha.Função as keyof typeof dadosFuncoes;
+  const habilidades = [...(e.nivel===1 && habilidadesIniciais[c] ? [{nome:habilidadesIniciais[c][0],efeito:habilidadesIniciais[c][1],origem:c}] : []),
+    ...(habilidadesClasse[e.classe] || []).filter(h=>h.nivel===e.nivel).map(h=>({...h,origem:e.classe})),
+    ...(dadosFuncoes[funcao]?.habilidades || []).filter(h=>h.nivel===Number(ficha.Nível)+1 && (!ficha["Segunda classe"] || h.nivel<=5)).map(h=>({...h,origem:funcao}))];
+  if (ficha["Segunda classe"] && Number(ficha.Nível)+1===7 && dadosFuncoes[funcao]) {
+    const efeitos: Record<string,string> = {Combatente:"Os efeitos de Ímpeto sanguinário agora duram duas rodadas.",Tanque:"Quatro reações extras de bloqueio por rodada.",Suporte:"O bônus de Adrenalina do salvador pode acumular."};
+    habilidades.push({nome:"Função aprimorada",efeito:efeitos[funcao],origem:funcao});
+  }
+  return habilidades;
+}
+export function subirNivel(ficha: FichaStatus, pericias: string[], disponiveis: readonly string[], atributo: string, rolar: (faces:number)=>number) {
+  if (!podeSubir(ficha)) throw new Error("A meta, os feitos e a sessão precisam estar válidos para subir de nível.");
+  const e = escolhasProximoNivel(ficha);
+  const p = lerProgresso(ficha);
+  const novo = baseProximoNivel(ficha);
+  if (e.atributosEscolha.length && !e.atributosEscolha.includes(atributo)) throw new Error("Escolha o atributo da melhoria de classe.");
   if (e.nivel === 4 && e.atributosEscolha.length) bonusAtributo(novo, atributo);
-  for (const nome of pericias) melhorar(novo,nome);
+  aplicarMaestrias(novo, pericias, disponiveis, e.pericias);
   const vida = rolarVida({...novo,"Classe em evolução":e.classe},rolar);
   let extra = 0;
+  const dadosExtras: RolagemVidaNivel["dadosExtras"] = [];
+  const rolarExtra = (faces: number) => { const valor=rolar(faces); dadosExtras.push({faces,valor}); return valor; };
   if (e.nivel === 4) {
     if(e.classe==="Eremita") extra+=12;
     if(e.classe==="Larápio") somar(novo,"Movimento",6);
@@ -103,15 +164,15 @@ export function subirNivel(ficha: FichaStatus, pericias: string[], disponiveis: 
       case "Santo": extra+=10; somar(novo,"Resistência mágica",15); break;
       case "Exorcista": extra+=25; somar(novo,"Força adaptativa",10); somar(novo,"Armadura",10); somar(novo,"Resistência mágica",10); break;
       case "Bardo": extra+=15; somar(novo,"Dano mágico",10); break;
-      case "Alquimista": extra+=15+Array.from({length:8},()=>rolar(4)).reduce((a,b)=>a+b,0); break;
+      case "Alquimista": extra+=15+Array.from({length:8},()=>rolarExtra(4)).reduce((a,b)=>a+b,0); break;
       case "Mestre de feitiços": somar(novo,"Dano mágico",15); break;
     }
   }
-  if(e.classe==="Alquimista" && e.nivel>8) extra+=rolar(4);
+  if(e.classe==="Alquimista" && e.nivel>8) extra+=rolarExtra(4);
   const total = vida.ganho+extra;
   somar(novo,"Vida máxima",total);
   novo["Vida atual"]=String(Math.min(Number(novo["Vida máxima"]),Number(ficha["Vida atual"] || ficha["Vida máxima"])+total));
-  novo["Rolagem de Vida"]=JSON.stringify({...vida,extra,ganho:total});
-  novo["Progresso de legado"]=JSON.stringify({sessao:p.sessao,ultimaSubida:p.sessao,meta:false,feitos:[]});
+  novo["Rolagem de Vida"]=JSON.stringify({...vida,extra,dadosExtras,ganho:total});
+  novo["Progresso de legado"]=JSON.stringify({sessao:p.sessao,ultimaSubida:p.sessao,meta:false,feitos:[],fixados:p.fixados,bloqueadosSessao:[...new Set([...p.bloqueadosSessao,...p.feitos.filter(f=>f.sessao===p.sessao).map(f=>f.indice)])]});
   return novo;
 }

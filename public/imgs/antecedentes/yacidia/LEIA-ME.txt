@@ -1,0 +1,23 @@
+Imagens dos antecedentes de Yacidia
+
+Coloque os arquivos WebP nesta pasta com os nomes abaixo.
+As artes são recortadas em 4:3 (object-fit: cover).
+Sem imagem o card mostra um símbolo temporário.
+
+Indígena / Nativo / Caçador → indigena-nativo-cacador.webp
+Policial / Militar → policial-militar.webp
+Médico → medico.webp
+Ladrão / Assassino / Mercenário → ladrao-assassino-mercenario.webp
+Mendigo / Vagabundo → mendigo-vagabundo.webp
+Crente → crente.webp
+Viajante → viajante.webp
+Mago → mago.webp
+Nobre / Rico → nobre-rico.webp
+Pescador / Marinheiro → pescador-marinheiro.webp
+Bruxo → bruxo.webp
+Amaldiçoado / Mutante → amaldicoado-mutante.webp
+Herói do povo / Vigilante → heroi-do-povo-vigilante.webp
+Cientista / Pesquisador → cientista-pesquisador.webp
+Artista / Celebridade → artista-celebridade.webp
+Apostador → apostador.webp
+Agente do destino → agente-do-destino.webp

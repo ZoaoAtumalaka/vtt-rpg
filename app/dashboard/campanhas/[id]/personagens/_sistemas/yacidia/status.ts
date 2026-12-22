@@ -12,10 +12,15 @@ export function limiteAtributo(ficha: FichaStatus, atributo: string) {
   return base + bonusInventor + (Number(ficha["Limite extra · " + atributo]) || 0);
 }
 
+// Item encantado também não é uma técnica de assinatura.
+export function usaFatores(ficha: FichaStatus) {
+  return ficha.Raça === "Elfo negro" || ficha["Tipo de técnica"] === "Sem técnica" || ficha["Tipo de técnica"] === "Item encantado";
+}
+
 export function dadosVida(ficha: FichaStatus) {
   const faces = ficha.Raça === "Karáwara" ? Number((ficha["Racial · Dados de Vida por nível"] || "").slice(2)) : facesPorRaca[ficha.Raça];
   if (![4, 6, 8, 10].includes(faces)) throw new Error("Dados raciais de Vida não definidos.");
-  const semTecnica = ficha.Raça === "Elfo negro" || !!ficha["Tipo de técnica"] && ficha["Tipo de técnica"] !== "Técnica de assinatura";
+  const semTecnica = usaFatores(ficha);
   const classe = (ficha["Classe em evolução"] || ficha.Classe) as keyof typeof dadosClasses;
   return {
     faces, quantidade: semTecnica ? 4 : 2,
@@ -33,13 +38,31 @@ export function rolarVida(ficha: FichaStatus, rolar: (faces: number) => number) 
   return { ganho, dados, resiliencia: regra.resiliencia, classe: regra.classe };
 }
 
-export function inicializarStatus(ficha: FichaStatus, rolar: (faces: number) => number) {
-  const vida = rolarVida(ficha, rolar);
+export type RolagemVida = ReturnType<typeof rolarVida>;
+export type PlanoVida = ReturnType<typeof dadosVida>;
+
+export function conferirVida(ficha: FichaStatus, entrada: unknown): RolagemVida | null {
+  if (!entrada || typeof entrada !== "object" || !("dados" in entrada) || !Array.isArray(entrada.dados)) return null;
+  const regra = dadosVida(ficha);
+  const faces = [...Array<number>(regra.quantidade).fill(regra.faces), ...(regra.tanque ? [12] : [])];
+  const dados = entrada.dados;
+  if (dados.length !== faces.length || dados.some((d, i) => !d || d.faces !== faces[i] || !Number.isInteger(d.valor) || d.valor < 1 || d.valor > faces[i])) return null;
+  let i = 0;
+  return rolarVida(ficha, () => dados[i++].valor);
+}
+
+export function inicializarStatus(ficha: FichaStatus, rolar: (faces: number) => number, confirmada?: RolagemVida) {
+  const vida = confirmada ? conferirVida(ficha, confirmada) : rolarVida(ficha, rolar);
+  if (!vida) throw new Error("Rolagem de Vida inválida.");
   ficha["Vida máxima"] = ficha["Vida atual"] = String(vida.ganho);
   ficha["Rolagem de Vida"] = JSON.stringify(vida);
   ficha["Brasa atual"] = ficha["Brasa máxima"] || "0";
   ficha["Brasa inicial"] = ficha["Brasa máxima"] || "0";
-  for (const campo of ["Armadura", "Resistência mágica", "Fator de motivação", "Fator de desespero"]) ficha[campo] ||= "0";
+  for (const campo of ["Armadura", "Resistência mágica"]) ficha[campo] ||= "0";
+  for (const campo of ["Fator de motivação", "Fator de desespero"]) {
+    if (usaFatores(ficha)) ficha[campo] = "0";
+    else delete ficha[campo];
+  }
   if (ficha.Raça === "Unicórnio") ficha.Movimento = "12";
   else if (ficha.Movimento && ficha.Raça === "Fada") ficha.Movimento = String(Number(ficha.Movimento) + 6);
   return vida;

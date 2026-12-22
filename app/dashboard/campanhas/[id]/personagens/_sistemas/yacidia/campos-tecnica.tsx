@@ -3,16 +3,19 @@
 import { useState } from "react";
 import { camposTecnica, legendaTecnica, tecnicaLegada, tiposTecnica } from "./dados";
 import { categoriasMagia } from "./magia";
+import SimboloYacidia from "./simbolo-yacidia";
 import styles from "./yacidia.module.css";
 
 export default function CamposTecnica({
-  ficha = {}, elfoNegro, criacao = false, requerTecnica = false,
+  ficha = {}, elfoNegro, criacao = false, requerTecnica = false, aoAlterarTipo,
 }: {
   ficha?: Record<string, string>;
   elfoNegro: boolean;
   criacao?: boolean;
   requerTecnica?: boolean;
+  aoAlterarTipo?: (tipo: string) => void;
 }) {
+  const [categoria, definirCategoria] = useState(ficha["Categoria da técnica"] || "");
   const [tipo, definirTipo] = useState(ficha["Tipo de técnica"] ?? "");
   const tiposPermitidos = tiposTecnica.filter(opcao =>
     (!elfoNegro || opcao !== "Técnica de assinatura") && (!requerTecnica || opcao === "Técnica de assinatura"));
@@ -23,24 +26,27 @@ export default function CamposTecnica({
   return (
     <fieldset id="tecnica" className={styles.campos}>
       <legend>Técnica de assinatura</legend>
-      <label>
-        Tipo
-        <select name="Tipo de técnica" value={tipoValido} required={criacao} onChange={evento => definirTipo(evento.target.value)}>
-          <option value="">{ficha[tecnicaLegada] ? "Manter descrição anterior" : "Escolha uma opção"}</option>
-          {tiposPermitidos.map(opcao => <option key={opcao}>{opcao}</option>)}
-        </select>
-      </label>
+      <input type="hidden" name="Tipo de técnica" value={tipoValido}/>
+      <div role="group" aria-label="Tipo de técnica" className={styles.cartoesFuncao}>
+        {tiposPermitidos.map(opcao => <button key={opcao} type="button" className={styles.cartaoEscolha} aria-pressed={tipoValido === opcao} onClick={() => { definirTipo(opcao); aoAlterarTipo?.(opcao); }}>
+          <SimboloYacidia nome={opcao === "Técnica de assinatura" ? "Encantamento" : opcao}/><strong>{opcao}</strong>
+        </button>)}
+      </div>
       <div className={styles.camposTecnica} hidden={!temDetalhes}>
         <label>
           {temTecnica ? "Nome da técnica" : "Nome do item"}
           <input name={legendaTecnica} maxLength={100} defaultValue={ficha[legendaTecnica]} required={temDetalhes} disabled={!temDetalhes} />
         </label>
-        <label hidden={!temTecnica}>Categoria da técnica
-          <select name="Categoria da técnica" disabled={!temTecnica} defaultValue={ficha["Categoria da técnica"] || ""}>
-            <option value="">Escolha com o mestre</option>
-            {categoriasMagia.map(c=><option key={c}>{c}</option>)}
-          </select>
-        </label>
+        <div hidden={!temTecnica} className={styles.escolhaBloco}>
+          <strong>Categoria da técnica</strong>
+          <input type="hidden" name="Categoria da técnica" disabled={!temTecnica} value={categoria}/>
+          <div role="group" aria-label="Categoria da técnica" className={styles.cartoesTecnica}>
+            {categoriasMagia.map(c => <button key={c} type="button" className={styles.cartaoEscolha} aria-pressed={categoria === c} onClick={() => definirCategoria(categoria === c ? "" : c)}>
+              <SimboloYacidia nome={c}/><strong>{c}</strong>
+            </button>)}
+          </div>
+          {!categoria && <small>Categoria a definir com o mestre.</small>}
+        </div>
         {camposTecnica.map(campo => (
           <label key={campo}>
             {campo === "Limites" ? "Limites e condições" : campo}

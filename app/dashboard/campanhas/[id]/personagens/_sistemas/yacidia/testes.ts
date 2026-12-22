@@ -86,7 +86,7 @@ export function classificarResultado(dados:ResultadoDado[],total:number,dt?:numb
     agravantes:desastre?dados.slice(1).filter(d=>d.valor===1).map(d=>agravantesDesastre[d.faces]).filter(Boolean):[],
   };
 }
-export function rolarEspecialYacidia(maestria:(typeof dadosMaestria)[number],modo:ModoYacidia,bonus:number,opcoes:OpcoesYacidia,desespero:number,rolar:(faces:number)=>number) {
+export function rolarEspecialYacidia(maestria:(typeof dadosMaestria)[number],modo:ModoYacidia,bonus:number,opcoes:OpcoesYacidia,desespero:number,rolar:(faces:number)=>number, fatores=true) {
   const motivacao=opcoes.motivacao??0;
   const extra=opcoes.extra;
   const tentativas=Array.from({length:modo==="normal"?1:2},()=>{
@@ -99,5 +99,10 @@ export function rolarEspecialYacidia(maestria:(typeof dadosMaestria)[number],mod
   const soma=(d:ResultadoDado[])=>d.reduce((a,b)=>a+b.valor,bonus);
   const escolhida=tentativas.length===2&&(modo==="vantagem"?soma(tentativas[1])>soma(tentativas[0]):soma(tentativas[1])<soma(tentativas[0]))?1:0;
   const dados=tentativas[escolhida], total=soma(dados);
-  return {dado:dados[0].valor,metadados:{sistema:"Yacidia",modo,maestria,escolhida,dados,tentativas,especial:true,motivacao,dt:opcoes.dt??null,conjuracao:!!opcoes.conjuracao,forcar:!!opcoes.forcar,desespero,...classificarResultado(dados,total,opcoes.dt,!!opcoes.forcar,desespero),total}};
+  const classificacao = classificarResultado(dados,total,opcoes.dt,!!opcoes.forcar,desespero);
+  if (!fatores) {
+    classificacao.recompensas = classificacao.recompensas.filter(r => r.valor !== 8);
+    classificacao.agravantes = classificacao.agravantes.filter(a => a !== agravantesDesastre[8]);
+  }
+  return {dado:dados[0].valor,metadados:{sistema:"Yacidia",modo,maestria,escolhida,dados,tentativas,especial:true,motivacao,dt:opcoes.dt??null,conjuracao:!!opcoes.conjuracao,forcar:!!opcoes.forcar,desespero,...classificacao,total}};
 }

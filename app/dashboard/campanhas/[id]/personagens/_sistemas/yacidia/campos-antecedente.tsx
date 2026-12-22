@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import SimboloYacidia from "./simbolo-yacidia";
 import { antecedentes, legados, resumoMaestrias } from "./catalogo";
 import { classes, pericias } from "./dados";
 import { escolhasEquipamento } from "./inventario";
@@ -9,6 +11,20 @@ import styles from "./yacidia.module.css";
 const personalizado = "personalizado";
 const escolhaAnterior = "anterior";
 
+function slug(nome: string) {
+  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+}
+function CartaoAntecedente({ nome, ativo, escolher, imagem = true }: {nome:string;ativo:boolean;escolher:()=>void;imagem?:boolean}) {
+  const [falhou,definirFalhou]=useState(false);
+  return <button className={styles.cartaoAntecedente} type="button" aria-pressed={ativo} onClick={escolher}>
+    <span className={styles.arteAntecedente}>
+      <SimboloYacidia nome="antecedente"/>
+      {imagem&&!falhou&&<Image fill unoptimized src={"/imgs/antecedentes/yacidia/"+slug(nome)+".webp"} sizes="(max-width:600px) 45vw, 200px" alt="" onError={()=>definirFalhou(true)}/>}
+      {ativo&&<span className={styles.antecedenteSelecionado}>✓</span>}
+    </span>
+    <strong>{nome}</strong>
+  </button>;
+}
 export default function CamposAntecedente({ ficha = {}, criacao = false }: { ficha?: Record<string, string>; criacao?: boolean }) {
   const atual = ficha.Antecedente ?? "";
   const [escolha, definir] = useState(ficha["Tipo de antecedente"] === personalizado ? personalizado :
@@ -18,16 +34,18 @@ export default function CamposAntecedente({ ficha = {}, criacao = false }: { fic
   return (
     <fieldset className={styles.campos}>
       <legend>Antecedente</legend>
-      <label>
+      {criacao ? <div role="group" aria-label="Escolha um antecedente" className={styles.cartoesAntecedentes}>
+        {antecedentes.map(opcao=><CartaoAntecedente key={opcao.nome} nome={opcao.nome} ativo={escolha===opcao.nome} escolher={()=>definir(opcao.nome)}/>)}
+        <CartaoAntecedente nome="Criar meu antecedente" ativo={proprio} escolher={()=>definir(personalizado)} imagem={false}/>
+      </div> : <label>
         Escolha um antecedente
-        <select value={escolha} onChange={evento => definir(evento.target.value)} required={criacao}>
+        <select value={escolha} onChange={evento => definir(evento.target.value)}>
           <option value="">Selecione uma opção</option>
-          {atual && !antecedentes.some(opcao => opcao.nome === atual) && ficha["Tipo de antecedente"] !== personalizado &&
-            <option value={escolhaAnterior}>{atual}</option>}
+          {atual && !antecedentes.some(opcao => opcao.nome === atual) && ficha["Tipo de antecedente"] !== personalizado && <option value={escolhaAnterior}>{atual}</option>}
           {antecedentes.map(opcao => <option key={opcao.nome}>{opcao.nome}</option>)}
           <option value={personalizado}>Criar meu antecedente</option>
         </select>
-      </label>
+      </label>}
       {pronto && (
         <div className={styles.beneficios}>
           {Object.keys(pronto.pericias).length > 0 && <p><strong>Perícias:</strong> {resumoMaestrias(pronto.pericias)}</p>}

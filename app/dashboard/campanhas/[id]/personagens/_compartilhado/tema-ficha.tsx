@@ -12,10 +12,10 @@ const temas = [
 
 type Tema = (typeof temas)[number]["id"];
 const temasYacidia = [
-  { id: "dourado", nome: "Dourado" },
+  { id: "dourado", nome: "Brasa" },
   { id: "amazonia", nome: "Amazônia" },
   { id: "yacidia", nome: "Yacidia" },
-  { id: "brasa", nome: "Brasa" },
+  { id: "brasa", nome: "Praia" },
 ] as const;
 
 const eventoTema = "vttetas:tema-ficha";

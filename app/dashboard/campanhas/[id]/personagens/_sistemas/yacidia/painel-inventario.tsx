@@ -1,7 +1,8 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { salvarFichaYacidia } from "./actions";
-import { categoriasItens, lerInventario, modelosItens, proficiencias, type Item } from "./inventario";
+import { categoriasItens, lerInventario, modelosItens, type Item } from "./inventario";
+import SimboloYacidia from "./simbolo-yacidia";
 import styles from "./yacidia.module.css";
 
 function CamposItem({item}:{item?:Item}) {
@@ -16,14 +17,34 @@ function CamposItem({item}:{item?:Item}) {
     </div>
   </>;
 }
+function DialogoPatacas({campanhaId,personagemId,versao,saldo,fechar}:{campanhaId:string;personagemId:string;versao:string;saldo:string;fechar:()=>void}){
+  const ref=useRef<HTMLDialogElement>(null);
+  const [erro,acao,pendente]=useActionState(async (_:string|null,dados:FormData)=>{
+    const resultado=await salvarFichaYacidia(campanhaId,personagemId,null,dados);
+    if(!resultado)fechar();
+    return resultado;
+  },null);
+  useEffect(()=>{const el=ref.current;if(el&&!el.open)el.showModal();return()=>el?.close();},[]);
+  return <dialog ref={ref} className={styles.recursoDialogo+" "+styles.saldoDialogo} aria-label="Ajustar Patacas" onCancel={e=>{e.preventDefault();if(!pendente)fechar();}}>
+    <header className={styles.recursoDialogoTitulo}><div><SimboloYacidia nome="patacas"/><h2>Ajustar Patacas</h2></div></header>
+    <form action={acao} className={styles.saldoForm}>
+      <input type="hidden" name="edicao" value="inventario"/><input type="hidden" name="versao" value={versao}/><input type="hidden" name="operacao" value="patacas"/>
+      <label>Saldo total<input type="number" name="patacas" min={0} max={999999} required defaultValue={saldo||"0"} autoFocus/></label>
+      {erro&&<p className={styles.erro} role="alert">{erro}</p>}
+      <div className={styles.dialogoRodape}><button type="button" className={styles.secundario} disabled={pendente} onClick={fechar}>Cancelar</button><button type="submit" className={styles.primario} disabled={pendente}>{pendente?"Salvando…":"Salvar saldo"}</button></div>
+    </form>
+  </dialog>;
+}
 export default function PainelInventario({campanhaId,personagemId,ficha,versao,editavel}:{campanhaId:string;personagemId:string;ficha:Record<string,string>;versao:string;editavel:boolean}){
   const [erro,acao,pendente]=useActionState(salvarFichaYacidia.bind(null,campanhaId,personagemId),null);
   const itens=lerInventario(ficha);
+  const [saldoAberto,definirSaldoAberto]=useState<{versao:string;saldo:string}|null>(null);
   const campos=<><input type="hidden" name="edicao" value="inventario"/><input type="hidden" name="versao" value={versao}/></>;
   return <div className={styles.inventarioPainel}>
-    <strong>{ficha.Patacas||"0"} Patacas</strong>
-    {proficiencias(ficha)&&<p><strong>Proficiências</strong> · {proficiencias(ficha)}</p>}
-    {editavel&&<form action={acao} className={styles.linhaAcoes}>{campos}<label>Saldo<input type="number" name="patacas" min={0} max={999999} defaultValue={ficha.Patacas||0}/></label><button name="operacao" value="patacas" disabled={pendente}>Salvar saldo</button></form>}
+    <div className={styles.patacas}><SimboloYacidia nome="patacas"/><div><small>Patacas</small><strong>{Number(ficha.Patacas||0).toLocaleString("pt-BR")}</strong></div>
+      {editavel&&<button type="button" className={styles.botaoPatacas} aria-label="Ajustar saldo de Patacas" title="Ajustar saldo" onClick={()=>definirSaldoAberto({versao,saldo:ficha.Patacas||"0"})}><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>}
+    </div>
+    {saldoAberto&&editavel&&<DialogoPatacas campanhaId={campanhaId} personagemId={personagemId} versao={saldoAberto.versao} saldo={saldoAberto.saldo} fechar={()=>definirSaldoAberto(null)}/>}
     {!itens.length&&<p>Nenhum item registrado.</p>}
     {itens.map(item=><details key={item.id} className={styles.painelInterno}><summary>{item.nome} × {item.quantidade}{item.equipado?" · Equipado":""}</summary>
       <p>{item.categoria}{item.dano?" · "+item.dano:""}</p>

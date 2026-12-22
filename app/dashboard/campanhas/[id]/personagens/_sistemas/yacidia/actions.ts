@@ -15,21 +15,62 @@ import {
 } from "./dados";
 import { alterarMagia } from "./magia";
 import { alterarInventario, iniciarInventario } from "./inventario";
-import { inicializarStatus, limiteAtributo, rolarVida, descansar } from "./status";
+import { inicializarStatus, limiteAtributo, rolarVida, descansar, usaFatores, type RolagemVida } from "./status";
 import { atributos, classes, pericias } from "./dados";
-import { lerProgresso, podeRegistrarFeito, subirNivel } from "./progressao";
+import { alterarMissao, lerProgresso, subirNivel, type RolagemVidaNivel } from "./progressao";
+import { emitirComprovante, validarComprovante } from "./vida-comprovante";
 import { prefixoRacial } from "./tracos-raciais";
 
-type Resultado = { id: string; retratoAnterior?: string | null } | { conflito: true } | { erro: string } | null;
+type SubidaSalva = { vida: RolagemVidaNivel; ficha: Record<string,string> };
+type Resultado = { id: string; retratoAnterior?: string | null; subida?: SubidaSalva } | { conflito: true } | { erro: string } | null;
 
 const mensagemAcesso = "Esta campanha foi encerrada ou você não tem acesso para salvar esta ficha.";
 
-export async function salvarFichaYacidia(
+export async function rolarVidaInicialYacidia(campanhaId: string, formulario: FormData): Promise<{ erro: string } | { vida: RolagemVida; comprovante: string }> {
+  if (typeof campanhaId !== "string" || !formatoUuid.test(campanhaId)) return { erro: "Campanha inválida." };
+  const supabase = await criarClienteSupabase();
+  const { data, error } = await supabase.auth.getClaims();
+  const usuarioId = data?.claims.sub;
+  if (error || !usuarioId) return { erro: "Entre na sua conta para rolar a Vida." };
+  const dados = dadosDoFormulario(formulario, true);
+  if (dados.erro !== undefined) return { erro: dados.erro };
+  try {
+    const campanha = await prisma.campanha.findFirst({
+      where: { id: campanhaId, sistema: "Yacidia", encerradaEm: null, mestreId: { not: usuarioId }, participacoes: { some: { usuarioId } } },
+      select: { id: true },
+    });
+    if (!campanha) return { erro: mensagemAcesso };
+    const segredo = process.env.DATABASE_URL;
+    if (!segredo) return { erro: "Servidor sem configuração para confirmar a rolagem." };
+    const vida = rolarVida(dados.ficha, faces => randomInt(1, faces + 1));
+    return { vida, comprovante: emitirComprovante(dados.ficha, vida, { campanhaId, usuarioId }, segredo) };
+  } catch (falha) {
+    console.warn("Falha na rolagem inicial de Vida.", falha);
+    return { erro: "Não foi possível rolar a Vida. Tente novamente." };
+  }
+}
+
+export async function salvarFichaYacidia(campanhaId: string, personagemId: string | null, _estado: string | null, formulario: FormData): Promise<string | null> {
+  const resultado = await salvarFichaInterno(campanhaId, personagemId, formulario);
+  return typeof resultado === "string" ? resultado : null;
+}
+
+export async function subirNivelYacidia(campanhaId: string, personagemId: string, formulario: FormData): Promise<SubidaSalva | { erro: string }> {
+  const dados = new FormData();
+  dados.set("edicao", "progressao");
+  dados.set("operacao", "subir");
+  dados.set("versao", String(formulario.get("versao") || ""));
+  dados.set("atributo", String(formulario.get("atributo") || ""));
+  for (const nome of formulario.getAll("maestria")) dados.append("maestria", String(nome));
+  const resultado = await salvarFichaInterno(campanhaId, personagemId, dados);
+  return resultado && typeof resultado !== "string" ? resultado : { erro: resultado || "Não foi possível confirmar a subida." };
+}
+
+async function salvarFichaInterno(
   campanhaId: string,
   personagemId: string | null,
-  _estado: string | null,
   formulario: FormData,
-): Promise<string | null> {
+): Promise<string | null | SubidaSalva> {
   if (!formatoUuid.test(campanhaId) || (personagemId !== null && !formatoUuid.test(personagemId))) {
     return "Ficha ou campanha inválida.";
   }
@@ -41,6 +82,7 @@ export async function salvarFichaYacidia(
   const criacao = personagemId === null;
   const edicao = formulario.get("edicao");
   const alterarDetalhes = !criacao && edicao === "detalhes";
+  const alterarRetrato = !criacao && edicao === "retrato";
   const alterarRecurso = !criacao && edicao === "recurso";
 
   const alterarProgressao = !criacao && edicao === "progressao";
@@ -48,8 +90,14 @@ export async function salvarFichaYacidia(
   const alterarMagias = !criacao && edicao === "magia";
   const alterarFatores = !criacao && edicao === "fatores";
   const alterarDescanso = !criacao && edicao === "descanso";
-  const dadosFicha = alterarDetalhes || alterarRecurso || alterarProgressao || alterarItens || alterarMagias || alterarFatores || alterarDescanso ? null : dadosDoFormulario(formulario, criacao);
+  const dadosFicha = alterarRetrato || alterarDetalhes || alterarRecurso || alterarProgressao || alterarItens || alterarMagias || alterarFatores || alterarDescanso ? null : dadosDoFormulario(formulario, criacao);
   if (dadosFicha?.erro !== undefined) return dadosFicha.erro;
+  let vidaConfirmada: RolagemVida | null = null;
+  if (criacao && dadosFicha) {
+    const segredo = process.env.DATABASE_URL;
+    vidaConfirmada = segredo ? validarComprovante(dadosFicha.ficha, formulario.get("vidaComprovante"), { campanhaId, usuarioId }, segredo) : null;
+    if (!vidaConfirmada) return "Role a Vida na última etapa antes de criar a ficha.";
+  }
   const leituraDetalhes = alterarDetalhes ? lerDetalhesDoFormulario(formulario) : null;
   if (leituraDetalhes?.erro !== undefined) return leituraDetalhes.erro;
   const recurso = alterarRecurso ? recursosComLimite.find(item => item.nome === formulario.get("recurso")) : undefined;
@@ -59,8 +107,9 @@ export async function salvarFichaYacidia(
 
   const id = personagemId ?? randomUUID();
   const versao = randomUUID();
-  const imagem = criacao || alterarDetalhes ? formulario.get("retrato") : null;
+  const imagem = criacao || alterarDetalhes || alterarRetrato ? formulario.get("retrato") : null;
   const retrato = imagem instanceof File && imagem.size > 0 ? imagem : null;
+  if (alterarRetrato && !retrato) return "Escolha uma imagem para o retrato.";
   const retratoId = retrato ? randomUUID() : null;
   if (retrato && !(await validarRetrato(retrato))) return "O retrato deve ser um WebP quadrado de até 512 × 512 e 100 KB.";
 
@@ -108,7 +157,8 @@ export async function salvarFichaYacidia(
         if (!participacao) return null;
 
         try {
-          inicializarStatus(dadosFicha.ficha, faces => randomInt(1,faces+1));
+          if (!vidaConfirmada) return { erro: "Role a Vida antes de criar." };
+          inicializarStatus(dadosFicha.ficha, faces => randomInt(1,faces+1), vidaConfirmada);
           iniciarInventario(dadosFicha.ficha, String(formulario.get("Equipamento inicial") || ""), randomUUID);
         } catch(e) { return { erro: e instanceof Error ? e.message : "Confira os status iniciais." }; }
         return tx.personagem.create({
@@ -129,6 +179,7 @@ export async function salvarFichaYacidia(
       const existentes = objetoSalvo(personagem.dados) as Prisma.JsonObject;
       if (!alterarRecurso && (existentes.yacidiaVersao ?? "") !== formulario.get("versao")) return { conflito: true };
       const ficha = lerFichaYacidia(personagem.dados);
+      let subida: SubidaSalva | undefined;
       if (recurso) {
         const maximo = Number(ficha[recurso.maximo]);
         if (!Number.isInteger(maximo) || maximo <= 0) return { id };
@@ -141,6 +192,7 @@ export async function salvarFichaYacidia(
         catch(e) { return { erro:e instanceof Error?e.message:"Descanso inválido." }; }
       } else if (alterarFatores) {
         const op = formulario.get("operacao");
+        if (op !== "cena" && !usaFatores(ficha)) return { erro: "Fatores são exclusivos de personagens sem técnica de assinatura." };
         const motivacao = Number(ficha["Fator de motivação"]||0), desespero = Number(ficha["Fator de desespero"]||0);
         if (op==="redimir" && motivacao>=2 && desespero>=1) {
           ficha["Fator de motivação"]=String(motivacao-2);
@@ -158,29 +210,24 @@ export async function salvarFichaYacidia(
           else alterarMagia(ficha, formulario,randomUUID);
         } catch(e) { return { erro: e instanceof Error ? e.message : "Operação inválida." }; }
       } else if (alterarProgressao) {
-        if (campanha.mestreId !== usuarioId) return null;
         const progresso = lerProgresso(ficha);
         const operacao = formulario.get("operacao");
+        if (["vidaInicial", "sessao", "meta", "multiclasse"].some(op => op === operacao) && campanha.mestreId !== usuarioId) return null;
         if (operacao === "vidaInicial") {
           if(ficha.Nível!=="1" || Number(ficha["Vida máxima"])>0) return {erro:"Disponível apenas para fichas de nível 1 sem Vida máxima."};
           try { const vida=rolarVida(ficha,faces=>randomInt(1,faces+1)); ficha["Vida máxima"]=ficha["Vida atual"]=String(vida.ganho); ficha["Rolagem de Vida"]=JSON.stringify(vida); } catch(e) { return {erro:e instanceof Error?e.message:"Vida inválida."}; }
         } else if (operacao === "sessao") {
           progresso.sessao++;
+          progresso.bloqueadosSessao = [];
           ficha["Progresso de legado"] = JSON.stringify(progresso);
         } else if (operacao === "meta") {
           progresso.meta = !progresso.meta;
           ficha["Progresso de legado"] = JSON.stringify(progresso);
-        } else if (operacao === "feito") {
-          const indice = Number(formulario.get("feito"));
-          if (!Number.isInteger(indice) || !podeRegistrarFeito(ficha, indice, progresso)) return { erro: "Feito indisponível nesta sessão ou neste nível." };
-          progresso.feitos.push({ indice, sessao: progresso.sessao });
-          ficha["Progresso de legado"] = JSON.stringify(progresso);
-        } else if (operacao === "desfazer") {
-          const indice = Number(formulario.get("feito"));
-          const posicao = progresso.feitos.map(f => f.indice === indice && f.sessao === progresso.sessao).lastIndexOf(true);
-          if(posicao < 0) return { erro: "Só é possível desfazer feitos da sessão atual." };
-          progresso.feitos.splice(posicao,1);
-          ficha["Progresso de legado"] = JSON.stringify(progresso);
+        } else if (operacao === "feito" || operacao === "desfazer" || operacao === "fixar" || operacao === "desfixar") {
+          const bruto = formulario.get("feito");
+          if (typeof bruto !== "string" || !/^\d+$/.test(bruto)) return { erro: "Missão inválida." };
+          try { alterarMissao(ficha, operacao, Number(bruto)); }
+          catch(e) { return { erro: e instanceof Error ? e.message : "Missão inválida." }; }
         } else if (operacao === "multiclasse") {
           const segunda = classes.find(c => c === formulario.get("segunda"));
           if (ficha.Nível !== "3" || !ficha.Classe || ficha["Segunda classe"] || !segunda || segunda === ficha.Classe || (segunda === "Mestre de feitiços" && ficha["Tipo de técnica"] !== "Técnica de assinatura")) return { erro: "Multiclasse somente no nível 3, com outra classe compatível." };
@@ -188,6 +235,7 @@ export async function salvarFichaYacidia(
         } else if (operacao === "subir") {
           try {
             Object.assign(ficha, subirNivel(ficha, formulario.getAll("maestria").map(String), pericias.map(([n])=>n), String(formulario.get("atributo") || ""), faces=>randomInt(1,faces+1)));
+            subida = { ficha: {...ficha}, vida: JSON.parse(ficha["Rolagem de Vida"]) };
           } catch(e) { return { erro: e instanceof Error ? e.message : "Progressão inválida." }; }
         } else return { erro: "Operação de progressão inválida." };
       } else if (leituraDetalhes?.detalhes) {
@@ -200,7 +248,21 @@ export async function salvarFichaYacidia(
         for (const campo of Object.keys(ficha)) {
           if (campo.startsWith(prefixoRacial)) delete ficha[campo];
         }
-        if (ficha.Legado !== dadosFicha.ficha.Legado) delete ficha["Progresso de legado"];
+        if (ficha.Legado !== dadosFicha.ficha.Legado) {
+          if (campanha.mestreId !== usuarioId && ficha.Legado) return { erro: "Peça ao mestre para alterar seu legado." };
+          const progresso = lerProgresso(ficha);
+          ficha["Progresso de legado"] = JSON.stringify({...progresso, feitos: [], fixados: [], bloqueadosSessao: []});
+        }
+        if (ficha.Função !== proposta.Função) {
+          const progresso = lerProgresso(ficha);
+          ficha["Progresso de legado"] = JSON.stringify({...progresso, meta: false});
+        }
+        if (!usaFatores(proposta)) {
+          // Não reaproveitar penalidades pendentes de fichas antigas com técnica.
+          delete ficha["Desespero próximo teste"];
+          delete dadosFicha.ficha["Fator de motivação"];
+          delete dadosFicha.ficha["Fator de desespero"];
+        }
         Object.assign(ficha, dadosFicha.ficha);
       }
 
@@ -211,7 +273,7 @@ export async function salvarFichaYacidia(
           dados: { ...existentes, yacidia: ficha, yacidiaVersao: versao, ...(retratoId ? { retratoId } : {}) },
         },
       });
-      return { id, retratoAnterior: retratoId ? lerIdRetrato(personagem.dados) : null };
+      return { id, retratoAnterior: retratoId ? lerIdRetrato(personagem.dados) : null, subida };
     });
   } catch (erroBanco) {
     if (retratoId) {
@@ -236,9 +298,11 @@ export async function salvarFichaYacidia(
   const caminhoCampanha = `/dashboard/campanhas/${campanhaId}`;
   const caminhoFicha = `${caminhoCampanha}/personagens/${resultado.id}`;
   revalidatePath(caminhoFicha);
-  if (alterarRecurso || alterarProgressao || alterarItens || alterarMagias || alterarFatores || alterarDescanso) { revalidatePath(caminhoCampanha); return null; }
+  if (alterarRecurso || alterarProgressao || alterarItens || alterarMagias || alterarFatores || alterarDescanso) { revalidatePath(caminhoCampanha); return resultado.subida ?? null; }
   revalidatePath(caminhoCampanha);
   revalidatePath("/dashboard/personagens");
+  if (alterarRetrato) return null;
   if (alterarDetalhes) redirect(`${caminhoFicha}?aba=detalhes`);
-  redirect(formulario.get("abaRetorno") === "tecnica" ? `${caminhoFicha}?aba=tecnica` : caminhoFicha);
+  const abaRetorno = formulario.get("abaRetorno");
+  redirect(abaRetorno === "tecnica" || abaRetorno === "habilidades" || abaRetorno === "progressao" ? `${caminhoFicha}?aba=${abaRetorno}` : caminhoFicha);
 }

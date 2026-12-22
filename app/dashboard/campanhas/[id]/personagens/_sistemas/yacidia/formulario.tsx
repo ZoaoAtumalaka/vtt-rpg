@@ -5,10 +5,13 @@ import { salvarFichaYacidia } from "./actions";
 import CamposAntecedente from "./campos-antecedente";
 import CamposRaca from "./campos-raca";
 import CamposTecnica from "./campos-tecnica";
+import CamposFuncao from "./campos-funcao";
+import { MaestriaEditavel } from "./pericia";
 import {
   atributos, bonusFormatado, camposCombate, camposRecursos, classes,
-  dadosMaestria, funcoes, modificador, pericias, racas, recursosComLimite,
+  modificador, pericias, racas, recursosComLimite,
 } from "./dados";
+import { usaFatores } from "./status";
 import styles from "./yacidia.module.css";
 
 type Props = {
@@ -18,10 +21,11 @@ type Props = {
   ficha?: Record<string, string>;
   versao?: string;
   abaTecnica?: boolean;
+  abaRetorno?: "tecnica" | "habilidades" | "progressao";
 };
 
 export default function FormularioYacidia({
-  campanhaId, personagemId, nome, ficha = {}, versao = "", abaTecnica = false,
+  campanhaId, personagemId, nome, ficha = {}, versao = "", abaTecnica = false, abaRetorno,
 }: Props) {
   const id = useId();
   const [erro, salvar, pendente] = useActionState(
@@ -29,6 +33,9 @@ export default function FormularioYacidia({
   );
   const [valores, definirValores] = useState<Record<string, string>>(ficha);
   const [raca, definirRaca] = useState(ficha["Raça"] ?? "");
+  const [funcao, definirFuncao] = useState(ficha["Função"] ?? "");
+  const [tipo, definirTipo] = useState(ficha["Tipo de técnica"] ?? "");
+  const fatores = usaFatores({ Raça: raca, "Tipo de técnica": tipo });
   const elfoNegro = raca === "Elfo negro";
 
   function enviar(evento: FormEvent<HTMLFormElement>) {
@@ -52,8 +59,8 @@ export default function FormularioYacidia({
   return (
     <form action={salvar} onSubmit={enviar} aria-describedby={erro ? id : undefined}>
       <input type="hidden" name="versao" value={versao} />
-      {abaTecnica && <input type="hidden" name="abaRetorno" value="tecnica" />}
-      {abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} />}
+      {abaRetorno && <input type="hidden" name="abaRetorno" value={abaRetorno} />}
+      {abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} aoAlterarTipo={definirTipo} />}
       <fieldset className={styles.campos} disabled={pendente}>
         <legend>Identidade</legend>
         <div className={styles.grade}>
@@ -65,10 +72,11 @@ export default function FormularioYacidia({
               {racas.map(opcao => <option key={opcao}>{opcao}</option>)}
             </select>
           </label>
-          {seletor("Função", funcoes, "Sem função")}
           {seletor("Classe", classes, "Sem classe")}
           <label>Nível<input type="number" name="Nível" min={1} max={10} defaultValue={ficha["Nível"] ?? 1} readOnly required /></label>
         </div>
+        <strong>Função do personagem</strong>
+        <CamposFuncao valor={funcao} aoEscolher={definirFuncao}/>
       </fieldset>
 
       <CamposRaca key={raca} raca={raca} ficha={ficha} />
@@ -95,7 +103,7 @@ export default function FormularioYacidia({
         <legend>Recursos e combate</legend>
         <p>Dano e movimento são ajustáveis. Armadura e resistência abaixo são valores base, sem os bônus dos itens equipados.</p>
         <div className={styles.gradeNumeros}>
-          {camposRecursos.map(campo => (
+          {camposRecursos.filter(campo => fatores || !campo.startsWith("Fator")).map(campo => (
             <label key={campo}>
               {campo}
               {campo === "Brasa máxima" ? (
@@ -133,17 +141,8 @@ export default function FormularioYacidia({
       <fieldset className={styles.campos} disabled={pendente}>
         <legend>Maestria em perícias</legend>
         <p>Use 1d4 para o primeiro nível de maestria. Cada fonte adicional sobe um passo, até 1d12.</p>
-        <div className={styles.grade}>
-          {pericias.map(([pericia]) => (
-            <label key={pericia}>
-              {pericia}
-              <select name={pericia} defaultValue={ficha[pericia] ?? "0"}>
-                {dadosMaestria.map(faces => (
-                  <option key={faces} value={faces}>{faces ? `1d${faces}` : "Sem maestria"}</option>
-                ))}
-              </select>
-            </label>
-          ))}
+        <div className={styles.listaPericias}>
+          {pericias.map(([pericia]) => <MaestriaEditavel key={pericia} nome={pericia} inicial={Number(ficha[pericia] || 0)}/>)}
         </div>
       </fieldset>
 
@@ -155,7 +154,7 @@ export default function FormularioYacidia({
         <small>Coloque um item por linha, com a quantidade ao lado do nome.</small>
       </label>}
       {ficha["Itens estruturados"]!==undefined && <input type="hidden" name="Inventário" value={ficha.Inventário||""}/>}
-      {!abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} />}
+      {!abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} aoAlterarTipo={definirTipo} />}
 
       {erro && <p id={id} role="alert" className={styles.erro}>{erro}</p>}
       <button type="submit" disabled={pendente}>

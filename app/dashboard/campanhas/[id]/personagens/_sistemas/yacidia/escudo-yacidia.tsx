@@ -18,11 +18,12 @@ export default function EscudoYacidia() {
     </Secao>
     <Secao titulo="Críticos e desastres">
       <p>20 natural: crítico. Gaste dados bônus cuja soma corresponda à recompensa; cada dado só pode ser usado uma vez.</p>
-      <Tabela colunas={["Soma","Recompensa"]} linhas={[["4","Vantagem no próximo teste"],["6","Dobro de modificadores ou dados no próximo teste/dano"],["8","+3 motivação"],["10","Cura 4d10 de Vida"],["12","Milagre"]]}/>
+      <Tabela colunas={["Soma","Recompensa"]} linhas={[["4","Vantagem no próximo teste"],["6","Dobro de modificadores ou dados no próximo teste/dano"],["8","+3 motivação (só sem técnica)"],["10","Cura 4d10 de Vida"],["12","Milagre"]]}/>
       <p>1 natural: desastre; cada dado bônus com resultado 1 pode agravar.</p>
-      <Tabela colunas={["Dado","Agravação"]} linhas={[["d4","Desvantagem no próximo teste"],["d6","Sem modificadores no próximo teste/dano"],["d8","+1 desespero"],["d10","Aleijamento/incapacitação"],["d12","Desastre catastrófico"]]}/>
+      <Tabela colunas={["Dado","Agravação"]} linhas={[["d4","Desvantagem no próximo teste"],["d6","Sem modificadores no próximo teste/dano"],["d8","+1 desespero (só sem técnica)"],["d10","Aleijamento/incapacitação"],["d12","Desastre catastrófico"]]}/>
     </Secao>
     <Secao titulo="Motivação e desespero">
+      <p>Exclusivos de personagens sem técnica de assinatura, incluindo usuários de item encantado.</p>
       <p>Motivação: gaste antes do teste para ganhar 1d8 por fator. Acumula entre sessões.</p>
       <p>Desespero advém de trauma ou teste de sanidade (Resiliência). O mestre gasta 1 (desvantagem), 2 (falha) ou 3 (desastre) no teste escolhido. Dois fatores de motivação removem um de desespero.</p>
     </Secao>

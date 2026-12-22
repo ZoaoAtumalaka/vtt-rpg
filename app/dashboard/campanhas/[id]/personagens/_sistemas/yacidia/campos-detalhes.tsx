@@ -1,4 +1,5 @@
 import { camposDetalhes } from "./dados";
+import CampoRetrato from "./campo-retrato";
 import styles from "./yacidia.module.css";
 
 export default function CamposDetalhes({ ficha = {} }: { ficha?: Record<string, string> }) {
@@ -12,11 +13,7 @@ export default function CamposDetalhes({ ficha = {} }: { ficha?: Record<string, 
             maxLength={4000} required={campo === "História"} />
         </label>
       ))}
-      <label>
-        Retrato do personagem
-        <input name="retrato" type="file" accept="image/jpeg,image/png,image/webp" />
-        <small>JPG, PNG ou WebP. O retrato é recortado em quadrado.</small>
-      </label>
+      <CampoRetrato />
     </fieldset>
   );
 }

@@ -2,19 +2,24 @@
 
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import CartoesEspecie from "../../_compartilhado/cartoes-especie";
-import { salvarFichaYacidia } from "./actions";
+import { rolarVidaInicialYacidia, salvarFichaYacidia } from "./actions";
 import CamposAntecedente from "./campos-antecedente";
 import CamposDetalhes from "./campos-detalhes";
 import CamposRaca from "./campos-raca";
 import CamposTecnica from "./campos-tecnica";
-import { dadosClasses, dadosFuncoes, dadosRacas, habilidadesIniciais, resumoMaestrias } from "./catalogo";
-import { atributos, classes, funcoes, pericias, racas } from "./dados";
+import CamposFuncao from "./campos-funcao";
+import { dadosClasses, dadosRacas, habilidadesIniciais, resumoMaestrias } from "./catalogo";
+import { atributos, classes, dadosDoFormulario, funcoes, pericias, racas } from "./dados";
 import { lerTracosRaciais } from "./tracos-raciais";
 import EtapaAtributos from "./etapa-atributos";
 import { prepararRetrato } from "./preparar-retrato";
+import EtapaVida from "./etapa-vida";
+import SeletorMaestrias, { nomesElegiveis } from "./seletor-maestrias";
+import { desbloquearSomRolagem, prepararSomRolagem } from "../../_compartilhado/som-rolagens";
+import { dadosVida, type PlanoVida, type RolagemVida } from "./status";
 import styles from "./yacidia.module.css";
 
-const etapas = ["Nome", "Atributos", "Raça", "Antecedente", "Função", "Classe", "Técnica de assinatura", "Detalhes"];
+const etapas = ["Nome", "Atributos", "Raça", "Antecedente", "Função", "Classe", "Técnica de assinatura", "Detalhes", "Maestrias iniciais", "Vida inicial"];
 type Raca = typeof racas[number];
 type Funcao = typeof funcoes[number];
 type Classe = typeof classes[number];
@@ -30,6 +35,12 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
   const [classe, definirClasse] = useState<Classe | "">("");
   const [rolagens, definirRolagens] = useState<(number[] | null)[]>(() => atributos.map(() => null));
   const [distribuicao, definirDistribuicao] = useState(() => atributos.map((_, indice) => indice));
+  const [baseMaestrias, definirBaseMaestrias] = useState<Record<string,string> | null>(null);
+  const [maestrias, definirMaestrias] = useState<string[]>([]);
+  const [plano, definirPlano] = useState<PlanoVida | null>(null);
+  const [vida, definirVida] = useState<{ vida: RolagemVida; comprovante: string } | null>(null);
+  const [rolandoVida, definirRolandoVida] = useState(false);
+  const rolandoRef = useRef(false);
   const formulario = useRef<HTMLFormElement>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   const ultimaEtapa = etapa === etapas.length - 1;
@@ -40,7 +51,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
 
   async function avancar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    if (pendente || preparando) return;
+    if (pendente || preparando || rolandoVida) return;
     const form = formulario.current;
     if (!form) return;
     const campos = form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
@@ -70,6 +81,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
         return;
       }
     }
+    if (etapa === 3 && !String(dados.get("Antecedente") || "").trim()) { definirErroEtapa("Escolha um antecedente."); return; }
     if (etapa === 3 && dados.get("Tipo de antecedente") === "personalizado") {
       const repetiuPericia = dados.get("Perícia do antecedente 1") === dados.get("Perícia do antecedente 2");
       const repetiuClasse = dados.get("Classe do antecedente 1") === dados.get("Classe do antecedente 2");
@@ -78,17 +90,45 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
         return;
       }
     }
-    if (ultimaEtapa && !String(dados.get("História") ?? "").trim()) {
+    if (etapa === 4 && !funcao) {
+      definirErroEtapa("Escolha uma das três funções.");
+      return;
+    }
+    if (etapa === 6 && !dados.get("Tipo de técnica")) {
+      definirErroEtapa("Escolha o tipo de técnica.");
+      return;
+    }
+    if (etapa >= 7 && !String(dados.get("História") ?? "").trim()) {
       definirErroEtapa("Preencha a história do personagem.");
       return;
+    }
+    dados.set("rolagens", JSON.stringify(rolagens));
+    dados.set("distribuicao", JSON.stringify(distribuicao));
+    if (etapa === 7) {
+      const leitura = dadosDoFormulario(dados, true, true);
+      if (leitura.erro !== undefined) { definirErroEtapa(leitura.erro); return; }
+      definirBaseMaestrias(leitura.ficha);
+      definirMaestrias(anteriores=>anteriores.filter(n=>nomesElegiveis(leitura.ficha).some(x=>x===n)));
+    }
+    if (etapa === 8) {
+      const leitura = dadosDoFormulario(dados, true);
+      if (leitura.erro !== undefined) { definirErroEtapa(leitura.erro); return; }
+      try {
+        const novo = dadosVida(leitura.ficha);
+        if (JSON.stringify(novo) !== JSON.stringify(plano)) definirVida(null);
+        definirPlano(novo);
+      } catch (falha) {
+        definirErroEtapa(falha instanceof Error ? falha.message : "Confira os dados de Vida.");
+        return;
+      }
     }
     definirErroEtapa("");
     if (!ultimaEtapa) {
       definirEtapa(etapa + 1);
       return;
     }
-    dados.set("rolagens", JSON.stringify(rolagens));
-    dados.set("distribuicao", JSON.stringify(distribuicao));
+    if (!vida) { definirErroEtapa("Role os dados de Vida antes de criar."); return; }
+    dados.set("vidaComprovante", vida.comprovante);
     definirPreparando(true);
     try {
       await prepararRetrato(dados);
@@ -99,6 +139,25 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
       definirPreparando(false);
     }
   }
+
+  async function rolarVida() {
+    if (!formulario.current || vida || rolandoRef.current) return;
+    rolandoRef.current=true;
+    desbloquearSomRolagem(); void prepararSomRolagem();
+    definirErroEtapa("");
+    definirRolandoVida(true);
+    const dados = new FormData(formulario.current);
+    dados.delete("retrato");
+    dados.set("rolagens", JSON.stringify(rolagens));
+    dados.set("distribuicao", JSON.stringify(distribuicao));
+    try {
+      const resultado = await rolarVidaInicialYacidia(campanhaId, dados);
+      if ("erro" in resultado) { definirErroEtapa(resultado.erro); terminarRolagem(); return; }
+      definirVida(resultado);
+    } catch { definirErroEtapa("Não foi possível rolar a Vida. Tente novamente."); terminarRolagem(); }
+  }
+
+  function terminarRolagem() { rolandoRef.current=false; definirRolandoVida(false); }
 
   return (
     <form ref={formulario} action={salvar} onSubmit={avancar} noValidate aria-describedby={erroEtapa || erro ? `${id}-erro` : undefined}>
@@ -135,21 +194,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
         <CamposAntecedente criacao />
       </div>
       <div className={styles.etapa} data-etapa={4} hidden={etapa !== 4}>
-        <label>
-          Função do personagem
-          <select name="Função" value={funcao} onChange={evento => {
-            definirFuncao(funcoes.find(opcao => opcao === evento.target.value) ?? "");
-          }}>
-            <option value="">Sem função</option>
-            {funcoes.map(opcao => <option key={opcao}>{opcao}</option>)}
-          </select>
-        </label>
-        {funcao && (
-          <div className={styles.beneficios}>
-            <h3>{funcao}</h3>
-            <p>{dadosFuncoes[funcao].descricao}</p>
-          </div>
-        )}
+        <CamposFuncao valor={funcao} aoEscolher={definirFuncao} />
       </div>
       <div className={styles.etapa} data-etapa={5} hidden={etapa !== 5}>
         <CartoesEspecie sistema="yacidia" titulo="Escolha sua classe" valor={classe}
@@ -175,21 +220,28 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
         <CamposTecnica criacao elfoNegro={raca === "Elfo negro"}
           requerTecnica={classe === "Mestre de feitiços" || raca === "Prole demoníaca"} />
       </div>
-      <div className={styles.etapa} data-etapa={7} hidden={!ultimaEtapa}>
+      <div className={styles.etapa} data-etapa={7} hidden={etapa !== 7}>
         <label>Movimento base (m, se definido pelo mestre)
           <input type="number" name="Movimento" min={0} max={999999} placeholder="A definir" disabled={raca === "Unicórnio"}/>
           {raca === "Fada" && <small>+6 m de bônus racial aplicado automaticamente.</small>}
         </label>
         <CamposDetalhes />
       </div>
+      {maestrias.map(nome=><input type="hidden" key={nome} name="maestriaInicial" value={nome}/>)}
+      {etapa===8 && baseMaestrias && <div className={styles.etapa} data-etapa={8}>
+        <SeletorMaestrias ficha={baseMaestrias} quantidade={2} escolhidas={maestrias} aoEscolher={definirMaestrias}/>
+      </div>}
+      {ultimaEtapa && plano && <div className={styles.etapa} data-etapa={9}>
+        <EtapaVida plano={plano} vida={vida?.vida ?? null} rolando={rolandoVida} aoRolar={rolarVida} aoTerminar={terminarRolagem} />
+      </div>}
       {(erroEtapa || erro) && <p role="alert" id={`${id}-erro`} className={styles.erro}>{erroEtapa || erro}</p>}
       {etapa > 0 && (
-        <button type="button" disabled={pendente || preparando} onClick={() => {
+        <button type="button" disabled={pendente || preparando || rolandoVida} onClick={() => {
           definirEtapa(etapa - 1);
           definirErroEtapa("");
         }}>Voltar</button>
       )}
-      <button type="submit" disabled={pendente || preparando}>
+      <button type="submit" disabled={pendente || preparando || rolandoVida || ultimaEtapa && !vida || etapa===8 && !!baseMaestrias && maestrias.length!==Math.min(2,nomesElegiveis(baseMaestrias).length)}>
         {pendente || preparando ? "Criando…" : ultimaEtapa ? "Criar personagem" : "Continuar"}
       </button>
     </form>

@@ -1,3 +1,4 @@
+import { aplicarMaestrias } from "./progressao";
 import { categoriasMagia } from "./magia";
 import { limiteAtributo } from "./status";
 import { antecedentes, dadosClasses, legados } from "./catalogo";
@@ -72,7 +73,7 @@ export function bonusFormatado(valor: number) {
   return valor >= 0 ? `+${valor}` : String(valor);
 }
 
-export function dadosDoFormulario(formulario: FormData, criacao = false) {
+export function dadosDoFormulario(formulario: FormData, criacao = false, preverMaestrias = false) {
   const registros: Record<string, string> = {};
 
   function lerTexto(campo: string, maximo: number, obrigatorio = false) {
@@ -101,7 +102,7 @@ export function dadosDoFormulario(formulario: FormData, criacao = false) {
   }
 
   if (!lerTexto("Nome", 80, true) || !lerOpcao("Raça", racas, true) ||
-      !lerOpcao("Função", funcoes) || !lerOpcao("Classe", classes) ||
+      !lerOpcao("Função", funcoes, criacao) || !lerOpcao("Classe", classes) ||
       !lerNumero("Nível", 1, 10, true) || !lerTexto("Antecedente", 100)) {
     return { erro: "Confira o nome, a raça, a função, a classe e o nível do personagem." } as const;
   }
@@ -199,6 +200,10 @@ export function dadosDoFormulario(formulario: FormData, criacao = false) {
       const racial = Number(raca === "Karáwara" && registros[prefixoRacial + "Perícia racial"] === nome);
       const nivel = (daClasse[nome] ?? 0) + doAntecedente + bonusLarapio + racial;
       registros[nome] = String(dadosMaestria[Math.min(nivel, dadosMaestria.length - 1)]);
+    }
+    if (!preverMaestrias) {
+      try { aplicarMaestrias(registros, formulario.getAll("maestriaInicial").map(String), periciasDisponiveis, 2); }
+      catch (e) { return { erro: e instanceof Error ? e.message : "Confira as maestrias iniciais." } as const; }
     }
     if (!personalizado) registros.Legado = pronto?.legado ?? "";
     const compativeis = personalizado ? [registros["Classe do antecedente 1"], registros["Classe do antecedente 2"]] : pronto?.classes ?? [];

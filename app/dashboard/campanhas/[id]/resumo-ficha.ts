@@ -4,6 +4,8 @@ import { bonusRecursosDaProgressao, lerProgressao } from "./personagens/_sistema
 import { calcularRecursosJujutsu } from "./personagens/_sistemas/jujutsu/ficha/recursos-jujutsu";
 import { lerFichaYacidia, recursosComLimite } from "./personagens/_sistemas/yacidia/dados";
 
+import { usaFatores } from "./personagens/_sistemas/yacidia/status";
+
 export function resumirFicha(dados: unknown) {
   const ficha = dados && typeof dados === "object" && !Array.isArray(dados)
     ? dados as Record<string, unknown>
@@ -45,8 +47,8 @@ export function resumirFichaYacidia(dados: unknown) {
         id: nome === "Vida" ? "pv" : "pea", nome,
         valor: ficha[maximo] ? `${ficha[atual] || ficha[maximo]}/${ficha[maximo]}` : "—",
       })),
-      { id: "motivacao", nome: "Motivação", valor: ficha["Fator de motivação"] || "0" },
-      { id: "desespero", nome: "Desespero", valor: ficha["Fator de desespero"] || "0" },
+      ...(usaFatores(ficha) ? [{ id: "motivacao", nome: "Motivação", valor: ficha["Fator de motivação"] || "0" },
+      { id: "desespero", nome: "Desespero", valor: ficha["Fator de desespero"] || "0" }] : []),
     ],
   };
 }
