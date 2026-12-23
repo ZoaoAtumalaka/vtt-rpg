@@ -75,7 +75,7 @@ export default function PainelProgressao({ campanhaId, personagemId, ficha, vers
     {modal&&<DialogoNivel campanhaId={campanhaId} personagemId={personagemId} ficha={modal.ficha} versao={modal.versao} fechar={()=>definirModal(null)}/>}
     {mestre && editavel && nivel===3 && !ficha["Segunda classe"] && ficha.Classe && <form action={acao} className={styles.painelInterno}>{campos}
       <label>Multiclasse (opcional; 5 níveis por classe)
-        <select name="segunda" required><option value="">Escolher classe</option>{classes.filter(c=>c!==ficha.Classe && (c!=="Mestre de feitiços"||ficha["Tipo de técnica"]==="Técnica de assinatura")).map(c=><option key={c}>{c}</option>)}</select>
+        <select name="segunda" required><option value="">Escolher classe</option>{classes.filter(c=>c!==ficha.Classe && (c!=="Mestre de feitiços"||ficha.Raça!=="Elfo negro")).map(c=><option key={c}>{c}</option>)}</select>
       </label>
       <button name="operacao" value="multiclasse" disabled={pendente}>Confirmar segunda classe</button>
     </form>}

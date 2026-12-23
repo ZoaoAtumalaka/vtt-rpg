@@ -157,12 +157,6 @@ export function dadosDoFormulario(formulario: FormData, criacao = false, preverM
   if (registros["Raça"] === "Elfo negro" && tipo === "Técnica de assinatura") {
     return { erro: "Elfos negros não usam técnica de assinatura." } as const;
   }
-  if (criacao && registros.Classe === "Mestre de feitiços" && tipo !== "Técnica de assinatura") {
-    return { erro: "Mestre de feitiços exige uma técnica de assinatura." } as const;
-  }
-  if (criacao && raca === "Prole demoníaca" && tipo !== "Técnica de assinatura") {
-    return { erro: "Registre a técnica de assinatura herdada do demônio patrono." } as const;
-  }
   if (criacao && tipo !== "Técnica de assinatura") registros["Brasa máxima"] = "1";
   if (criacao && tipo === "Técnica de assinatura" && (!Number(registros["Brasa máxima"]) || Number(registros["Brasa máxima"]) > 6400)) {
     return { erro: "Na criação, uma técnica precisa de 1 a 6.400 de Brasa." } as const;

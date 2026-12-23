@@ -7,18 +7,17 @@ import SimboloYacidia from "./simbolo-yacidia";
 import styles from "./yacidia.module.css";
 
 export default function CamposTecnica({
-  ficha = {}, elfoNegro, criacao = false, requerTecnica = false, aoAlterarTipo,
+  ficha = {}, elfoNegro, criacao = false, aoAlterarTipo,
 }: {
   ficha?: Record<string, string>;
   elfoNegro: boolean;
   criacao?: boolean;
-  requerTecnica?: boolean;
   aoAlterarTipo?: (tipo: string) => void;
 }) {
   const [categoria, definirCategoria] = useState(ficha["Categoria da técnica"] || "");
   const [tipo, definirTipo] = useState(ficha["Tipo de técnica"] ?? "");
   const tiposPermitidos = tiposTecnica.filter(opcao =>
-    (!elfoNegro || opcao !== "Técnica de assinatura") && (!requerTecnica || opcao === "Técnica de assinatura"));
+    !elfoNegro || opcao !== "Técnica de assinatura");
   const tipoValido = tiposPermitidos.find(opcao => opcao === tipo) ?? "";
   const temTecnica = tipoValido === "Técnica de assinatura";
   const temDetalhes = temTecnica || tipoValido === "Item encantado";
@@ -32,6 +31,7 @@ export default function CamposTecnica({
           <SimboloYacidia nome={opcao === "Técnica de assinatura" ? "Encantamento" : opcao}/><strong>{opcao}</strong>
         </button>)}
       </div>
+      {tipoValido === "Sem técnica" && <p className={styles.beneficios}>Personagem sem técnica de assinatura. Usa os fatores de motivação e desespero e recebe os benefícios previstos para essa escolha.</p>}
       <div className={styles.camposTecnica} hidden={!temDetalhes}>
         <label>
           {temTecnica ? "Nome da técnica" : "Nome do item"}

@@ -257,7 +257,7 @@ async function salvarFichaInterno(
           catch(e) { return { erro: e instanceof Error ? e.message : "Missão inválida." }; }
         } else if (operacao === "multiclasse") {
           const segunda = classes.find(c => c === formulario.get("segunda"));
-          if (ficha.Nível !== "3" || !ficha.Classe || ficha["Segunda classe"] || !segunda || segunda === ficha.Classe || (segunda === "Mestre de feitiços" && ficha["Tipo de técnica"] !== "Técnica de assinatura")) return { erro: "Multiclasse somente no nível 3, com outra classe compatível." };
+          if (ficha.Nível !== "3" || !ficha.Classe || ficha["Segunda classe"] || !segunda || segunda === ficha.Classe || (segunda === "Mestre de feitiços" && ficha.Raça === "Elfo negro")) return { erro: "Multiclasse somente no nível 3, com outra classe compatível." };
           ficha["Segunda classe"] = segunda;
         } else if (operacao === "subir") {
           try {

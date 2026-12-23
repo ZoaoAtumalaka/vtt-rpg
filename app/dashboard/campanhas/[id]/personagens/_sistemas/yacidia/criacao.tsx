@@ -221,8 +221,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
         )}
       </div>
       <div className={styles.etapa} data-etapa={6} hidden={etapa !== 6}>
-        <CamposTecnica criacao elfoNegro={raca === "Elfo negro"}
-          requerTecnica={classe === "Mestre de feitiços" || raca === "Prole demoníaca"} />
+        <CamposTecnica criacao elfoNegro={raca === "Elfo negro"} />
       </div>
       <div className={styles.etapa} data-etapa={7} hidden={etapa !== 7}>
         <label>Movimento base (m, se definido pelo mestre)

@@ -45,7 +45,7 @@ export const dadosClasses = {
   Exorcista: { vida: 3, pericias: { Sagacidade: 2, Espiritualidade: 1 }, descricao: "Caça demônios, fantasmas e outras entidades, seja por convicção ou vingança. Usa o conhecimento sobre os inimigos para lutar de forma estratégica." },
   Bardo: { vida: 2, pericias: { Sagacidade: 1, Performance: 1, Sobrevivência: 1 }, descricao: "Canaliza o arcano pela música e transforma a arte em magia. Suas apresentações ajudam o grupo em descanso e em combate." },
   Alquimista: { vida: 1, pericias: { Alquimia: 1, Sobrevivência: 1 }, descricao: "Estuda o arcano de forma racional e usa artefatos e fórmulas para produzir poções e elixires." },
-  "Mestre de feitiços": { vida: 1, pericias: { Arcanismo: 1, Conhecimento: 1, Sagacidade: 1 }, descricao: "Especialista em conjuração, combina estudo e improviso para desenvolver a própria magia. Exige uma técnica de assinatura." },
+  "Mestre de feitiços": { vida: 1, pericias: { Arcanismo: 1, Conhecimento: 1, Sagacidade: 1 }, descricao: "Especialista em conjuração, combina estudo e improviso para desenvolver a própria magia." },
 } satisfies Record<string, { vida: number; pericias: Maestrias; descricao: string }>;
 
 export const dadosFuncoes = {
@@ -81,7 +81,7 @@ export const dadosRacas = {
   "Elfo negro": { id: "elfo-negro", descricao: "+4 em um atributo à escolha e Brasa zero. Vida por nível de 2d8 + Resiliência." },
   "Elfo branco": { id: "elfo-branco", descricao: "+2 de Agilidade base e custo de Brasa reduzido. Vida por nível de 2d6 + Resiliência." },
   Demônio: { id: "demonio", descricao: "Semi-imortalidade, imunidade a fogo e pactos. Vida por nível de 2d8 + Resiliência." },
-  "Prole demoníaca": { id: "prole-demoniaca", descricao: "Herda uma técnica ligada ao patrono. Vida por nível de 2d6 + Resiliência." },
+  "Prole demoníaca": { id: "prole-demoniaca", descricao: "Pode herdar uma técnica ligada ao patrono ou não possuir técnica. Vida por nível de 2d6 + Resiliência." },
   Unicórnio: { id: "unicornio", descricao: "Ilusões, magia feérica e 12 m de Movimento. Vida por nível de 2d8 + Resiliência." },
 } as const;
 
