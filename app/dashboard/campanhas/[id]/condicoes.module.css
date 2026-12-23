@@ -79,3 +79,9 @@ summary.acao { width: 100%; }
 .formulario p, .erro { font-size: .72rem; overflow-wrap: anywhere; }
 .erro { color: #ffb9a6; }
 .rodada { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .5rem; }
+.rotulos { grid-template-columns: 2rem minmax(0,1fr); align-items:center; column-gap:.45rem; }
+.iconeCondicao { grid-row:span 2; display:grid; place-items:center; width:2rem; height:2rem; font-style:normal; border:1px solid #fc84976b; border-radius:.45rem; background:#e84b6720; color:#ff9ca9; font-weight:900; font-size:1.15rem; }
+.rotulos[data-condicao=envenenado] .iconeCondicao { color:#a4ed9d; background:#58b96526; border-color:#8bd5866b; }
+.rotulos:is([data-condicao=confuso],[data-condicao=abalado],[data-condicao=atordoado]) .iconeCondicao { color:#e2b7ff; background:#b37de72a; border-color:#c48fe76b; }
+.rotulos:is([data-condicao=lento],[data-condicao=agarrado],[data-condicao=terreno-dificil]) .iconeCondicao { color:#a9d8ff; background:#559bd62a; border-color:#7db4e76b; }
+.linha,.efeito { border-left:2px solid #d86176; padding:.5rem; border-radius:.45rem; }

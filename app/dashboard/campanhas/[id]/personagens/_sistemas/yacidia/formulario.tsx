@@ -8,8 +8,8 @@ import CamposTecnica from "./campos-tecnica";
 import CamposFuncao from "./campos-funcao";
 import { MaestriaEditavel } from "./pericia";
 import {
-  atributos, bonusFormatado, camposCombate, camposRecursos, classes,
-  modificador, pericias, racas, recursosComLimite,
+  atributos, camposCombate, camposRecursos, classes,
+  pericias, racas, recursosComLimite,
 } from "./dados";
 import { usaFatores } from "./status";
 import styles from "./yacidia.module.css";
@@ -83,16 +83,16 @@ export default function FormularioYacidia({
 
       <fieldset className={styles.campos} disabled={pendente}>
         <legend>Atributos</legend>
-        <p>Registre os valores base já ajustados com os bônus da ficha. Limites raciais e de classe validados ao salvar.</p>
+        <p>Registre os atributos já ajustados com os bônus da ficha. Limites raciais e de classe validados ao salvar.</p>
         <div className={styles.gradeNumeros}>
           {atributos.map(atributo => {
             const valor = valores[atributo] ?? "";
             return (
               <label key={atributo}>
                 {atributo}
-                <input type="number" name={atributo} min={1} max={40} required value={valor}
+                <input type="number" name={atributo} min={-40} max={40} required value={valor}
                   onChange={evento => definirValores({ ...valores, [atributo]: evento.target.value })} />
-                {valor && <small>Modificador {bonusFormatado(modificador(Number(valor)))}</small>}
+
               </label>
             );
           })}
@@ -111,7 +111,7 @@ export default function FormularioYacidia({
                   value={elfoNegro ? "0" : valores[campo] ?? ""}
                   onChange={evento => definirValores({ ...valores, [campo]: evento.target.value })} />
               ) : (
-                <input type="number" name={campo} min={campo === "Vida máxima" ? 1 : 0} max={999999}
+                <input type="number" name={campo} min={campo === "Vida máxima" ? 1 : 0} max={campo.startsWith("Fator") ? Number.MAX_SAFE_INTEGER : 999999}
                   defaultValue={ficha[campo] ?? (campo.startsWith("Fator") ? "0" : "")} />
               )}
             </label>

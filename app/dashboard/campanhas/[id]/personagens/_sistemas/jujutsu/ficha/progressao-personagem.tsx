@@ -4,6 +4,8 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { atributosJujutsu } from "../criacao/atributos-jujutsu";
 import { atributosTecnicaJujutsu } from "../criacao/atributos-tecnica-jujutsu";
 import { confirmarEvolucao, ganharExperiencia, removerExperiencia } from "./progressao-actions";
+import CelebracaoEvolucao, { type RecompensaEvolucao } from "./celebracao-evolucao";
+import styles from "./progressao-visual.module.css";
 import {
   expPorNivel, grausDeTreino, modificadoresHorizontais, motivoTalentoDaEvolucao,
   nivelMaximo, pontosPorNivel, quantidadeAprimoramentos, tetoDaHabilidade, tiposDeCombate,
@@ -16,10 +18,19 @@ type Props = {
   contexto: ContextoProgressao;
   podeRemoverExp: boolean;
 };
-const campo = "w-full rounded-md border border-zinc-600 bg-zinc-950 p-2 text-white";
-const botao = "rounded-md bg-white px-3 py-2 text-sm font-semibold text-black disabled:opacity-50";
+const campo = styles.campo;
+const botao = styles.botao;
 
-export default function ProgressaoPersonagem({ campanhaId, personagemId, contexto, podeRemoverExp }: Props) {
+export default function ProgressaoPersonagem(props: Props) {
+  // A celebração precisa sobreviver à atualização de nível retornada pelo servidor.
+  const [recompensa, setRecompensa] = useState<RecompensaEvolucao | null>(null);
+  return <>
+    <FormularioProgressao key={props.contexto.nivel} {...props} celebrar={setRecompensa} />
+    {recompensa && <CelebracaoEvolucao recompensa={recompensa} fechar={() => setRecompensa(null)} />}
+  </>;
+}
+
+function FormularioProgressao({ campanhaId, personagemId, contexto, podeRemoverExp, celebrar }: Props & { celebrar: (recompensa: RecompensaEvolucao) => void }) {
   const { nivel, proximo, progressao, pronto } = contexto;
   const exp = progressao.exp;
   const prontoParaEvoluir = exp === expPorNivel && nivel < nivelMaximo;
@@ -40,7 +51,15 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
     removerExperiencia.bind(null, campanhaId, personagemId), "",
   );
   const [erroEvolucao, evoluir, evoluindo] = useActionState(
-    confirmarEvolucao.bind(null, campanhaId, personagemId), "",
+    async (_anterior: string, formulario: FormData) => {
+      const mensagem = await confirmarEvolucao(campanhaId, personagemId, _anterior, formulario);
+      if (mensagem === "") {
+        janela.current?.close();
+        const pvGanho = Number(formulario.get("pv"));
+        celebrar({ nivel: proximo, pv: pvGanho, energia, energiaGanho: pontosPorNivel - pvGanho });
+      }
+      return mensagem;
+    }, "",
   );
 
   useEffect(() => {
@@ -71,15 +90,15 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-zinc-800 px-2 py-1 text-sm font-semibold">Nível {nivel}</span>
-        <span className="rounded-md bg-zinc-800 px-2 py-1 text-sm tabular-nums">
+        <span className={styles.nivelMini}>Nível {nivel}</span>
+        <span className={styles.exp}>
           {nivel === nivelMaximo ? "Nível máximo" : `EXP ${exp} / ${expPorNivel}`}
         </span>
         {nivel < nivelMaximo && (
           prontoParaEvoluir ? (
             <button
               type="button"
-              className={botao}
+              className={`${botao} ${styles.evoluir}`}
               disabled={removendoExp}
               onClick={() => {
                 const dialog = janela.current;
@@ -105,11 +124,12 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
         <dialog
           ref={janela}
           aria-labelledby="titulo-evolucao"
-          className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-[44rem] overflow-y-auto rounded-xl bg-zinc-900 p-5 text-white backdrop:bg-black/70"
+          className={styles.dialogo}
+          onCancel={e => { if (evoluindo) e.preventDefault(); }}
         >
           <div className="flex items-center justify-between gap-3">
-            <h2 id="titulo-evolucao" className="text-xl font-bold">Evoluir para o nível {proximo}</h2>
-            <button type="button" className="underline" onClick={() => janela.current?.close()}>
+            <h2 id="titulo-evolucao" className={styles.tituloDialogo}>Evoluir para o nível {proximo}</h2>
+            <button type="button" className={styles.fechar} disabled={evoluindo} onClick={() => janela.current?.close()}>
               Fechar
             </button>
           </div>
@@ -263,7 +283,7 @@ export default function ProgressaoPersonagem({ campanhaId, personagemId, context
               )}
 
               {erroEvolucao && <p role="alert" className="text-sm text-amber-300">{erroEvolucao}</p>}
-              <button type="submit" className={botao} disabled={evoluindo || removendoExp || !prontoParaSalvar}>
+              <button type="submit" className={`${botao} ${styles.evoluir}`} disabled={evoluindo || removendoExp || !prontoParaSalvar}>
                 {evoluindo ? "Salvando…" : "Confirmar evolução"}
               </button>
             </form>

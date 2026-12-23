@@ -37,14 +37,14 @@ async function CriacaoPersonagem({ params }: Props) {
       id,
       OR: [{ mestreId: { not: usuarioId }, participacoes: { some: { usuarioId } } }, { mestreId: usuarioId, sistema: "Generico" }],
     },
-    select: { nome: true, sistema: true, sinopse: true, encerradaEm: true, modeloGenerico: true },
+    select: { nome: true, sistema: true, sinopse: true, encerradaEm: true, modeloGenerico: true, mestreId:true },
   });
 
   if (!campanha) notFound();
   if (campanha.sistema === "Generico") {
     const modelo = validarModelo(campanha.modeloGenerico);
     if (!modelo || campanha.encerradaEm) redirect(`/dashboard/campanhas/${id}`);
-    return <FichaGenerica campanhaId={id} campanhaNome={campanha.nome} modelo={modelo}/>;
+    return <FichaGenerica campanhaId={id} campanhaNome={campanha.nome} modelo={modelo} mestre={campanha.mestreId===usuarioId}/>;
   }
 
   return (

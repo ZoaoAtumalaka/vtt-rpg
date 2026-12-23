@@ -27,6 +27,14 @@ model Campanha {
   modeloGenerico Json?
   rascunhoGenerico Json?
   revisaoModeloGenerico Int @default(0)
+  historicoModelos Json?
+  capaUrl String?
+  fundoUrl String?
+  capaId String? @db.Uuid
+  fundoId String? @db.Uuid
+  npcs NpcCampanha[]
+
+  @@index([mestreId])
 }
 
 model Participacao {
@@ -36,6 +44,7 @@ model Participacao {
   personagens Personagem[]
 
   @@id([campanhaId, usuarioId])
+  @@index([usuarioId])
 }
 
 model Personagem {
@@ -45,6 +54,9 @@ model Personagem {
   campanhaId   String       @db.Uuid
   usuarioId    String       @db.Uuid
   participacao Participacao @relation(fields: [campanhaId, usuarioId], references: [campanhaId, usuarioId])
+
+  @@index([campanhaId, usuarioId])
+  @@index([usuarioId])
 }
 
 model Rolagem {
@@ -60,6 +72,7 @@ model Rolagem {
   dado       Int
   faces      Int      @default(20)
   livre      Boolean  @default(false)
+  secreta    Boolean  @default(false)
   dados      Json?
 
   @@index([campanhaId, criadaEm, id])
@@ -84,4 +97,28 @@ model AnotacoesMestre {
   campanha   Campanha @relation(fields: [campanhaId], references: [id], onDelete: Cascade)
   conteudo   String
   versao     Int
+}
+
+
+model NpcCampanha {
+  id         String   @id @default(uuid()) @db.Uuid
+  campanhaId String   @db.Uuid
+  campanha   Campanha @relation(fields: [campanhaId], references: [id], onDelete: Cascade)
+  nome       String
+  tipo       String
+  vida       Int      @default(0)
+  vidaMax    Int      @default(0)
+  defesa     Int      @default(0)
+  notas      String   @default("")
+  @@index([campanhaId, tipo, nome])
+}
+
+model ModeloCompartilhado {
+  id           String   @id @default(uuid()) @db.Uuid
+  autorId      String   @db.Uuid
+  nome         String
+  modelo       Json
+  publicadoEm  DateTime @default(now()) @db.Timestamptz(3)
+  @@index([publicadoEm])
+  @@index([autorId])
 }

@@ -7,7 +7,7 @@ const facesPorRaca: Record<string, number> = {
 };
 
 export function limiteAtributo(ficha: FichaStatus, atributo: string) {
-  const base = ficha.Raça === "Elfo negro" ? 30 : 20;
+  const base = ficha.Raça === "Elfo negro" ? 10 : 5;
   const bonusInventor = (ficha.Classe === "Inventor" || ficha["Segunda classe"] === "Inventor") && atributo === "Mente" ? 2 : 0;
   return base + bonusInventor + (Number(ficha["Limite extra · " + atributo]) || 0);
 }
@@ -25,7 +25,7 @@ export function dadosVida(ficha: FichaStatus) {
   return {
     faces, quantidade: semTecnica ? 4 : 2,
     tanque: ficha.Função === "Tanque",
-    resiliencia: Math.floor((Number(ficha["Resiliência"] || 10) - 10) / 2),
+    resiliencia: Number(ficha["Resiliência"] || 0),
     classe: dadosClasses[classe]?.vida ?? 0,
   };
 }

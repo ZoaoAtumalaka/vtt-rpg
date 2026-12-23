@@ -7,7 +7,7 @@ import { criarClienteSupabase } from "@/lib/supabase/server";
 import { lerIdRetrato } from "@/lib/retrato-personagem";
 import { apagarRetrato, salvarRetrato, validarRetrato } from "@/lib/retratos-storage";
 import { formatoUuid } from "../../../edicao-campanha";
-import { calcularRolagem, lerFichaGenerica, objeto, recurso, separarValores, todosCampos, validarModelo, validarValores, valoresFicha, type Modelo } from "./modelo";
+import { calcularCampos, calcularRolagem, lerFichaGenerica, objeto, recurso, separarValores, todosCampos, validarModelo, validarValores, valoresFicha, type Modelo } from "./modelo";
 import type { Prisma } from "@/generated/prisma/client";
 
 async function usuario() {
@@ -29,7 +29,7 @@ export async function salvarModelo(campanhaId: string, revisao: number, entrada:
   if (!modelo || JSON.stringify(modelo).length > 200000) return { erro: "Confira os títulos, campos, opções e referências de rolagem do modelo." };
   const campanha = await prisma.campanha.findFirst({
     where: { id: campanhaId, mestreId, sistema: "Generico", encerradaEm: null },
-    select: { modeloGenerico: true, revisaoModeloGenerico: true },
+    select: { modeloGenerico: true, revisaoModeloGenerico: true, historicoModelos: true },
   });
   if (!campanha || campanha.revisaoModeloGenerico !== revisao) return { erro: "O modelo mudou. Reabra o editor antes de salvar." };
   const anterior = validarModelo(campanha.modeloGenerico);
@@ -49,15 +49,17 @@ export async function salvarModelo(campanhaId: string, revisao: number, entrada:
     }
   }
   const proximo: Modelo = { ...modelo, versao: (anterior?.versao ?? 0) + (publicar ? 1 : 0) };
+  const historico = Array.isArray(campanha.historicoModelos) ? campanha.historicoModelos.map(v=>validarModelo(v)).filter(Boolean) : [];
+  if (publicar && anterior) historico.unshift(anterior);
   const resultado = await prisma.campanha.updateMany({
     where: { id: campanhaId, mestreId, sistema: "Generico", encerradaEm: null, revisaoModeloGenerico: revisao },
-    data: { rascunhoGenerico: json(proximo), ...(publicar ? { modeloGenerico: json(proximo) } : {}),
+    data: { rascunhoGenerico: json(proximo), ...(publicar ? { modeloGenerico: json(proximo), historicoModelos: json(historico.slice(0,8)) } : {}),
       revisaoModeloGenerico: { increment: 1 } },
   });
   if (!resultado.count) return { erro: "O modelo mudou. Reabra o editor antes de salvar." };
-  atualizarPaginas(campanhaId);
+  if (publicar) atualizarPaginas(campanhaId);
   revalidatePath(`/dashboard/campanhas/${campanhaId}/modelo`);
-  return { revisao: revisao + 1, modelo: proximo };
+  return { revisao: revisao + 1, modelo: proximo, historico: historico.slice(0,8).filter((v): v is Modelo=>!!v) };
 }
 
 type RespostaFicha = { erro: string } | { id: string; versao: number; retratoId: string | null };
@@ -97,8 +99,14 @@ export async function salvarFichaGenerica(campanhaId: string, personagemId: stri
       if (!atual || validarModelo(atual.modeloGenerico)?.versao !== versaoModelo) throw new Error("modelo");
       const ficha = personagemId ? await tx.personagem.findFirst({ where: filtro, select: { dados: true } }) : null;
       if (personagemId && (!ficha || lerFichaGenerica(ficha.dados).versao !== versaoFicha)) throw new Error("ficha");
+      const protegidos = {...valores};
+      if (atual.mestreId !== usuarioId) {
+        const anteriores=valoresFicha(modelo,ficha?.dados);
+        for(const c of todosCampos(modelo)) if(c.somenteMestre) protegidos[c.id]=anteriores[c.id];
+      }
+      const efetivos=calcularCampos(modelo,protegidos);
       const proximaVersao = ficha ? versaoFicha + 1 : 1;
-      const dados: Record<string, unknown> = { ...objeto(ficha?.dados), generico: { ...separarValores(modelo, valores, ficha?.dados), versao: proximaVersao } };
+      const dados: Record<string, unknown> = { ...objeto(ficha?.dados), generico: { ...separarValores(modelo, efetivos, ficha?.dados), versao: proximaVersao } };
       const retratoId = novoRetrato ?? (remover ? null : lerIdRetrato(ficha?.dados));
       if (retratoId) dados.retratoId = retratoId;
       else delete dados.retratoId;
@@ -136,10 +144,10 @@ export async function ajustarRecursoGenerico(campanhaId: string, personagemId: s
       const ficha = await tx.personagem.findFirst({
         where: { id: personagemId, campanhaId, OR: [{ usuarioId }, { participacao: { campanha: { mestreId: usuarioId } } }],
           participacao: { campanha: { sistema: "Generico", encerradaEm: null } } },
-        select: { dados: true, participacao: { select: { campanha: { select: { modeloGenerico: true } } } } },
+        select: { dados: true, participacao: { select: { campanha: { select: { modeloGenerico: true, mestreId: true } } } } },
       });
       const modelo = validarModelo(ficha?.participacao.campanha.modeloGenerico);
-      if (!ficha || !modelo || !todosCampos(modelo).some(c => c.id === campoId && c.tipo === "recurso")) return null;
+      if (!ficha || !modelo || !todosCampos(modelo).some(c => c.id === campoId && c.tipo === "recurso" && (!c.somenteMestre || ficha.participacao.campanha.mestreId===usuarioId))) return null;
       const valores = valoresFicha(modelo, ficha.dados);
       const r = recurso(valores[campoId])!;
       const atual = Math.max(0, Math.min(r.maximo, r.atual + delta));
@@ -162,7 +170,7 @@ export async function rolarGenerico(campanhaId: string, personagemId: string, ca
     const ficha = await tx.personagem.findFirst({
       where: { id: personagemId, campanhaId, OR: [{ usuarioId }, { participacao: { campanha: { mestreId: usuarioId } } }],
         participacao: { campanha: { sistema: "Generico", encerradaEm: null } } },
-      select: { nome: true, dados: true, participacao: { select: { campanha: { select: { modeloGenerico: true } } } } },
+      select: { nome: true, dados: true, participacao: { select: { campanha: { select: { modeloGenerico: true, mestreId: true } } } } },
     });
     const modelo = validarModelo(ficha?.participacao.campanha.modeloGenerico);
     if (!ficha || !modelo) return null;
@@ -178,4 +186,46 @@ export async function rolarGenerico(campanhaId: string, personagemId: string, ca
     } });
     return { ...registro, criadaEm: registro.criadaEm.toISOString() };
   });
+}
+
+
+export async function copiarModeloDaCampanha(destino: string, origem: string) {
+  const mestreId=await usuario();
+  if(!mestreId||!formatoUuid.test(destino)||!formatoUuid.test(origem)||destino===origem)return null;
+  const campanhas=await prisma.campanha.findMany({where:{id:{in:[origem,destino]},mestreId,sistema:"Generico"},select:{id:true,modeloGenerico:true,encerradaEm:true}});
+  if(!campanhas.some(c=>c.id===destino&&!c.encerradaEm))return null;
+  return validarModelo(campanhas.find(c=>c.id===origem)?.modeloGenerico);
+}
+
+
+export async function compartilharModelo(campanhaId: string, nome: string) {
+  const autorId=await usuario();
+  if(!autorId||!formatoUuid.test(campanhaId)||typeof nome!=="string"||!nome.trim()||nome.length>100)return {erro:"Nome ou acesso inválido."};
+  try{
+    const campanha=await prisma.campanha.findFirst({where:{id:campanhaId,mestreId:autorId,sistema:"Generico"},select:{modeloGenerico:true}});
+    const modelo=validarModelo(campanha?.modeloGenerico);
+    if(!modelo)return {erro:"Publique o modelo antes de compartilhar."};
+    const criado=await prisma.$transaction(async tx=>{
+      if(await tx.modeloCompartilhado.count({where:{autorId}})>=15)return null;
+      return tx.modeloCompartilhado.create({data:{autorId,nome:nome.trim(),modelo:json(modelo)},select:{id:true,nome:true}});
+    },{isolationLevel:"Serializable"});
+    return criado?{id:criado.id,nome:criado.nome}:{erro:"Limite de 15 modelos compartilhados por conta."};
+  }catch{return {erro:"Não foi possível compartilhar."};}
+}
+export async function listarBibliotecaModelos(){
+  const autorId=await usuario();if(!autorId)return [];
+  const lista=await prisma.modeloCompartilhado.findMany({orderBy:{publicadoEm:"desc"},take:50,select:{id:true,nome:true,autorId:true}});
+  return lista.map(m=>({id:m.id,nome:m.nome,meu:m.autorId===autorId}));
+}
+export async function importarModeloCompartilhado(campanhaId:string,modeloId:string){
+  const autorId=await usuario();
+  if(!autorId||!formatoUuid.test(campanhaId)||!formatoUuid.test(modeloId))return null;
+  const campanha=await prisma.campanha.findFirst({where:{id:campanhaId,mestreId:autorId,sistema:"Generico",encerradaEm:null},select:{id:true}});
+  if(!campanha)return null;
+  const m=await prisma.modeloCompartilhado.findUnique({where:{id:modeloId},select:{modelo:true}});
+  return validarModelo(m?.modelo);
+}
+export async function retirarModeloCompartilhado(id:string){
+  const autorId=await usuario();if(!autorId||!formatoUuid.test(id))return false;
+  return (await prisma.modeloCompartilhado.deleteMany({where:{id,autorId}})).count===1;
 }

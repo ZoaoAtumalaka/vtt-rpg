@@ -199,3 +199,6 @@
 
 .campo[data-tipo=recurso] label { color:var(--bloco-cor); }
 .mensagem[data-sucesso=true] { background:#243629; border-color:#567960; color:#c5e6cc; }
+.blocoArrastavel { min-width:0; }
+.blocoArrastavel button[draggable=true] { cursor:grab; }
+.blocoArrastavel button[draggable=true]:active { cursor:grabbing; }

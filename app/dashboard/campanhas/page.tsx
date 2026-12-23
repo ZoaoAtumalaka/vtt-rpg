@@ -17,7 +17,7 @@ async function ListaCampanhas({ usuarioId }: { usuarioId: string }) {
       nome: true,
       sistema: true,
       sinopse: true,
-      mestreId: true,
+      mestreId: true, capaUrl: true, capaId:true,
     },
     orderBy: { nome: "asc" },
   });
@@ -43,7 +43,7 @@ async function ListaCampanhas({ usuarioId }: { usuarioId: string }) {
         <ul className={styles.campanhas}>
           {campanhas.map((campanha) => (
             <li key={campanha.id} className="min-w-0">
-              <Link href={`/dashboard/campanhas/${campanha.id}`} className={styles.campanha}>
+              <Link href={`/dashboard/campanhas/${campanha.id}`} className={styles.campanha} style={campanha.capaUrl || campanha.capaId ? {backgroundImage:`linear-gradient(0deg,#14100df5,#14100d66),url(${JSON.stringify(campanha.capaId?`/dashboard/campanhas/${campanha.id}/arte?tipo=capa&v=${campanha.capaId}`:campanha.capaUrl)})`,backgroundSize:"cover",backgroundPosition:"center"}:undefined}>
                 <p className="mb-1 text-sm text-[var(--vtt-acento)]">
                   {campanha.mestreId === usuarioId ? "Mestre" : "Jogador"}
                 </p>

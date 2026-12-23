@@ -27,9 +27,32 @@ const {podeSubir,subirNivel,lerProgresso,podeRegistrarFeito,feitosNecessarios,po
 const {alterarInventario,lerInventario,bonusEquipamentos} = await carregar("inventario");
 const {alterarMagia,dtConjuracao} = await carregar("magia");
 const {rolarEspecialYacidia,lerTesteYacidia} = await carregar("testes");
-const ficha = () => ({Raça:"Humano",Classe:"Guerreiro",Função:"Tanque",Nível:"1",Resiliência:"14",Mente:"12",Poder:"12",Agilidade:"10",Charme:"10","Tipo de técnica":"Técnica de assinatura","Brasa máxima":"6400",Legado:Object.keys(tabelasLegado)[0]});
+const ficha = () => ({Raça:"Humano",Classe:"Guerreiro",Função:"Tanque",Nível:"1",Resiliência:"2",Mente:"1",Poder:"1",Agilidade:"0",Charme:"0","Versão atributos":"2","Tipo de técnica":"Técnica de assinatura","Brasa máxima":"6400",Legado:Object.keys(tabelasLegado)[0]});
 const campos = o => {const f=new FormData();for(const [k,v] of Object.entries(o)) f.set(k,String(v));return f;};
-test("4d6 descarta apenas um dos menores",()=>assert.equal(somarDados([1,1,6,6]).total,13));
+test("2d4: todos os 16 resultados respeitam a nova regra",()=>{
+  for (let a=1;a<=4;a++) for(let b=1;b<=4;b++)
+    assert.equal(somarDados([a,b]).total,a===b?(a===1?0:-a):Math.max(a,b));
+});
+test("Fichas legadas convertem uma só vez e preservam a Vida", async ()=>{
+  const {lerFichaYacidia}=await carregar("dados");
+  const anterior={yacidia:{Poder:"16",Mente:"8",Charme:"10",Agilidade:"18",Resiliência:"14","Vida máxima":"38","Vida atual":"19"}};
+  const convertido=lerFichaYacidia(anterior);
+  assert.deepEqual([convertido.Poder,convertido.Mente,convertido.Charme,convertido.Agilidade,convertido.Resiliência],["3","-1","0","4","2"]);
+  assert.equal(convertido["Vida máxima"],"38");assert.equal(convertido["Vida atual"],"19");
+  assert.deepEqual(lerFichaYacidia({yacidia:convertido}),convertido);
+  const {prepararTesteYacidia}=await carregar("testes");
+  assert.equal(prepararTesteYacidia({yacidia:convertido},"Mente").bonus,-1);
+  assert.equal(prepararTesteYacidia({yacidia:convertido},"Charme").bonus,0);
+});
+test("Comprovantes de atributo vinculam jogador, campanha, posição e dados", async ()=>{
+  const {assinarAtributo,validarAtributos}=await carregar("atributo-comprovante");
+  const c={campanhaId:"c",usuarioId:"u"}, segredo="teste-local", dados=[[1,2],[3,4],[2,2],[1,1],[4,4]];
+  const f=campos({rolagens:JSON.stringify(dados),distribuicao:JSON.stringify([0,1,2,3,4]),atributosComprovantes:JSON.stringify(dados.map((d,i)=>assinarAtributo(c,i,d,segredo)))});
+  assert.equal(validarAtributos(f,c,segredo),true);
+  assert.equal(validarAtributos(f,{...c,usuarioId:"outro"},segredo),false);
+  f.set("rolagens",JSON.stringify([[4,3],...dados.slice(1)]));
+  assert.equal(validarAtributos(f,c,segredo),false);
+});
 test("Vida inicial inclui raça, função, Resiliência e classe; preserva campos não definidos",()=>{
   const f=ficha(); const r=inicializarStatus(f,()=>3); assert.equal(r.ganho,14);assert.equal(f["Vida máxima"],"14");assert.equal(f["Vida atual"],"14");assert.equal(f["Brasa atual"],"6400");assert.equal(f.Movimento,undefined);
 });
@@ -118,7 +141,7 @@ test("Criação aceita as três funções válidas, rejeita função ausente e c
     "Racial · Atributo com bônus":"Poder",Antecedente:"Pescador / Marinheiro",
     "Tipo de técnica":"Técnica de assinatura","Categoria da técnica":"Conjuração",
     "Nome da técnica ou item":"Luz",Conceito:"Luz mágica","Brasa máxima":600,
-    História:"Uma aventura",rolagens:JSON.stringify(Array.from({length:5},()=>[3,4,5,6])),
+    História:"Uma aventura",rolagens:JSON.stringify(Array.from({length:5},()=>[3,4])),
     distribuicao:JSON.stringify([0,1,2,3,4])};
   for (const funcao of ["Tanque","Combatente","Suporte"]) {
     const form=campos({...base,Função:funcao}); form.append("maestriaInicial","Mira"); form.append("maestriaInicial","Atletismo");
@@ -213,4 +236,22 @@ test("Alquimista guarda individualmente os 8d4 extras no nível 8", async()=>{
   assert.equal(vida.dadosExtras.length,8);
   assert.equal(vida.extra,39);
   assert.equal(Number(n["Vida máxima"]),50+vida.ganho);
+});
+
+test("Backups assinados rejeitam mudanças de dados e outras instalações", async ()=>{
+  const {assinarFicha,verificarFicha}=await carregar("../../_compartilhado/ficha-portavel");
+  const base={formato:"vttetas-ficha",versao:1,nome:"Ficha",sistema:"Generico",dados:{generico:{campos:{a:2}}},modelo:{abas:[]}};
+  const assinatura=assinarFicha(base,"segredo-local");
+  assert.deepEqual(verificarFicha({...base,assinatura},"segredo-local")?.modelo,base.modelo);
+  assert.equal(verificarFicha({...base,assinatura,nome:"Outra"},"segredo-local"),null);
+  assert.equal(verificarFicha({...base,assinatura},"outro-segredo"),null);
+});
+test("Jujutsu preserva a leitura de rolagens e o vínculo de perícias", async ()=>{
+  const {lerMetadadosTeste,sugerirAtributo}=await carregar("../jujutsu/ficha/testes-jujutsu");
+  const dados={modo:"vantagem",dados:[{faces:20,valor:15},{faces:20,valor:8}]};
+  assert.deepEqual(lerMetadadosTeste(dados),dados);
+  assert.equal(lerMetadadosTeste({...dados,modo:"inválido"}),null);
+  assert.equal(sugerirAtributo("Atletismo"),"vigor");
+  assert.equal(sugerirAtributo("Furtividade"),"agilidade");
+  assert.equal(sugerirAtributo("Vontade"),"emocao");
 });

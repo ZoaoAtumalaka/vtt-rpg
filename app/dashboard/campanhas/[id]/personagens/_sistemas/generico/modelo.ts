@@ -10,6 +10,7 @@ export type Formula = { dados: FacesDado[]; modo: Modo; bonus: number; campos: s
 export type Campo = {
   id: string; titulo: string; tipo: TipoCampo; inicial: string; numero: number;
   maximo: number; opcoes: string[]; formula: Formula | null; cor?: Cor;
+  somenteMestre?: boolean; calculo?: { campos: string[]; bonus: number };
 };
 export type Bloco = {
   id: string; titulo: string; local: "esquerda" | "direita" | string; recolhivel: boolean;
@@ -86,6 +87,11 @@ export function validarModelo(valor: unknown, publicar = true): Modelo | null {
         (["selecao", "tabela"].includes(String(c.tipo)) && !c.opcoes.length) ||
         (c.tipo === "tabela" && c.opcoes.length > 8) ||
         (["nome", "retrato"].includes(String(c.tipo)) && c.formula !== null) || (c.tipo === "rolagem" && !c.formula) || (c.formula !== null && !formulaValida(c.formula))) return null;
+      if (c.somenteMestre !== undefined && (typeof c.somenteMestre !== "boolean" || ["nome","retrato","rolagem"].includes(String(c.tipo)))) return null;
+      if (c.calculo !== undefined) {
+        const calc = objeto(c.calculo);
+        if (c.tipo !== "numero" || !inteiro(calc.bonus,-100000,100000) || !Array.isArray(calc.campos) || calc.campos.length > 20 || !calc.campos.every(id) || new Set(calc.campos).size !== calc.campos.length) return null;
+      }
       ids.add(c.id);
       campos.push(c as Campo);
     }
@@ -94,6 +100,17 @@ export function validarModelo(valor: unknown, publicar = true): Modelo | null {
     campos.filter(c => c.tipo === "retrato").length > 1) return null;
   const numericos = new Set(campos.filter(c => ["numero", "recurso"].includes(c.tipo)).map(c => c.id));
   if (campos.some(c => c.formula?.campos.some(ref => !numericos.has(ref)))) return null;
+  if (campos.some(c=>c.calculo?.campos.some(ref=>!numericos.has(ref)))) return null;
+  const porId=new Map(campos.map(c=>[c.id,c]));
+  const visitados=new Set<string>(), visitando=new Set<string>();
+  function aciclico(c: Campo): boolean {
+    if (visitando.has(c.id)) return false;
+    if (visitados.has(c.id)) return true;
+    visitando.add(c.id);
+    for (const ref of c.calculo?.campos??[]) if (!aciclico(porId.get(ref)!)) return false;
+    visitando.delete(c.id);visitados.add(c.id);return true;
+  }
+  if (!campos.every(aciclico)) return null;
   return m as Modelo;
 }
 
@@ -135,19 +152,35 @@ export function lerFichaGenerica(dados: unknown) {
 }
 export function valoresFicha(m: Modelo, dados: unknown): Valores {
   const salvos = lerFichaGenerica(dados).valores;
-  return Object.fromEntries(todosCampos(m).filter(c => !["nome", "retrato", "rolagem"].includes(c.tipo)).map(c =>
-    [c.id, validarValor(c, salvos[c.id]) ?? valorInicial(c)]));
+  return calcularCampos(m, Object.fromEntries(todosCampos(m).filter(c => !["nome", "retrato", "rolagem"].includes(c.tipo)).map(c =>
+    [c.id, validarValor(c, salvos[c.id]) ?? valorInicial(c)])));
+}
+export function calcularCampos(m: Modelo, entrada: Valores): Valores {
+  const resultado={...entrada}, campos=new Map(todosCampos(m).map(c=>[c.id,c])), visitando=new Set<string>(), feito=new Set<string>();
+  function numero(id: string): number {
+    const c=campos.get(id);
+    if (visitando.has(id)) return 0;
+    if (c?.calculo && !feito.has(id)) {
+      visitando.add(id);
+      resultado[id]=Math.max(-100000,Math.min(100000,c.calculo.bonus+c.calculo.campos.reduce((s,ref)=>s+numero(ref),0)));
+      visitando.delete(id);feito.add(id);
+    }
+    const v=resultado[id];return typeof v==="number"?v:recurso(v)?.atual??0;
+  }
+  for (const c of campos.values()) if(c.calculo) numero(c.id);
+  return resultado;
 }
 export function validarValores(m: Modelo, recebidos: unknown): Valores | null {
   const entrada = objeto(recebidos);
   const resultado: Valores = {};
   for (const c of todosCampos(m)) {
     if (["nome", "retrato", "rolagem"].includes(c.tipo)) continue;
+    if (c.calculo) continue;
     const valor = validarValor(c, entrada[c.id]);
     if (valor === null) return null;
     resultado[c.id] = valor;
   }
-  return resultado;
+  return calcularCampos(m,resultado);
 }
 export function separarValores(m: Modelo, valores: Valores, antigos: unknown) {
   // Conserva valores de campos removidos, permitindo recuperá-los se o modelo voltar a incluí-los.

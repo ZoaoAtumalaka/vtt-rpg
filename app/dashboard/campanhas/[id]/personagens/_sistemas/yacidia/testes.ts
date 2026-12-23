@@ -19,7 +19,7 @@ export function prepararTesteYacidia(dados: unknown, atributo: string, pericia?:
   if (!atributos.some(nome => nome === atributo) || (conjuracao ? !["Mente","Poder"].includes(atributo) || !["Arcanismo","Espiritualidade","Elementalismo"].includes(pericia || "") : pericia !== undefined && !atributosDaPericia(pericia).some(nome => nome === atributo))) return null;
   const ficha = lerFichaYacidia(dados);
   const valor = Number(ficha[atributo]);
-  if (!Number.isInteger(valor) || valor < 1 || valor > limiteAtributo(ficha,atributo)) return null;
+  if (!Number.isInteger(valor) || valor < -40 || valor > limiteAtributo(ficha,atributo)) return null;
   const maestria = dadosMaestria.find(faces => pericia !== undefined && faces === Number(ficha[pericia])) ?? 0;
   return { atributo, pericia: pericia ?? null, bonus: modificador(valor), maestria };
 }

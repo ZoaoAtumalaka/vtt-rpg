@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
 import { formatoUuid } from "../../edicao-campanha";
+import FichaGenerica from "../_sistemas/generico/ficha";
+import { validarModelo } from "../_sistemas/generico/modelo";
 import FichaJujutsu from "../_sistemas/jujutsu/ficha/ficha";
 import FichaYacidia from "../_sistemas/yacidia/ficha";
 import "../_compartilhado/ficha-visual.css";
@@ -51,7 +53,7 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
       dados: true,
       participacao: {
         select: {
-          campanha: { select: { nome: true, sistema: true, encerradaEm: true, mestreId: true } },
+          campanha: { select: { nome: true, sistema: true, encerradaEm: true, mestreId: true, modeloGenerico: true } },
         },
       },
     },
@@ -70,6 +72,12 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
     );
   }
 
+  if (campanha.sistema === "Generico") {
+    const modelo = validarModelo(campanha.modeloGenerico);
+    if (!modelo) notFound();
+    return <FichaGenerica campanhaId={campanhaId} campanhaNome={campanha.nome} modelo={modelo} personagem={personagem} encerrada={!!campanha.encerradaEm} mestre={campanha.mestreId===usuarioId} />;
+  }
+  if (campanha.sistema !== "Jujutsu") notFound();
   return (
     <FichaJujutsu campanhaId={campanhaId} campanha={campanha} personagem={personagem}
       usuarioId={usuarioId} consulta={consulta} />

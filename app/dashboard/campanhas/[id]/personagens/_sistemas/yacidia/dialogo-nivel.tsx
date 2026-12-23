@@ -60,7 +60,7 @@ export default function DialogoNivel({campanhaId,personagemId,ficha,versao,fecha
   const dadosPlano=plano?[...plano.dados,...(plano.dadosExtras||[])]:[];
   const extraFixo=plano?plano.extra-(plano.dadosExtras||[]).reduce((n,d)=>n+d.valor,0):0;
   const animando=!!salvo&&!fim;
-  return <dialog ref={ref} className={styles.dialogoNivel} aria-labelledby="titulo-subida" onCancel={evento=>{evento.preventDefault();if(!pendente)fechar();}}>
+  return <dialog ref={ref} className={styles.dialogoNivel} data-concluido={fim} aria-labelledby="titulo-subida" onCancel={evento=>{evento.preventDefault();if(!pendente)fechar();}}>
     <div className={styles.nivelConteudo}>
       <header className={styles.cabecalhoNivel}>
         <SimboloYacidia nome="trofeu"/>

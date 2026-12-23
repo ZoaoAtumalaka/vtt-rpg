@@ -9,9 +9,11 @@ import { useTesteDaFicha } from "./personagens/_compartilhado/mesa-testes";
 import { useCondicoesDoPainel } from "./recursos-ao-vivo";
 import styles from "./condicoes.module.css";
 
+const iconesCondicao: Record<string,string> = {atordoado:"✴",debilitado:"↓",confuso:"?",abalado:"◇",fraco:"−",pesado:"⬇",lento:"◷","terreno-dificil":"▧",flanqueado:"⚔",caido:"⤓",agarrado:"⛓",envenenado:"☠",sangrando:"◆"};
 function RotulosCondicao({ condicao }: { condicao: CondicaoAtiva }) {
   return (
-    <span className={styles.rotulos}>
+    <span className={styles.rotulos} data-condicao={condicao.id}>
+      <i aria-hidden="true" className={styles.iconeCondicao}>{iconesCondicao[condicao.id]||"!"}</i>
       <strong>{regraCondicao(condicao.id)?.nome}</strong>
       <small>{textoDuracao(condicao)}</small>
     </span>

@@ -319,6 +319,7 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
             Voltar à campanha
           </Link>
           <HistoricoTestes />
+          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-voltar" download>Exportar ficha</a>
         </div>
         {fichaJujutsu && <TemaFicha personagemId={personagem.id} />}
         {(abaFeiticeiro || abaTecnica) && (
@@ -370,7 +371,7 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
             {layoutEmPaineis && (
               <div className="vtt-ficha-progressao">
                 <ProgressaoPersonagem
-                  key={`${personagem.id}-${contexto.nivel}`}
+                  key={personagem.id}
                   campanhaId={campanhaId}
                   personagemId={personagem.id}
                   contexto={contexto}

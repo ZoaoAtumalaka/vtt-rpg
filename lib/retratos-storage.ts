@@ -45,8 +45,8 @@ export async function baixarRetrato(campanhaId: string, personagemId: string, id
   return error ? null : data;
 }
 
-export async function validarRetrato(arquivo: File) {
-  if (arquivo.type !== "image/webp" || arquivo.size < 25 || arquivo.size > limiteRetrato) {
+export async function validarRetrato(arquivo: File, arteCampanha = false) {
+  if (arquivo.type !== "image/webp" || arquivo.size < 25 || arquivo.size > (arteCampanha ? 300 * 1024 : limiteRetrato)) {
     return false;
   }
 
@@ -89,7 +89,7 @@ export async function validarRetrato(arquivo: File) {
 
   return Boolean(
     posicao === imagem.length && quadro && quadro.largura > 0 &&
-    quadro.largura === quadro.altura && quadro.largura <= ladoMaximoRetrato &&
+    (arteCampanha ? quadro.altura > 0 && Math.max(quadro.largura, quadro.altura) <= 1600 : quadro.largura === quadro.altura && quadro.largura <= ladoMaximoRetrato) &&
     (!tela || (tela.largura === quadro.largura && tela.altura === quadro.altura)),
   );
 }

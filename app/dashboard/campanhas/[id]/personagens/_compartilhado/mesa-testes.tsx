@@ -168,6 +168,7 @@ type Props = {
   temaPersonagemId?: string;
   nucleo?: Pedido["nucleo"];
   painelMestre?: boolean;
+  podeRolarSecreto?: boolean;
   dadosLivres?: boolean;
   dadosFlutuantes?: boolean;
   sistema?: "Jujutsu" | "Yacidia" | "Generico";
@@ -180,8 +181,9 @@ type DadoAtivo = {
 const limiteDados = limiteDadosPorRolagem;
 const maximoAdiantamentoMs = 250;
 
-export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, dadosLivres = false, dadosFlutuantes = false, sistema = "Jujutsu", children }: Props) {
+export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, podeRolarSecreto = false, dadosLivres = false, dadosFlutuantes = false, sistema = "Jujutsu", children }: Props) {
   const tema = useTemaFicha(temaPersonagemId, sistema === "Yacidia" ? "yacidia" : "jujutsu");
+  const [secreta, setSecreta] = useState(false);
   const [modoYacidia, definirModoYacidia] = useState<ModoYacidia>("normal");
   const [lista, atualizar] = useState<Rolagem[]>([]);
   const [aberto, abrir] = useState(false);
@@ -289,6 +291,8 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     let conectado = false;
     let carregando = false;
     let sincronizacaoPendente = false;
+    let cursor: string | undefined;
+    let ultimaCompleta = 0;
     async function sincronizar() {
       if (!ativo || document.hidden) return;
       if (carregando) {
@@ -298,10 +302,10 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
 
       carregando = true;
       try {
-        const { data, error } = await cliente
-          .from("Rolagem")
-          .select("*")
-          .eq("campanhaId", campanhaId)
+        let consulta = cliente.from("Rolagem").select("*").eq("campanhaId", campanhaId);
+        const completa = Date.now()-ultimaCompleta>60_000;
+        if (cursor && !completa) consulta = consulta.gte("criadaEm", new Date(Date.parse(cursor)-30_000).toISOString());
+        const { data, error } = await consulta
           .order("criadaEm", { ascending: false })
           .order("id", { ascending: false })
           .limit(50);
@@ -310,6 +314,8 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
           if (!conectado) avisar("Histórico indisponível");
           return;
         }
+        if (completa) ultimaCompleta=Date.now();
+        if (data?.length) cursor = data[0].criadaEm;
         for (const r of (data as Rolagem[]).slice().reverse()) receber(r, "historico");
       } catch {
         if (ativo && !conectado) avisar("Histórico indisponível");
@@ -335,7 +341,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
         clearTimeout(esperaInicial);
         conectado = estado === "SUBSCRIBED";
         avisar(conectado ? "Ao vivo" : "Reconectando…");
-        if (conectado) void sincronizar();
+        if (conectado) { ultimaCompleta=0; void sincronizar(); }
         else if (!carregando) void sincronizar();
       });
     }).catch(() => {
@@ -396,7 +402,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
   }
 
   function testarDado(selecao: FacesDado[]) {
-    return enviarRolagem(() => rolarDadosLivres(campanhaId, selecao, personagemId));
+    return enviarRolagem(() => rolarDadosLivres(campanhaId, selecao, personagemId, podeRolarSecreto && secreta));
   }
 
   if (!campanhaId) return children;
@@ -414,7 +420,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
         {lista.map(r => (
           <li key={r.id}>
             <time dateTime={r.criadaEm}>{new Date(r.criadaEm).toLocaleTimeString("pt-BR")}</time>
-            <b>{r.personagem}</b>
+            <b>{r.personagem}{r.secreta && " · 🔒 Secreta"}</b>
             <Conta r={r} />
             <button type="button" disabled={dados.length + lerDadosRolagem(r.dados, r.faces, r.dado).length > limiteDados} onClick={() => rever(r)}>
               Rever lançamento
@@ -429,6 +435,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     <aside className="vtt-mesa-ao-vivo" aria-labelledby="vtt-testes-ao-vivo">
       <div className="vtt-mesa-topo-dados">
         <h2 id="vtt-testes-ao-vivo">Testes ao vivo</h2>
+        {podeRolarSecreto && dadosLivres && <label className="vtt-rolagens-modo"><input type="checkbox" checked={secreta} onChange={e => setSecreta(e.target.checked)}/> 🔒 Rolagem secreta</label>}
         <MenuDados />
       </div>
       <div ref={bandeja} className="vtt-mesa-bandeja">
@@ -487,7 +494,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
           terminar={terminar}
           rever={rever}
         >
-          {mostrar && <><b>{r.personagem}</b><Conta r={r} /></>}
+          {mostrar && <><b>{r.personagem}{r.secreta && " · 🔒 Secreta"}</b><Conta r={r} /></>}
         </DadoD20>
       ))}
       {(erro || pendentes > 0) && (

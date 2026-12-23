@@ -59,14 +59,15 @@ export const tiposTecnica = ["Técnica de assinatura", "Item encantado", "Sem t�
 export const camposTecnica = ["Conceito", "Habilidades", "Limites"] as const;
 export const legendaTecnica = "Nome da técnica ou item";
 export const camposCombate = ["Armadura", "Resistência mágica", "Movimento", "Dano físico", "Dano mágico"] as const;
-export const camposRecursos = ["Vida máxima", "Brasa máxima", "Fator de motivação", "Fator de desespero"] as const;
+export const fatoresSemLimite = ["Fator de motivação", "Fator de desespero"] as const;
+export const camposRecursos = ["Vida máxima", "Brasa máxima", ...fatoresSemLimite] as const;
 export const recursosComLimite = [
   { nome: "Vida", atual: "Vida atual", maximo: "Vida máxima" },
   { nome: "Brasa", atual: "Brasa atual", maximo: "Brasa máxima" },
 ] as const;
 
 export function modificador(valor: number) {
-  return Math.floor((valor - 10) / 2);
+  return valor;
 }
 
 export function bonusFormatado(valor: number) {
@@ -89,7 +90,7 @@ export function dadosDoFormulario(formulario: FormData, criacao = false, preverM
   }
 
   function lerNumero(campo: string, minimo: number, maximo: number, obrigatorio = false) {
-    if (!lerTexto(campo, 12, obrigatorio)) return false;
+    if (!lerTexto(campo, maximo === Number.MAX_SAFE_INTEGER ? 16 : 12, obrigatorio)) return false;
     const valor = registros[campo];
     if (!valor) return !obrigatorio;
     const numero = Number(valor);
@@ -130,11 +131,11 @@ export function dadosDoFormulario(formulario: FormData, criacao = false, preverM
       const bonusClasse = campo === "Mente" && registros.Classe === "Inventor" ? 2 : 0;
       registros[campo] = String(Math.min(limiteAtributo(registros, campo), valores[indice] + bonusClasse + bonusDaRaca(raca, campo, tracos.dados)));
     });
-  } else if (!atributos.every(campo => lerNumero(campo, 1, 40, true))) {
-    return { erro: "Preencha os cinco atributos com valores inteiros entre 1 e 40." } as const;
+  } else if (!atributos.every(campo => lerNumero(campo, -40, 40, true))) {
+    return { erro: "Preencha os cinco atributos com valores inteiros entre -40 e 40." } as const;
   }
 
-  if (!camposRecursos.every(campo => lerNumero(campo, campo === "Vida máxima" ? 1 : 0, 999999)) ||
+  if (!camposRecursos.every(campo => lerNumero(campo, campo === "Vida máxima" ? 1 : 0, campo.startsWith("Fator de ") ? Number.MAX_SAFE_INTEGER : 999999)) ||
       !camposCombate.every(campo => lerNumero(campo, campo.startsWith("Dano") ? -999999 : 0, 999999))) {
     return { erro: "Confira os valores de recursos e combate." } as const;
   }
@@ -220,6 +221,7 @@ export function dadosDoFormulario(formulario: FormData, criacao = false, preverM
     }
   }
 
+  registros["Versão atributos"] = "2";
   const { Nome: nome, ...ficha } = registros;
   return { nome, ficha } as const;
 }
@@ -232,7 +234,17 @@ export function objetoSalvo(valor: unknown): Record<string, unknown> {
 
 export function lerFichaYacidia(dados: unknown) {
   const ficha = objetoSalvo(objetoSalvo(dados).yacidia);
-  return Object.fromEntries(
+  const normalizada = Object.fromEntries(
     Object.entries(ficha).filter((entrada): entrada is [string, string] => typeof entrada[1] === "string"),
   );
+  if (normalizada["Versão atributos"] !== "2") {
+    for (const atributo of atributos) {
+      const valor = normalizada[atributo];
+      if (valor !== undefined && valor !== "" && Number.isFinite(Number(valor))) {
+        normalizada[atributo] = String(Math.floor((Number(valor) - 10) / 2));
+      }
+    }
+    normalizada["Versão atributos"] = "2";
+  }
+  return normalizada;
 }

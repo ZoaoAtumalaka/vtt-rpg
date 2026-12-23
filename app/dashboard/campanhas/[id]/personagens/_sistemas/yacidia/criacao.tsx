@@ -34,6 +34,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
   const [funcao, definirFuncao] = useState<Funcao | "">("");
   const [classe, definirClasse] = useState<Classe | "">("");
   const [rolagens, definirRolagens] = useState<(number[] | null)[]>(() => atributos.map(() => null));
+  const [comprovantes, definirComprovantes] = useState<(string | null)[]>(() => atributos.map(() => null));
   const [distribuicao, definirDistribuicao] = useState(() => atributos.map((_, indice) => indice));
   const [baseMaestrias, definirBaseMaestrias] = useState<Record<string,string> | null>(null);
   const [maestrias, definirMaestrias] = useState<string[]>([]);
@@ -104,6 +105,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
     }
     dados.set("rolagens", JSON.stringify(rolagens));
     dados.set("distribuicao", JSON.stringify(distribuicao));
+    dados.set("atributosComprovantes", JSON.stringify(comprovantes));
     if (etapa === 7) {
       const leitura = dadosDoFormulario(dados, true, true);
       if (leitura.erro !== undefined) { definirErroEtapa(leitura.erro); return; }
@@ -150,6 +152,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
     dados.delete("retrato");
     dados.set("rolagens", JSON.stringify(rolagens));
     dados.set("distribuicao", JSON.stringify(distribuicao));
+    dados.set("atributosComprovantes", JSON.stringify(comprovantes));
     try {
       const resultado = await rolarVidaInicialYacidia(campanhaId, dados);
       if ("erro" in resultado) { definirErroEtapa(resultado.erro); terminarRolagem(); return; }
@@ -171,7 +174,8 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
         <input type="hidden" name="Nível" value="1" />
       </div>
       <div className={styles.etapa} data-etapa={1} hidden={etapa !== 1}>
-        <EtapaAtributos rolagens={rolagens} distribuicao={distribuicao} aoRolar={(indice, dados) => {
+        <EtapaAtributos campanhaId={campanhaId} rolagens={rolagens} distribuicao={distribuicao} aoRolar={(indice, dados, comprovante) => {
+          definirComprovantes(anteriores => anteriores.map((valor, posicao) => posicao === indice ? comprovante : valor));
           definirRolagens(anteriores => anteriores.map((valor, posicao) => posicao === indice ? dados : valor));
         }} aoDistribuir={(indice, novo) => {
           definirDistribuicao(anteriores => anteriores.map((valor, posicao) =>

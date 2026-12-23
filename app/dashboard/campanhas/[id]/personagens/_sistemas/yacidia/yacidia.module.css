@@ -836,3 +836,30 @@ button.vidaRolar:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; }
 .dialogoNivel .cabecalhoNivel h2 { grid-column:auto; }
 .dialogoNivel .vidaRolar { width:100%; }
 .lancamentoDados[data-animando="true"] { align-content:center; }
+
+/* A recompensa só é revelada depois da confirmação do servidor. */
+.dialogoNivel[data-concluido=true] {
+  background:radial-gradient(ellipse at 50% 0%,#bf7c2c52,transparent 45%),linear-gradient(145deg,#302617,#15120e 70%);
+  border-color:#f8d787; box-shadow:0 0 80px #e4ad4155,0 28px 100px #000e;
+}
+.dialogoNivel[data-concluido=true] .cabecalhoNivel > svg { filter:drop-shadow(0 0 20px #ffd86b); }
+.dialogoNivel[data-concluido=true] .cabecalhoNivel h2 { font-size:clamp(2.5rem,6vw,4.8rem); text-shadow:0 0 28px #ffc85b80; }
+@media (prefers-reduced-motion:no-preference) {
+  .dialogoNivel[data-concluido=true] .cabecalhoNivel { animation:revelarNivel .65s cubic-bezier(.2,.8,.2,1) both; }
+  .resultadoNivel > * { animation:revelarNivel .55s ease-out both; }
+  .resultadoNivel > :nth-child(2) { animation-delay:.12s; }
+  .resultadoNivel > :nth-child(3) { animation-delay:.24s; }
+  @keyframes revelarNivel { from {opacity:0;transform:translateY(12px) scale(.97);} to {opacity:1;transform:translateY(0) scale(1);} }
+}
+.rolagem .dados { gap:.4rem; }
+.rolagem .dados span { width:2.8rem; height:2.65rem; padding-top:.65rem; clip-path:polygon(50% 0,100% 100%,0 100%); background:linear-gradient(115deg,#bc8438,#f7d77e 52%,#ae7530); color:#24190d; font-size:1rem; font-weight:900; }
+.rolagem .dados [data-descartado=true] { opacity:.35; color:#24190d; }
+
+/* Fatores são contadores de pontos (sem proporção ou preenchimento de máximo). */
+.recursos [data-recurso="motivacao"] { --tom-recurso:#a7edd0; --fundo-barra:#194c3b; --recurso-luz:#25866c; }
+.recursos [data-recurso="desespero"] { --tom-recurso:#e0baf9; --fundo-barra:#43264d; --recurso-luz:#854979; }
+.recursos [data-sem-limite="true"] :global(.vtt-ficha-recurso-controles) {
+  border-color:color-mix(in srgb,var(--tom-recurso) 38%,transparent);
+  background:linear-gradient(110deg,var(--fundo-barra),color-mix(in srgb,var(--fundo-barra) 60%,#131211));
+}
+.recursos [data-sem-limite="true"] .recursoValor { color:var(--tom-recurso); }

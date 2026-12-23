@@ -9,14 +9,14 @@ import { HistoricoTestes, MesaTestes } from "../../_compartilhado/mesa-testes";
 import TemaFicha from "../../_compartilhado/tema-ficha";
 import { BlocoVisual, type CamposProps } from "./blocos";
 import { ajustarRecursoGenerico, salvarFichaGenerica } from "./actions";
-import { lerFichaGenerica, todosCampos, valoresFicha, type Modelo } from "./modelo";
+import { calcularCampos, validarValores, lerFichaGenerica, todosCampos, valoresFicha, type Modelo } from "./modelo";
 import styles from "./generico.module.css";
 
 type Props = {
   campanhaId: string; campanhaNome: string; modelo: Modelo;
-  personagem?: { id: string; nome: string; dados: unknown }; encerrada?: boolean;
+  personagem?: { id: string; nome: string; dados: unknown }; encerrada?: boolean; mestre?: boolean;
 };
-function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, aba: abaEscolhida, setAba }: Props & { aba: string; setAba: (id: string) => void }) {
+function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, mestre, aba: abaEscolhida, setAba }: Props & { aba: string; setAba: (id: string) => void }) {
   const router = useRouter();
   const aba = modelo.abas.some(a => a.id === abaEscolhida) ? abaEscolhida : modelo.abas[0].id;
   const [editando, setEditando] = useState(!personagem);
@@ -39,6 +39,20 @@ function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, a
     return () => { URL.revokeObjectURL(url); setPrevia(null); };
   }, [arquivo]);
 
+  function exportar() {
+    const arquivo=new Blob([JSON.stringify({formato:"vttetas-ficha-generica",versao:1,nome,modelo,valores:calcularCampos(modelo,valores)},null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(arquivo),a=document.createElement("a");a.href=url;a.download="ficha-generica.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function importar(file: File) {
+    if(file.size>500000){setErro("Arquivo muito grande.");return;}
+    try{
+      const entrada=JSON.parse(await file.text());
+      if(entrada.formato!=="vttetas-ficha-generica"||entrada.versao!==1||typeof entrada.nome!=="string"||!entrada.nome.trim()||entrada.nome.length>100)throw Error();
+      const valoresImportados=validarValores(modelo,entrada.valores);
+      if(!valoresImportados)throw Error();
+      setNome(entrada.nome);setValores(valoresImportados);setEditando(true);setErro("");
+    }catch{setErro("Arquivo inválido ou incompatível com o modelo ativo.");}
+  }
   function cancelar() {
     setValores(valoresFicha(modelo, personagem?.dados)); setNome(personagem?.nome ?? "");
     setArquivo(null); setRemover(false); setEditando(false); setErro("");
@@ -69,7 +83,7 @@ function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, a
       router.refresh();
     });
   }
-  const props: CamposProps = { nome, retrato, valores, editando, ocupado,
+  const props: CamposProps = { nome, retrato, valores:calcularCampos(modelo,valores), mestre, editando, ocupado,
     alterar: (id, valor) => setValores(v => ({ ...v, [id]: valor })), alterarNome: setNome,
     escolherRetrato: f => { setArquivo(f); setRemover(false); },
     removerRetrato: () => { setArquivo(null); setRemover(true); },
@@ -82,6 +96,8 @@ function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, a
       {personagem && <><HistoricoTestes/><TemaFicha personagemId={personagem.id}/></>}
       {modelo.link && <a className={styles.botao} href={modelo.link} target="_blank" rel="noopener noreferrer">Livro do sistema ↗</a>}
       <div className={styles.tituloFicha}><strong>{nome || "Criar personagem"}</strong><small>{campanhaNome} · Sistema Genérico</small></div>
+      {personagem&&<><button type="button" onClick={exportar}>Exportar valores</button><a className={styles.botao} href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} download>Exportar backup</a></>}
+      {!encerrada&&editando&&<label className={styles.botao}>Importar ficha<input type="file" accept=".json,application/json" className="sr-only" onChange={e=>{const f=e.currentTarget.files?.[0];e.currentTarget.value="";if(f)void importar(f);}}/></label>}
       {!encerrada && (editando ? <>
         {personagem && <button type="button" disabled={ocupado} onClick={cancelar}>Cancelar</button>}
         <button type="button" className={styles.primario} disabled={ocupado} onClick={salvar}>{ocupado ? "Salvando…" : "Salvar ficha"}</button>

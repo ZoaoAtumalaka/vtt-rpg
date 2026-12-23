@@ -57,8 +57,8 @@ export async function rolar(campanhaId: string, personagemId: string, pedido: Pe
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export async function rolarDadosLivres(campanhaId: string, selecao: number[], personagemId?: string) {
-  if (typeof campanhaId !== "string" || !uuid.test(campanhaId) || !eSelecaoDeDados(selecao)) return null;
+export async function rolarDadosLivres(campanhaId: string, selecao: number[], personagemId?: string, secreta = false) {
+  if (typeof campanhaId !== "string" || !uuid.test(campanhaId) || !eSelecaoDeDados(selecao) || typeof secreta !== "boolean") return null;
   if (personagemId !== undefined && (typeof personagemId !== "string" || !uuid.test(personagemId))) return null;
 
   const supabase = await criarClienteSupabase();
@@ -78,6 +78,7 @@ export async function rolarDadosLivres(campanhaId: string, selecao: number[], pe
     if (!campanha || (campanha.sistema === "Generico" && !campanha.modeloGenerico)) return null;
 
     const mestre = campanha.mestreId === usuarioId;
+    if (secreta && !mestre) return null;
     let personagem = mestre ? "Mestre" : nomeDaConta(data.claims.user_metadata?.nome) || "Jogador";
     if (personagemId) {
       const ficha = await tx.personagem.findFirst({
@@ -91,7 +92,7 @@ export async function rolarDadosLivres(campanhaId: string, selecao: number[], pe
     const primeiro = dados[0];
     const registro = await tx.rolagem.create({
       data: {
-        campanhaId, personagem, faces: primeiro.faces, livre: true, dado: primeiro.valor, dados,
+        campanhaId, personagem, faces: primeiro.faces, livre: true, secreta, dado: primeiro.valor, dados,
         atributo: "Rolagem livre", bonus: 0, treino: 0,
       },
     });

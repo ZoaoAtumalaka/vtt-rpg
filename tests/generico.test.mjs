@@ -69,3 +69,24 @@ test("histórico mantém total e dados de cada rolagem genérica", () => {
   const dados = [{faces:8,valor:4},{faces:10,valor:7}];
   assert.deepEqual(lerRolagemGenerica({sistema:"Generico",modo:"soma",alvo:5,total:11,dados}),{modo:"soma",alvo:5,total:11,dados});
 });
+
+test("campo calculado usa recursos e atributos e ignora valor adulterado",()=>{
+  const m=structuredClone(modelo),c=m.blocos[0].campos[1];
+  c.calculo={campos:[atributo,vida],bonus:2};
+  assert.ok(validarModelo(m));
+  const v=valoresFicha(m,null);v[atributo]=-3;v[vida]={atual:7,maximo:10};
+  v[c.id]=99999;
+  assert.equal(validarValores(m,v)[c.id],6);
+  assert.equal(valoresFicha(m,{generico:{valores:v}})[c.id],6);
+  m.blocos[0].campos[0].calculo={campos:[c.id],bonus:0};
+  assert.equal(validarModelo(m),null);
+});
+test("permissões de edição têm tipos válidos e referências calculadas existem",()=>{
+  const m=structuredClone(modelo);m.blocos[0].campos[0].somenteMestre=true;
+  assert.ok(validarModelo(m));
+  m.blocos[0].campos[0].somenteMestre="sim";
+  assert.equal(validarModelo(m),null);
+  m.blocos[0].campos[0].somenteMestre=true;
+  m.blocos[0].campos[0].calculo={campos:["principal"],bonus:0};
+  assert.equal(validarModelo(m),null);
+});

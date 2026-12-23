@@ -104,7 +104,7 @@ export function melhorar(ficha: FichaStatus, nome: string, passos = 1) {
 }
 function bonusAtributo(ficha: FichaStatus, nome: string) {
   somar(ficha,"Limite extra · "+nome,2);
-  ficha[nome] = String(Math.min(limiteAtributo(ficha,nome), Number(ficha[nome] || 10)+2));
+  ficha[nome] = String(Math.min(limiteAtributo(ficha,nome), Number(ficha[nome] || 0)+2));
 }
 export function baseProximoNivel(ficha: FichaStatus) {
   const e = escolhasProximoNivel(ficha);

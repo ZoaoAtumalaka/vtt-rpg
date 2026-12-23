@@ -22,7 +22,7 @@ import { antecedentes, dadosFuncoes, dadosRacas, habilidadesIniciais, resumoMaes
 import {
   aparenciasAtributo, atributos, bonusFormatado, camposCombate, camposDetalhes, camposTecnica, classes,
   funcoes, legendaTecnica, lerFichaYacidia, modificador, objetoSalvo, pericias, racas,
-  recursosComLimite, tecnicaLegada,
+  recursosComLimite, fatoresSemLimite, tecnicaLegada,
 } from "./dados";
 import EditarRetrato from "./editar-retrato";
 import EditarDetalhes from "./editar-detalhes";
@@ -61,7 +61,7 @@ function AtributosECombate({ ficha, linkEditar }: { ficha: DadosFicha; linkEdita
             <div key={atributo} className="vtt-ficha-atributo" data-atributo={aparenciasAtributo[atributo]}>
               <dt className="vtt-ficha-atributo-nome">{atributo}{ficha[atributo] && <BotaoDado atributo={atributo} nome={atributo} />}</dt>
               <dd className="vtt-ficha-atributo-valor">{ficha[atributo] ? bonusFormatado(modificador(Number(ficha[atributo]))) : "—"}</dd>
-              {ficha[atributo] && <small>Base {ficha[atributo]}</small>}
+
             </div>
           ))}
         </dl>
@@ -220,6 +220,7 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
         <div className={styles.atalhos}>
           <Link href={caminhoCampanha} className="vtt-ficha-voltar">Voltar à campanha</Link>
           <HistoricoTestes />
+          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-voltar" download>Exportar ficha</a>
         </div>
         <TemaFicha personagemId={personagem.id} sistema="yacidia" />
         {!campanha.encerradaEm && (
@@ -272,12 +273,11 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
                   <Recurso key={nome} campanhaId={campanhaId} personagemId={personagem.id}
                     nome={nome} atual={ficha[atual]} maximo={ficha[maximo]} editavel={!!linkEdicaoGeral} />
                 ))}
-              </div>
-              {usaFatores(ficha) && <dl className={styles.fatores}>
-                {["Fator de motivação", "Fator de desespero"].map(campo => (
-                  <div className="vtt-ficha-item" key={campo}><dt>{campo.replace("Fator de ", "")}</dt><dd>{ficha[campo] || "0"}</dd></div>
+                {usaFatores(ficha) && fatoresSemLimite.map(nome => (
+                  <Recurso key={nome} campanhaId={campanhaId} personagemId={personagem.id}
+                    nome={nome} atual={ficha[nome] || "0"} editavel={!!linkEdicaoGeral} />
                 ))}
-              </dl>}
+              </div>
               {mestre && <Descanso campanhaId={campanhaId} personagemId={personagem.id} versao={versao}/>}
               {linkEdicaoGeral && <Link className="vtt-ficha-botao-modal" href={`${linkEdicaoGeral}#recursos`}>Ajustar recursos</Link>}
             </section>

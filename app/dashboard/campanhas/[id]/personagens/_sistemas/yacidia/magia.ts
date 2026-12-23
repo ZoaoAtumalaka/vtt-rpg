@@ -7,8 +7,8 @@ export function lerMagias(ficha:FichaStatus):Magia[] {
   return [];
 }
 export function dtConjuracao(ficha:FichaStatus, magia:Pick<Magia,"atributo"|"pericia">) {
-  const base=Number(ficha[magia.atributo]||10);
-  return 10+Math.floor((base-10)/2)+Math.floor(Number(ficha[magia.pericia]||0)/2);
+  const base=Number(ficha[magia.atributo]||0);
+  return 10+base+Math.floor(Number(ficha[magia.pericia]||0)/2);
 }
 export function bonusConjuracao(ficha:FichaStatus) {
   return ranqueBrasa(ficha).bonus+(ficha["Categoria da técnica"]==="Condição passiva"?Math.floor(Number(ficha.Nível||1)/2):0);

@@ -12,6 +12,7 @@ import { resumirFicha } from "./resumo-ficha";
 import EncerrarCampanha from "./encerrar-campanha";
 import ResumoPersonagensMestre from "./resumo-personagens-mestre";
 import MundoCampanha from "./mundo-campanha";
+import { IdentidadeCampanha, NpcsCampanha } from "./identidade-ui";
 import PainelMestre from "./painel-mestre";
 import { formatoUuid } from "./edicao-campanha";
 import "./personagens/_compartilhado/rolagens-visual.css";
@@ -54,7 +55,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
       mestreId: true,
       codigoConvite: true,
       encerradaEm: true,
-      modeloGenerico: true,
+      modeloGenerico: true, capaUrl: true, fundoUrl: true, capaId:true, fundoId:true,
     },
   });
 
@@ -68,13 +69,17 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
   if (!publicado && !souMestre) notFound();
   const encerrada = campanha.encerradaEm !== null;
   const consulta = await searchParams;
-  const aba = consulta.aba === "mundo" || consulta.aba === "historico" ? consulta.aba : "personagens";
+  const aba = consulta.aba === "npcs" && souMestre ? "npcs" : consulta.aba === "mundo" || consulta.aba === "historico" ? consulta.aba : "personagens";
   const caminho = `/dashboard/campanhas/${id}`;
+  const capaUrl=campanha.capaId?`${caminho}/arte?tipo=capa&v=${campanha.capaId}`:campanha.capaUrl;
+  const fundoUrl=campanha.fundoId?`${caminho}/arte?tipo=fundo&v=${campanha.fundoId}`:campanha.fundoUrl;
   const secoes = [
     { id: "personagens", nome: souMestre ? "Personagens da campanha" : "Seus personagens" },
     { id: "mundo", nome: "Mundo" },
     { id: "historico", nome: "Histórico de testes" },
+    ...(souMestre ? [{id:"npcs",nome:"NPCs e inimigos"}] : []),
   ];
+  const npcs = souMestre && aba === "npcs" ? await prisma.npcCampanha.findMany({where:{campanhaId:id},orderBy:[{tipo:"asc"},{nome:"asc"}]}) : [];
   const fichas = souMestre || aba !== "personagens"
     ? []
     : await prisma.personagem.findMany({
@@ -85,8 +90,8 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
   const meusPersonagens = fichas.filter(({ dados }) => !personagemEstaMorto(dados));
 
   return (
-    <main className="vtt-campanha-aberta">
-      <header className="vtt-campanha-capa">
+    <main className="vtt-campanha-aberta" style={fundoUrl ? {backgroundImage:`linear-gradient(#171310ba,#171310e8),url(${JSON.stringify(fundoUrl)})`,backgroundSize:"cover",backgroundPosition:"center",backgroundAttachment:"fixed"}:undefined}>
+      <header className="vtt-campanha-capa" style={capaUrl ? {backgroundImage:`linear-gradient(90deg,#100d0be8,#100d0b42),url(${JSON.stringify(capaUrl)})`,backgroundSize:"cover",backgroundPosition:"center"}:undefined}>
         <Link href="/dashboard/campanhas" className="vtt-campanha-voltar">← Voltar às campanhas</Link>
         <div className="vtt-campanha-capa-texto">
           <p className="vtt-campanha-contexto">
@@ -98,6 +103,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
           {souMestre && !encerrada && publicado && campanha.codigoConvite && (
             <p className="vtt-campanha-convite">Código de convite <code>{campanha.codigoConvite}</code></p>
           )}
+          {souMestre && !encerrada && <IdentidadeCampanha id={id} capa={campanha.capaUrl} fundo={campanha.fundoUrl} capaId={campanha.capaId} fundoId={campanha.fundoId}/>}
           {generico && souMestre && !encerrada && <div className="mt-4 flex flex-wrap items-center gap-3">
             <Link href={caminho + "/modelo"} className="vtt-campanha-primario">{publicado ? "Editar modelo de ficha" : "Construir modelo de ficha"}</Link>
             {!publicado && <p>Convites bloqueados até publicar o modelo.</p>}
@@ -106,7 +112,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
         </div>
       </header>
 
-      <MesaTestes key={id} campanhaId={id} painelMestre={aba === "historico"} dadosLivres={!encerrada && publicado}>
+      <MesaTestes key={id} campanhaId={id} painelMestre={aba === "historico"} podeRolarSecreto={souMestre} dadosLivres={!encerrada && publicado}>
         <section className="vtt-campanha-corpo" aria-label="Seções da campanha">
           <nav className="vtt-campanha-abas" aria-label="Navegação da campanha">
             {secoes.map(secao => (
@@ -117,7 +123,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
             ))}
           </nav>
 
-          {aba === "historico" ? <HistoricoTestes />
+          {aba === "npcs" && souMestre ? <NpcsCampanha campanhaId={id} npcs={npcs} encerrada={encerrada}/> : aba === "historico" ? <HistoricoTestes />
             : aba === "mundo" ? (
               <MundoCampanha campanhaId={id} usuarioId={usuarioId} podeEditar={souMestre && !encerrada} escolhida={consulta.pagina}
                 nova={consulta.novo === "1"} editar={consulta.editar === "1"} />

@@ -11,13 +11,15 @@ import { apagarRetrato, salvarRetrato, validarRetrato } from "../../../../../../
 import { criarClienteSupabase } from "../../../../../../../lib/supabase/server";
 import { formatoUuid } from "../../../edicao-campanha";
 import {
-  dadosDoFormulario, lerDetalhesDoFormulario, lerFichaYacidia, objetoSalvo, recursosComLimite,
+  dadosDoFormulario, lerDetalhesDoFormulario, lerFichaYacidia, objetoSalvo, recursosComLimite, fatoresSemLimite,
 } from "./dados";
+import { ajustarFatorSemLimite } from "./recursos-dados";
 import { alterarMagia } from "./magia";
 import { alterarInventario, iniciarInventario } from "./inventario";
 import { inicializarStatus, limiteAtributo, rolarVida, descansar, usaFatores, type RolagemVida } from "./status";
 import { atributos, classes, pericias } from "./dados";
 import { alterarMissao, lerProgresso, subirNivel, type RolagemVidaNivel } from "./progressao";
+import { assinarAtributo, validarAtributos } from "./atributo-comprovante";
 import { emitirComprovante, validarComprovante } from "./vida-comprovante";
 import { prefixoRacial } from "./tracos-raciais";
 
@@ -25,6 +27,25 @@ type SubidaSalva = { vida: RolagemVidaNivel; ficha: Record<string,string> };
 type Resultado = { id: string; retratoAnterior?: string | null; subida?: SubidaSalva } | { conflito: true } | { erro: string } | null;
 
 const mensagemAcesso = "Esta campanha foi encerrada ou você não tem acesso para salvar esta ficha.";
+
+export async function rolarAtributoInicialYacidia(campanhaId: string, indice: number) {
+  if (typeof campanhaId !== "string" || !formatoUuid.test(campanhaId) || !Number.isInteger(indice) || indice < 0 || indice >= atributos.length) return { erro: "Rolagem inválida." };
+  const supabase = await criarClienteSupabase();
+  const { data, error } = await supabase.auth.getClaims();
+  const usuarioId = data?.claims.sub;
+  if (error || !usuarioId) return { erro: "Entre na sua conta para rolar." };
+  try {
+    const campanha = await prisma.campanha.findFirst({
+      where: { id: campanhaId, sistema: "Yacidia", encerradaEm: null, mestreId: { not: usuarioId }, participacoes: { some: { usuarioId } } },
+      select: { id: true },
+    });
+    if (!campanha) return { erro: mensagemAcesso };
+    const segredo = process.env.DATABASE_URL;
+    if (!segredo) return { erro: "Servidor sem configuração para confirmar a rolagem." };
+    const dados = [randomInt(1, 5), randomInt(1, 5)];
+    return { dados, comprovante: assinarAtributo({ campanhaId, usuarioId }, indice, dados, segredo) };
+  } catch { return { erro: "Não foi possível rolar o atributo. Tente novamente." }; }
+}
 
 export async function rolarVidaInicialYacidia(campanhaId: string, formulario: FormData): Promise<{ erro: string } | { vida: RolagemVida; comprovante: string }> {
   if (typeof campanhaId !== "string" || !formatoUuid.test(campanhaId)) return { erro: "Campanha inválida." };
@@ -42,6 +63,7 @@ export async function rolarVidaInicialYacidia(campanhaId: string, formulario: Fo
     if (!campanha) return { erro: mensagemAcesso };
     const segredo = process.env.DATABASE_URL;
     if (!segredo) return { erro: "Servidor sem configuração para confirmar a rolagem." };
+    if (!validarAtributos(formulario, { campanhaId, usuarioId }, segredo)) return { erro: "Role os cinco atributos novamente." };
     const vida = rolarVida(dados.ficha, faces => randomInt(1, faces + 1));
     return { vida, comprovante: emitirComprovante(dados.ficha, vida, { campanhaId, usuarioId }, segredo) };
   } catch (falha) {
@@ -95,15 +117,17 @@ async function salvarFichaInterno(
   let vidaConfirmada: RolagemVida | null = null;
   if (criacao && dadosFicha) {
     const segredo = process.env.DATABASE_URL;
+    if (!segredo || !validarAtributos(formulario, { campanhaId, usuarioId }, segredo)) return "As rolagens de atributos não foram confirmadas pelo servidor.";
     vidaConfirmada = segredo ? validarComprovante(dadosFicha.ficha, formulario.get("vidaComprovante"), { campanhaId, usuarioId }, segredo) : null;
     if (!vidaConfirmada) return "Role a Vida na última etapa antes de criar a ficha.";
   }
   const leituraDetalhes = alterarDetalhes ? lerDetalhesDoFormulario(formulario) : null;
   if (leituraDetalhes?.erro !== undefined) return leituraDetalhes.erro;
   const recurso = alterarRecurso ? recursosComLimite.find(item => item.nome === formulario.get("recurso")) : undefined;
+  const fator = alterarRecurso ? fatoresSemLimite.find(nome => nome === formulario.get("recurso")) : undefined;
   const delta = formulario.get("delta");
   const ajuste = typeof delta === "string" && /^-?\d+$/.test(delta) ? Number(delta) : 0;
-  if (alterarRecurso && (!recurso || (!Number.isSafeInteger(ajuste) || ajuste === 0 || Math.abs(ajuste) > 999999))) return "Ajuste de recurso inválido.";
+  if (alterarRecurso && ((!recurso && !fator) || (!Number.isSafeInteger(ajuste) || ajuste === 0 || (!fator && Math.abs(ajuste) > 999999)))) return "Ajuste de recurso inválido.";
 
   const id = personagemId ?? randomUUID();
   const versao = randomUUID();
@@ -186,6 +210,9 @@ async function salvarFichaInterno(
         const atual = Number(ficha[recurso.atual] || maximo);
         const valor = Math.max(0, Math.min(maximo, atual + ajuste));
         ficha[recurso.atual] = String(valor);
+      } else if (fator) {
+        try { ajustarFatorSemLimite(ficha, fator, ajuste); }
+        catch (e) { return { erro: e instanceof Error ? e.message : "Ajuste inválido." }; }
       } else if (alterarDescanso) {
         if(campanha.mestreId!==usuarioId) return null;
         try { descansar(ficha, formulario.get("tipo"), faces=>randomInt(1,faces+1)); }

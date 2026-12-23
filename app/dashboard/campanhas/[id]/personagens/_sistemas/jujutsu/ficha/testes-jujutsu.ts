@@ -26,6 +26,7 @@ export type Rolagem = {
   dados?: unknown;
   faces?: number;
   livre?: boolean;
+  secreta?: boolean;
 };
 
 export function sugerirAtributo(nome: string): AtributoJujutsu {

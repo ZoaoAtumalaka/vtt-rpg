@@ -6,7 +6,7 @@ import { recurso, valorInicial, type Bloco, type Campo, type Valor, type Valores
 import styles from "./generico.module.css";
 
 export type CamposProps = {
-  valores: Valores; nome: string; retrato?: string | null; editando?: boolean; previa?: boolean;
+  valores: Valores; nome: string; mestre?: boolean; retrato?: string | null; editando?: boolean; previa?: boolean;
   alterar?: (id: string, valor: Valor) => void; alterarNome?: (nome: string) => void;
   escolherRetrato?: (arquivo: File | null) => void; removerRetrato?: () => void;
   ajustar?: (id: string, delta: number) => void; ocupado?: boolean; podeRolar?: boolean;
@@ -45,7 +45,10 @@ function Linhas({ campo, valor, editando, alterar }: {
 }
 function CampoVisual({ campo, props }: { campo: Campo; props: CamposProps }) {
   const uid = useId();
-  const { valores, editando, previa, nome, retrato, alterar, alterarNome, escolherRetrato, removerRetrato, ajustar, ocupado, podeRolar } = props;
+  const { valores, editando: editarGeral, previa, nome, retrato, alterar, alterarNome, escolherRetrato, removerRetrato, ajustar: ajustarGeral, ocupado, podeRolar } = props;
+  const protegido = !!campo.calculo || (!!campo.somenteMestre && !props.mestre);
+  const editando=editarGeral && !protegido;
+  const ajustar=protegido?undefined:ajustarGeral;
   const valor = valores[campo.id] ?? valorInicial(campo);
   const mudar = (v: Valor) => alterar?.(campo.id, v);
   const dado = campo.formula && !editando && (
@@ -72,7 +75,7 @@ function CampoVisual({ campo, props }: { campo: Campo; props: CamposProps }) {
   </div>;
   const r = campo.tipo === "recurso" ? recurso(valor) ?? { atual: 0, maximo: 0 } : null;
   return <div className={styles.campo} data-tipo={campo.tipo} data-cor={campo.cor}>
-    <div className={styles.campoTitulo}><label htmlFor={editando ? uid : undefined}>{campo.titulo}</label>{dado}</div>
+    <div className={styles.campoTitulo}><label htmlFor={editando ? uid : undefined}>{campo.titulo}{campo.calculo ? " · Calculado" : campo.somenteMestre ? " · Mestre" : ""}</label>{dado}</div>
     {r ? <>
       <div className={styles.barraRecurso}>
         <span style={{width: (r.maximo ? r.atual / r.maximo * 100 : 0) + "%"}}/>
