@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { CadernoDupla, MarcaCaderno } from "../../_compartilhado/caderno-criacao";
 import CartoesEspecie from "../../_compartilhado/cartoes-especie";
 import { rolarVidaInicialYacidia, salvarFichaYacidia } from "./actions";
 import CamposAntecedente from "./campos-antecedente";
@@ -16,6 +17,7 @@ import { prepararRetrato } from "./preparar-retrato";
 import EtapaVida from "./etapa-vida";
 import SeletorMaestrias, { nomesElegiveis } from "./seletor-maestrias";
 import { desbloquearSomRolagem, prepararSomRolagem } from "../../_compartilhado/som-rolagens";
+import { somarDados } from "./rolar-atributos";
 import { dadosVida, type PlanoVida, type RolagemVida } from "./status";
 import styles from "./yacidia.module.css";
 
@@ -162,6 +164,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
 
   function terminarRolagem() { rolandoRef.current=false; definirRolandoVida(false); }
 
+  const resumo = <><MarcaCaderno sistema="yacidia"/><dl className="vtt-caderno-resumo">{raca && <><dt>Raça</dt><dd>{raca}</dd></>}{funcao && <><dt>Função</dt><dd>{funcao}</dd></>}{classe && <><dt>Classe</dt><dd>{classe}</dd></>}</dl></>;
   return (
     <form ref={formulario} action={salvar} onSubmit={avancar} noValidate aria-describedby={erroEtapa || erro ? `${id}-erro` : undefined}>
       <div className="vtt-criacao-progresso">
@@ -170,10 +173,15 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
       </div>
       <h2 ref={titulo} tabIndex={-1}>{etapas[etapa]}</h2>
       <div className={styles.etapa} data-etapa={0} hidden={etapa !== 0}>
+        <CadernoDupla esquerda={<>
         <label>Nome do personagem<input name="Nome" maxLength={80} required /></label>
         <input type="hidden" name="Nível" value="1" />
+        </>} direita={<>
+{resumo}
+        </>}/> 
       </div>
       <div className={styles.etapa} data-etapa={1} hidden={etapa !== 1}>
+        <CadernoDupla esquerda={<>
         <EtapaAtributos campanhaId={campanhaId} rolagens={rolagens} distribuicao={distribuicao} aoRolar={(indice, dados, comprovante) => {
           definirComprovantes(anteriores => anteriores.map((valor, posicao) => posicao === indice ? comprovante : valor));
           definirRolagens(anteriores => anteriores.map((valor, posicao) => posicao === indice ? dados : valor));
@@ -181,8 +189,16 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
           definirDistribuicao(anteriores => anteriores.map((valor, posicao) =>
             posicao === indice ? novo : valor === novo ? anteriores[indice] : valor));
         }} />
+        </>} direita={<>
+<h3>Resultados dos atributos</h3><div className="vtt-caderno-ficha-atributos">{atributos.map((nome,i)=>{
+          const dados=rolagens[distribuicao[i]];
+          const total=dados?somarDados(dados).total:null;
+          return <div key={nome}><strong>{total===null?"—":total>0?"+"+total:total}</strong><span>{nome}</span></div>;
+        })}</div>
+        </>}/> 
       </div>
       <div className={styles.etapa} data-etapa={2} hidden={etapa !== 2}>
+        <CadernoDupla esquerda={<>
         <CartoesEspecie sistema="yacidia" titulo="Escolha uma raça" valor={raca}
           opcoes={racas.map(nome => ({ id: dadosRacas[nome].id, valor: nome, nome }))}
           aoEscolher={valor => {
@@ -191,22 +207,28 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
             if (escolhida === "Elfo negro" && classe === "Mestre de feitiços") definirClasse("");
           }} />
         <input type="hidden" name="Raça" value={raca} />
-        {raca && <p className={styles.beneficios}>{dadosRacas[raca].descricao}</p>}
+
+        </>} direita={<>
+        {raca ? <><h3>{raca}</h3><p className={styles.beneficios}>{dadosRacas[raca].descricao}</p></> : <p>Selecione uma raça para ver seus benefícios.</p>}
         <CamposRaca key={raca} raca={raca} criacao />
+        </>}/> 
       </div>
       <div className={styles.etapa} data-etapa={3} hidden={etapa !== 3}>
         <CamposAntecedente criacao />
       </div>
       <div className={styles.etapa} data-etapa={4} hidden={etapa !== 4}>
-        <CamposFuncao valor={funcao} aoEscolher={definirFuncao} />
+        <CamposFuncao criacao valor={funcao} aoEscolher={definirFuncao} />
       </div>
       <div className={styles.etapa} data-etapa={5} hidden={etapa !== 5}>
+        <CadernoDupla esquerda={<>
         <CartoesEspecie sistema="yacidia" titulo="Escolha sua classe" valor={classe}
           opcoes={[{ id: "sem-classe", valor: "", nome: "Sem classe" }, ...classes.map(nome => ({
             id: nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replaceAll(" ", "-"),
             valor: nome, nome, desabilitada: raca === "Elfo negro" && nome === "Mestre de feitiços",
           }))]} aoEscolher={valor => definirClasse(classes.find(opcao => opcao === valor) ?? "")} categoria="classes" />
         <input type="hidden" name="Classe" value={classe} />
+
+        </>} direita={<>
         {classe && (
           <div className={styles.beneficios}>
             <h3>{classe}</h3>
@@ -219,25 +241,32 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
             </div>
           </div>
         )}
+        {!classe && <p>Sem classe — escolha uma classe para consultar seus benefícios.</p>}
+        </>}/> 
       </div>
       <div className={styles.etapa} data-etapa={6} hidden={etapa !== 6}>
         <CamposTecnica criacao elfoNegro={raca === "Elfo negro"} />
       </div>
       <div className={styles.etapa} data-etapa={7} hidden={etapa !== 7}>
+        <CadernoDupla esquerda={<>
         <label>Movimento base (m, se definido pelo mestre)
           <input type="number" name="Movimento" min={0} max={999999} placeholder="A definir" disabled={raca === "Unicórnio"}/>
           {raca === "Fada" && <small>+6 m de bônus racial aplicado automaticamente.</small>}
         </label>
         <CamposDetalhes />
+        </>} direita={<>
+{resumo}
+        </>}/> 
       </div>
       {maestrias.map(nome=><input type="hidden" key={nome} name="maestriaInicial" value={nome}/>)}
       {etapa===8 && baseMaestrias && <div className={styles.etapa} data-etapa={8}>
-        <SeletorMaestrias ficha={baseMaestrias} quantidade={2} escolhidas={maestrias} aoEscolher={definirMaestrias}/>
+        <CadernoDupla esquerda={<SeletorMaestrias ficha={baseMaestrias} quantidade={2} escolhidas={maestrias} aoEscolher={definirMaestrias}/>} direita={resumo}/>
       </div>}
       {ultimaEtapa && plano && <div className={styles.etapa} data-etapa={9}>
-        <EtapaVida plano={plano} vida={vida?.vida ?? null} rolando={rolandoVida} aoRolar={rolarVida} aoTerminar={terminarRolagem} />
+        <CadernoDupla esquerda={<EtapaVida plano={plano} vida={vida?.vida ?? null} rolando={rolandoVida} aoRolar={rolarVida} aoTerminar={terminarRolagem} />} direita={resumo}/>
       </div>}
       {(erroEtapa || erro) && <p role="alert" id={`${id}-erro`} className={styles.erro}>{erroEtapa || erro}</p>}
+      <div className="vtt-caderno-navegacao">
       {etapa > 0 && (
         <button type="button" disabled={pendente || preparando || rolandoVida} onClick={() => {
           definirEtapa(etapa - 1);
@@ -247,6 +276,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
       <button type="submit" disabled={pendente || preparando || rolandoVida || ultimaEtapa && !vida || etapa===8 && !!baseMaestrias && maestrias.length!==Math.min(2,nomesElegiveis(baseMaestrias).length)}>
         {pendente || preparando ? "Criando…" : ultimaEtapa ? "Criar personagem" : "Continuar"}
       </button>
+      </div>
     </form>
   );
 }

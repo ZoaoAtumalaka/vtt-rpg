@@ -418,7 +418,9 @@ button.primario, .linhaAcoes button.primario, .recursoPopup button[type="submit"
 /* Retrato: campo de arquivo real, prévia e edição independente dos outros dados. */
 .retratoBloco { min-width:0; display:grid; gap:.45rem; align-content:start; }
 .editarRetrato { min-width:0; display:grid; gap:.45rem; }
-.editarRetrato > button { width:100%; min-height:2.2rem; }
+.editarRetrato > button { width:100%; min-height:44px; }
+.editarRetrato > button[aria-expanded="false"] { background:#f2bf48; color:#231809; border-color:#bb8b29; font-weight:750; }
+.editarRetrato > button[aria-expanded="false"]:hover:not(:disabled) { background:#ffd875; }
 .editarRetrato > form { padding:.65rem; border:1px solid var(--ficha-borda); border-radius:.6rem; background:var(--ficha-base); }
 .campoRetrato { display:grid; grid-template-columns:5.2rem minmax(0,1fr); gap:.85rem; align-items:center; padding:.75rem; border:1px solid var(--ficha-borda,#695137); border-radius:.6rem; background:var(--ficha-elevado,#2b241c); min-width:0; }
 .previaRetrato { display:grid; place-items:center; aspect-ratio:1; overflow:hidden; border-radius:.45rem; border:1px solid var(--ficha-borda,#695137); background:var(--ficha-base,#191612); font-size:1.8rem; color:var(--yacidia-destaque,#ffe0a1); }
@@ -875,4 +877,11 @@ button.vidaRolar:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; }
   }
   .pagina:global(.vtt-ficha-ampla) :global(.vtt-ficha-paineis),
   .pagina:global(.vtt-ficha-ampla) :global(.vtt-ficha-resumo) { gap:.55rem; }
+}
+
+.pagina:global(.vtt-ficha-ampla) > :global(.vtt-ficha-conteudo) {
+  padding-inline:clamp(.85rem,1.6vw,1.65rem);
+}
+@media(width < 54rem) {
+  .pagina:global(.vtt-ficha-ampla) > :global(.vtt-ficha-conteudo) { padding-inline:clamp(.55rem,2.5vw,.95rem); }
 }

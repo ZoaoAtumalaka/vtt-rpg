@@ -16,7 +16,7 @@ import { lerIdRetrato, urlRetrato } from "../../../../../../../lib/retrato-perso
 import { personagemEstaMorto } from "../../../../../../../lib/estado-personagem";
 import DestinoPersonagem from "../../_compartilhado/destino-personagem";
 import PainelRecolhivel from "../../_compartilhado/painel-recolhivel";
-import TemaFicha from "../../_compartilhado/tema-ficha";
+import TemaFicha, { FundoFicha } from "../../_compartilhado/tema-ficha";
 import { BotaoDado, HistoricoTestes, MesaTestes } from "../../_compartilhado/mesa-testes";
 import { antecedentes, dadosFuncoes, dadosRacas, habilidadesIniciais } from "./catalogo";
 import {
@@ -194,14 +194,12 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
 
   return (
     <main className={`vtt-ficha ${styles.pagina}${modoEdicao ? "" : " vtt-ficha-ampla"}`}>
+      <FundoFicha personagemId={personagem.id} sistema="yacidia" />
       <MesaTestes campanhaId={campanhaId} sistema="Yacidia" temaPersonagemId={personagem.id} dadosFlutuantes
         dadosLivres={podeRolar} personagemId={podeRolar ? personagem.id : undefined}>
-      <div className={`vtt-ficha-barra ${styles.barra}`}>
-        <div className={styles.atalhos}>
-          <Link href={caminhoCampanha} className="vtt-ficha-voltar">Voltar à campanha</Link>
-          <HistoricoTestes />
-          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-voltar vtt-ficha-exportar" download>Exportar ficha</a>
-        </div>
+      <header className="vtt-ficha-barra-nova">
+        <Link href={caminhoCampanha} className="vtt-ficha-logo" aria-label="Voltar à campanha"><img src="/icon.png" alt="VTTETAS"/></Link>
+        <HistoricoTestes />
         <TemaFicha personagemId={personagem.id} sistema="yacidia" />
         {!campanha.encerradaEm && aba !== "detalhes" && (
           <Link className="vtt-inicio-botao vtt-ficha-acao-editar"
@@ -209,8 +207,9 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
             {modoEdicao ? "Cancelar edição" : "Editar"}
           </Link>
         )}
-      </div>
-
+        <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-exportar" download>Exportar</a>
+      </header>
+      <div className="vtt-ficha-conteudo">
       {modoEdicao ? (
         <section className="vtt-ficha-painel vtt-ficha-edicao">
           <h2>{personagem.nome} · Editar ficha</h2>
@@ -278,6 +277,7 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
           <Consulta ficha={ficha} caminhoEdicao={linkEdicaoGeral} campanhaId={campanhaId} personagemId={personagem.id} versao={versao} />
         </div>
       )}
+      </div>
       {modoEdicao && aba === "ficha" && (
         <DestinoPersonagem campanhaId={campanhaId} personagemId={personagem.id} nome={personagem.nome} morto={morto} />
       )}

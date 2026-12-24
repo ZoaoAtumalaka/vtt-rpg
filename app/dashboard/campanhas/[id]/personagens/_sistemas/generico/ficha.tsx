@@ -6,7 +6,8 @@ import { useState, useEffect, useTransition } from "react";
 import { comprimirRetrato } from "@/lib/comprimir-retrato";
 import { urlRetrato, lerIdRetrato } from "@/lib/retrato-personagem";
 import { HistoricoTestes, MesaTestes } from "../../_compartilhado/mesa-testes";
-import TemaFicha from "../../_compartilhado/tema-ficha";
+import { CadernoDupla, MarcaCaderno } from "../../_compartilhado/caderno-criacao";
+import TemaFicha, { FundoFicha } from "../../_compartilhado/tema-ficha";
 import { BlocoVisual, type CamposProps } from "./blocos";
 import { ajustarRecursoGenerico, salvarFichaGenerica } from "./actions";
 import { calcularCampos, validarValores, lerFichaGenerica, todosCampos, valoresFicha, type Modelo } from "./modelo";
@@ -90,22 +91,34 @@ function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, m
     ajustar: personagem && !encerrada ? ajustar : undefined, podeRolar: Boolean(personagem && !encerrada) };
   const render = (local: string) => modelo.blocos.filter(b => b.local === local).map(b => <BlocoVisual key={b.id} bloco={b} props={props}/>);
 
-  return <main className={`vtt-ficha vtt-ficha-ampla ${styles.pagina}`}>
-    <header className={styles.barraTopo}>
-      <Link href={caminho} className="vtt-ficha-voltar">← Voltar à campanha</Link>
+  return <main className={`vtt-ficha vtt-ficha-ampla ${styles.pagina} ${!personagem?"vtt-caderno-criacao vtt-caderno-generico":""}`}>
+    {personagem && <FundoFicha personagemId={personagem.id}/>}
+    <header className={personagem?"vtt-ficha-barra-nova":styles.barraTopo}>
+      <Link href={caminho} className="vtt-ficha-logo" aria-label="Voltar à campanha"><img src="/icon.png" alt="VTTETAS"/></Link>
       {personagem && <><HistoricoTestes/><TemaFicha personagemId={personagem.id}/></>}
-      {modelo.link && <a className={styles.botao} href={modelo.link} target="_blank" rel="noopener noreferrer">Livro do sistema ↗</a>}
-      <div className={styles.tituloFicha}><strong>{nome || "Criar personagem"}</strong><small>{campanhaNome} · Sistema Genérico</small></div>
-      {personagem&&<><button type="button" onClick={exportar}>Exportar valores</button><a className={styles.botao} href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} download>Exportar backup</a></>}
-      {!encerrada&&editando&&<label className={styles.botao}>Importar ficha<input type="file" accept=".json,application/json" className="sr-only" onChange={e=>{const f=e.currentTarget.files?.[0];e.currentTarget.value="";if(f)void importar(f);}}/></label>}
       {!encerrada && (editando ? <>
         {personagem && <button type="button" disabled={ocupado} onClick={cancelar}>Cancelar</button>}
         <button type="button" className={styles.primario} disabled={ocupado} onClick={salvar}>{ocupado ? "Salvando…" : "Salvar ficha"}</button>
-      </> : <button type="button" className={styles.primario} disabled={ocupado} onClick={() => setEditando(true)}>Editar ficha</button>)}
+      </> : <button type="button" disabled={ocupado} onClick={() => setEditando(true)}>Editar</button>)}
+      {personagem&&<a className="vtt-ficha-exportar" href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} download>Exportar</a>}
     </header>
+    <div className={personagem ? "vtt-ficha-conteudo" : undefined}>
+    <div className="vtt-ficha-acoes-secundarias">
+      <div className={styles.tituloFicha}><strong>{nome || "Criar personagem"}</strong><small>{campanhaNome} · Sistema Genérico</small></div>
+      {modelo.link && <a className={styles.botao} href={modelo.link} target="_blank" rel="noopener noreferrer">Livro do sistema ↗</a>}
+      {personagem&&<button type="button" className={styles.botao} onClick={exportar}>Exportar valores</button>}
+      {!encerrada&&editando&&<label className={styles.botao}>Importar ficha<input type="file" accept=".json,application/json" className="sr-only" onChange={e=>{const f=e.currentTarget.files?.[0];e.currentTarget.value="";if(f)void importar(f);}}/></label>}
+    </div>
     {erro && <p role="alert" className={styles.erro}>{erro}</p>}
     {editando && !temNome && <label inert={ocupado} className={styles.nomeAvulso}>Nome do personagem<input required maxLength={100} value={nome} onChange={e=>setNome(e.target.value)}/></label>}
-    <div inert={ocupado} className={styles.layout} data-sem-esquerda={!modelo.blocos.some(b => b.local==="esquerda")} data-sem-direita={!modelo.blocos.some(b => b.local==="direita")}>
+    {!personagem ? <div inert={ocupado} className="vtt-caderno-generico-corpo">
+      <nav className={styles.abas} aria-label="Abas da ficha">{modelo.abas.map(a => <button key={a.id} type="button" aria-pressed={aba === a.id} onClick={()=>setAba(a.id)}>{a.titulo}</button>)}</nav>
+      <CadernoDupla esquerda={<><MarcaCaderno sistema="generico"/>{render("esquerda")}{render("direita")}</>} direita={<><h2>{modelo.abas.find(a=>a.id===aba)?.titulo}</h2>{render(aba)}{!modelo.blocos.some(b=>b.local===aba)&&<p>Nenhum bloco nesta aba.</p>}</>}/>
+      <div className="vtt-caderno-navegacao">
+        <button type="button" disabled={modelo.abas[0].id===aba} onClick={()=>setAba(modelo.abas[modelo.abas.findIndex(a=>a.id===aba)-1].id)}>← Anterior</button>
+        {modelo.abas.at(-1)?.id===aba?<button type="button" disabled={ocupado} onClick={salvar}>Criar personagem</button>:<button type="button" onClick={()=>setAba(modelo.abas[modelo.abas.findIndex(a=>a.id===aba)+1].id)}>Próxima →</button>}
+      </div>
+    </div> : <div inert={ocupado} className={styles.layout} data-sem-esquerda={!modelo.blocos.some(b => b.local==="esquerda")} data-sem-direita={!modelo.blocos.some(b => b.local==="direita")}>
       {modelo.blocos.some(b => b.local==="esquerda") && <aside className={styles.coluna}>{render("esquerda")}</aside>}
       <section className={styles.coluna}>
         <nav className={styles.abas} aria-label="Abas da ficha">{modelo.abas.map(a => <button key={a.id} type="button" aria-pressed={aba === a.id} onClick={()=>setAba(a.id)}>{a.titulo}</button>)}</nav>
@@ -113,6 +126,7 @@ function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, m
         {!modelo.blocos.some(b => b.local===aba) && <p className={styles.vazio}>Nenhum bloco nesta aba.</p>}
       </section>
       {modelo.blocos.some(b => b.local==="direita") && <aside className={styles.coluna}>{render("direita")}</aside>}
+    </div>}
     </div>
   </main>;
 }

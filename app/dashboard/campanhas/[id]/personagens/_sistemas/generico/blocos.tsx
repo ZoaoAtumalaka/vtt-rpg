@@ -1,4 +1,5 @@
 "use client";
+import CampoImagem from "@/app/_compartilhado/recorte-imagem";
 
 import { useId, type ReactNode } from "react";
 import { BotaoDado } from "../../_compartilhado/mesa-testes";
@@ -61,11 +62,7 @@ function CampoVisual({ campo, props }: { campo: Campo; props: CamposProps }) {
     </div>
     {editando && <><label className={styles.escolherFoto} htmlFor={uid}>
         {retrato ? "Trocar foto" : "Escolher foto"}
-        <input id={uid} type="file" accept="image/*" onChange={e => {
-          const arquivo = e.currentTarget.files?.[0];
-          if (arquivo) escolherRetrato?.(arquivo);
-          e.currentTarget.value = "";
-        }}/>
+        <CampoImagem id={uid} onFile={arquivo => escolherRetrato?.(arquivo)}/>
       </label>
       {retrato && <button type="button" onClick={removerRetrato}>Remover foto</button>}</>}
   </div>;

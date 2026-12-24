@@ -9,7 +9,7 @@ import { rolar, rolarDadosLivres } from "./rolar-actions";
 import { rolarGenerico } from "../_sistemas/generico/actions";
 import { lerRolagemGenerica } from "../_sistemas/generico/modelo";
 import { rolarYacidia } from "../_sistemas/yacidia/rolar-actions";
-import { eModoYacidia, lerTesteYacidia, type ModoYacidia, type OpcoesYacidia } from "../_sistemas/yacidia/testes";
+import { lerTesteYacidia, type OpcoesYacidia } from "../_sistemas/yacidia/testes";
 import { lerDadosRolagem, limiteDadosPorRolagem, type FacesDado, type ResultadoDado } from "./tipos-de-dados";
 import { MenuDados, RolagemLivre } from "./menu-dados";
 import DadoD20, { duracaoLancamentoMs } from "./dado-d20";
@@ -184,7 +184,6 @@ const maximoAdiantamentoMs = 250;
 export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, podeRolarSecreto = false, dadosLivres = false, dadosFlutuantes = false, sistema = "Jujutsu", children }: Props) {
   const tema = useTemaFicha(temaPersonagemId, sistema === "Yacidia" ? "yacidia" : "jujutsu");
   const [secreta, setSecreta] = useState(false);
-  const [modoYacidia, definirModoYacidia] = useState<ModoYacidia>("normal");
   const [lista, atualizar] = useState<Rolagem[]>([]);
   const [aberto, abrir] = useState(false);
   const [status, avisar] = useState("Conectando…");
@@ -397,7 +396,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     if (!personagemId) return false;
     if (sistema === "Generico") return enviarRolagem(() => rolarGenerico(campanhaId, personagemId, atributo));
     return enviarRolagem(() => sistema === "Yacidia"
-      ? rolarYacidia(campanhaId, personagemId, atributo, pericia, opcoes?.yacidia?.modo ?? modoYacidia, opcoes?.yacidia)
+      ? rolarYacidia(campanhaId, personagemId, atributo, pericia, opcoes?.yacidia?.modo ?? "normal", opcoes?.yacidia)
       : rolar(campanhaId, personagemId, { atributo, pericia, nucleo, ...opcoes }));
   }
 
@@ -450,23 +449,13 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
             <path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7m2-5v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span>Histórico de testes</span>
+          <span className="vtt-historico-completo">Histórico de testes</span><span className="vtt-historico-curto">Histórico</span>
           <svg className="vtt-rolagens-seta-historico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
         {aberto && <div className="vtt-rolagens-registros">{registros}</div>}
       </aside>
-      {sistema === "Yacidia" && personagemId && (
-        <select className="vtt-rolagens-modo" aria-label="Modo das próximas rolagens" value={modoYacidia}
-          onChange={evento => {
-            if (eModoYacidia(evento.target.value)) definirModoYacidia(evento.target.value);
-          }}>
-          <option value="normal">Teste normal</option>
-          <option value="vantagem">Vantagem</option>
-          <option value="desvantagem">Desvantagem</option>
-        </select>
-      )}
       {!dadosFlutuantes && <MenuDados />}
     </div>
   );

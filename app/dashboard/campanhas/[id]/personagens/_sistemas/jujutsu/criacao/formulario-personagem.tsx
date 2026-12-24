@@ -1,5 +1,7 @@
 "use client";
 
+import { CadernoEtapa, CadernoEscolhas, CartoesCaderno, MarcaCaderno } from "../../../_compartilhado/caderno-criacao";
+import CampoImagem from "@/app/_compartilhado/recorte-imagem";
 import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
 import { comprimirRetrato } from "../../../../../../../../lib/comprimir-retrato";
@@ -303,6 +305,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
   const numeroDaEtapa = etapas.indexOf(etapa) + 1;
   const tituloEtapa = (titulo: string) => edicao ? titulo : `${numeroDaEtapa}. ${titulo}`;
 
+  const resumoCaderno = <><MarcaCaderno sistema="jujutsu"/>{nome && <p className="vtt-caderno-nome">{nome}</p>}<dl className="vtt-caderno-resumo">{especie && <><dt>Espécie</dt><dd>{especie.nome}</dd></>}{origem && <><dt>Origem</dt><dd>{origem.nome}</dd></>}{estilo && <><dt>Estilo</dt><dd>{estilo.nome}</dd></>}{tecnica.nome && <><dt>Técnica</dt><dd>{tecnica.nome}</dd></>}</dl></>;
   return (
     <section className="mt-6 flex flex-col gap-3">
       {!edicao && (
@@ -319,7 +322,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
       )}
 
       {etapa === "identidade" && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa("Identidade")}</h2>
 
           <label htmlFor="nome">Nome do personagem</label>
@@ -338,43 +341,27 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             Continuar
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "peculiaridade" && !edicao && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa("Peculiaridades")}</h2>
-          <fieldset className="grid gap-3">
-            <legend className="mb-2">Escolha no máximo uma Peculiaridade.</legend>
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-700 p-3">
-              <input type="radio" name="peculiaridade-opcao" checked={peculiaridadeId === ""}
-                onChange={() => setPeculiaridadeId("")} />
-              <span className="font-semibold">Sem Peculiaridade</span>
-            </label>
-            {peculiaridadesJujutsu.map((opcao) => (
-              <label key={opcao.id} className="flex items-start gap-3 rounded-lg border border-zinc-700 p-3">
-                <input type="radio" name="peculiaridade-opcao" value={opcao.id}
-                  checked={peculiaridadeId === opcao.id} disabled={opcao.indisponivel !== null}
-                  onChange={() => {
-                    setPeculiaridadeId(opcao.id);
-                    setEspecieId("humano");
-                  }} />
-                <span className="grid gap-1">
-                  <strong>{opcao.nome}</strong>
-                  <span className="text-sm">{opcao.requisitos}</span>
-                  <span className="text-sm">{opcao.descricao}</span>
-                  {opcao.indisponivel && <span className="text-sm font-semibold">{opcao.indisponivel}</span>}
-                </span>
-              </label>
-            ))}
-          </fieldset>
+          <CadernoEscolhas>
+            <p>Escolha no máximo uma Peculiaridade.</p>
+            <CartoesCaderno rotulo="Peculiaridades" valor={peculiaridadeId} opcoes={[{id:"",nome:"Sem Peculiaridade"}, ...peculiaridadesJujutsu.map(o=>({id:o.id,nome:o.nome,desabilitada:o.indisponivel!==null}))]} escolher={id=>{
+              setPeculiaridadeId(id); if(id) setEspecieId("humano");
+            }}/>
+          </CadernoEscolhas>
+          {peculiaridade ? <><h3>{peculiaridade.nome}</h3><p>{peculiaridade.requisitos}</p><p>{peculiaridade.descricao}</p></> : <><h3>Sem Peculiaridade</h3><p>O personagem segue as regras comuns do sistema.</p></>}
+          {peculiaridadesJujutsu.filter(o=>o.indisponivel).map(o=><p key={o.id}><small>{o.nome}: {o.indisponivel}</small></p>)}
           <button type="button" onClick={() => setEtapa("identidade")}>Voltar</button>
           <button type="button" onClick={() => setEtapa("atributos")}>Continuar</button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "atributos" && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={<><h3>Atributos do feiticeiro</h3><div className="vtt-caderno-ficha-atributos">{atributosJujutsu.map(({id,nome})=><div key={id}><strong>{atributos[id] ? exibirBonus(Number(atributos[id])):"—"}</strong><span>{nome}</span></div>)}</div>{resumoCaderno}</>}>
           <h2 className="text-xl font-bold">{tituloEtapa("Atributos")}</h2>
           <p>Distribua os valores +3, +2, 0 e −1. Use cada valor uma vez.</p>
 
@@ -433,20 +420,22 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             Continuar
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "especie" && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa("Espécie")}</h2>
+          <CadernoEscolhas>
           <CartoesEspecie sistema="jujutsu" titulo="Escolha uma espécie" valor={especieId}
             aoEscolher={setEspecieId}
             opcoes={especies.map(opcao => ({
               id: opcao.id, valor: opcao.id, nome: opcao.nome,
               desabilitada: Boolean(peculiaridade) && opcao.id !== "humano",
             }))} />
+          </CadernoEscolhas>
 
-          {especie && <DetalhesEspecie especie={especie} />}
+          {especie ? <DetalhesEspecie especie={especie} /> : <p>Selecione uma espécie para ver suas características.</p>}
           {!edicao && especie?.id === especieComNucleos && (
             <p className="text-sm">Depois de criar o personagem, abra as abas Núcleo 2 e Núcleo 3 para nomear e ajustar cada forma.</p>
           )}
@@ -459,27 +448,14 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             Continuar
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "origem" && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa("Origem")}</h2>
-          <label htmlFor="origem">Escolha uma origem</label>
-          <select
-            id="origem"
-            value={origemId}
-            onChange={(evento) => {
-              setOrigemId(evento.target.value);
-              setEscolhasOrigem({});
-            }}
-            className={classeCampo}
-          >
-            <option value="">Selecione uma opção</option>
-            {origensJujutsu.map((opcao) => (
-              <option key={opcao.id} value={opcao.id}>{opcao.nome}</option>
-            ))}
-          </select>
+          <CadernoEscolhas><CartoesCaderno rotulo="Escolha uma origem" valor={origemId} opcoes={origensJujutsu} escolher={id=>{ setOrigemId(id); setEscolhasOrigem({}); }}/></CadernoEscolhas>
+
 
           {camposOrigem.map(({ id, rotulo, opcoes }) => (
             <div key={id} className="flex flex-col gap-1">
@@ -510,7 +486,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
             </div>
           ))}
 
-          {detalhesOrigem}
+          {detalhesOrigem || <p>Selecione uma origem para ver seus benefícios.</p>}
 
           <button type="button" onClick={() => setEtapa("especie")}>Voltar</button>
           <button
@@ -520,31 +496,19 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             Continuar
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "estilo" && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa("Estilo e perícias")}</h2>
-          <label htmlFor="estilo">Escolha um estilo</label>
-          <select
-            id="estilo"
-            value={estiloId}
-            onChange={(evento) => {
-              setEstiloId(evento.target.value);
-              setPericiaPrincipal("");
-              setPericiasExtras([]);
-            }}
-            className={classeCampo}
-          >
-            <option value="">Selecione uma opção</option>
-            {estilosJujutsu.map((opcao) => (
-              <option key={opcao.id} value={opcao.id}>{opcao.nome}</option>
-            ))}
-          </select>
+          <CadernoEscolhas><CartoesCaderno rotulo="Escolha um estilo" valor={estiloId} opcoes={estilosJujutsu} escolher={id=>{ setEstiloId(id); setPericiaPrincipal(""); setPericiasExtras([]); }}/></CadernoEscolhas>
 
+
+          {!estilo && <p>Selecione um estilo para consultar as perícias e características.</p>}
           {estilo && treinoEstilo && (
             <>
+              <h3>{estilo.nome}</h3>
               <p>{estilo.descricao}</p>
               <p>Armas: {estilo.armas} · Armaduras: {estilo.armaduras}</p>
               <p className="w-fit rounded-md bg-blue-900 px-3 py-2 text-sm font-bold text-white">
@@ -620,13 +584,14 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             Continuar
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "conceito-tecnica" && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa(restricaoCelestial ? "Nome e conceito da arte marcial" : "Nome e conceito da técnica")}</h2>
 
+          <CadernoEscolhas>
           <label htmlFor="tecnica-nome">{restricaoCelestial ? "Nome da arte marcial" : "Nome da técnica"}</label>
           <input
             id="tecnica-nome"
@@ -656,6 +621,9 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
             }}
           />
 
+          </CadernoEscolhas>
+          <MarcaCaderno sistema="jujutsu"/>
+          <p>{restricaoCelestial ? "Arte marcial" : "Técnica inata"} · {nome}</p>
           <button type="button" onClick={() => setEtapa("estilo")}>Voltar</button>
           <button
             type="button"
@@ -669,12 +637,13 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
               Volte para completar a ficha do feiticeiro antes de salvar a técnica.
             </p>
           )}
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "atributos-tecnica" && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa("Atributos e talentos da técnica")}</h2>
+          <CadernoEscolhas>
           <p>Distribua 5 pontos base. Cada atributo final deve ficar entre 0 e +3.</p>
           <p aria-live="polite">
             {pontosRestantes >= 0
@@ -714,6 +683,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
             })}
           </div>
 
+          </CadernoEscolhas>
           <TalentosDaTecnica valores={atributosTecnicaFinais} />
           {erroTecnica && <p className="text-sm text-amber-300">{erroTecnica}</p>}
 
@@ -725,11 +695,11 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             Continuar
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "habilidades-tecnica" && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa(restricaoCelestial ? "Habilidades da arte marcial" : "Habilidades da técnica")}</h2>
           {restricaoCelestial ? (
             <p>Descreva as habilidades da sua arte marcial. Use PE nos custos e os atributos do feiticeiro nos testes.</p>
@@ -739,6 +709,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
               energiaPositiva={atributosTecnicaFinais["energia-positiva"]}
             />
           )}
+          <CadernoEscolhas>
           <label htmlFor="tecnica-habilidades">Descreva suas habilidades</label>
           <textarea
             id="tecnica-habilidades"
@@ -750,6 +721,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
               setTecnica((atual) => ({ ...atual, habilidades }));
             }}
           />
+          </CadernoEscolhas>
           <button type="button" onClick={() => setEtapa(restricaoCelestial ? "conceito-tecnica" : "atributos-tecnica")}>Voltar</button>
           <button
             type="button"
@@ -758,13 +730,14 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             Continuar
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "votos-tecnica" && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa("Votos Vinculativos")}</h2>
           <GuiaVotos limite={limiteVotos} />
+          <CadernoEscolhas>
           <label htmlFor="tecnica-votos">Descreva seus votos (opcional)</label>
           <textarea
             id="tecnica-votos"
@@ -776,6 +749,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
               setTecnica((atual) => ({ ...atual, votos }));
             }}
           />
+          </CadernoEscolhas>
           <button type="button" onClick={() => setEtapa("habilidades-tecnica")}>Voltar</button>
           <button
             type="button"
@@ -787,11 +761,11 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             Continuar
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "talento" && estiloCompleto && tecnicaCompleta && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa(especieId === especieComNucleos ? "Talento Coringa do Núcleo 1" : "Talento inicial")}</h2>
           {editandoCoringaExistente ? (
             <p>{talentoInicial?.nome}. Para trocar, use Escolher Talento no Núcleo 1.</p>
@@ -801,6 +775,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
               : "Escolha um talento do seu estilo ou um Talento Geral."}</p>
           )}
 
+          <CadernoEscolhas>
           {!editandoCoringaExistente && gruposTalentos.map((grupo) => (
             <fieldset key={grupo.nome} className="grid gap-2">
               <legend className="mb-2 font-semibold">{grupo.nome}</legend>
@@ -821,7 +796,8 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
                   />
                   <span>
                     <span className="block font-semibold">{talento.nome}</span>
-                    <span className="block">{talento.descricao}</span>
+                    {edicao && <span className="block">{talento.descricao}</span>}
+                    
                     {motivo ? (
                       <span className="mt-1 block text-sm text-amber-300">{motivo}</span>
                     ) : talento.requisito ? (
@@ -836,6 +812,8 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
             </fieldset>
           ))}
 
+          </CadernoEscolhas>
+          {talentoInicial && <><h3>{talentoInicial.nome}</h3><p>{talentoInicial.descricao}</p></>}
           <button type="button" onClick={() => setEtapa("votos-tecnica")}>Voltar</button>
           <button
             type="button"
@@ -844,11 +822,11 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           >
             {edicao ? "Revisar personagem" : "Continuar"}
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "detalhes" && !edicao && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa("Detalhes do personagem")}</h2>
 
           {camposDetalhes.map(({ id, nome }) => (
@@ -869,24 +847,14 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
 
           <button type="button" onClick={() => setEtapa("talento")}>Voltar</button>
           <button type="button" onClick={() => setEtapa("equipamentos")}>Continuar</button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "equipamentos" && !edicao && (
-        <>
+        <CadernoEtapa ativo={!edicao} resumo={resumoCaderno}>
           <h2 className="text-xl font-bold">{tituloEtapa("Equipamentos iniciais")}</h2>
-          <label htmlFor="pacote-equipamento">Escolha seu pacote de equipamento</label>
-          <select
-            id="pacote-equipamento"
-            className={classeCampo}
-            value={pacoteId}
-            onChange={(evento) => setPacoteId(evento.target.value)}
-          >
-            <option value="">Selecione um pacote</option>
-            {pacotesEquipamentoJujutsu.map(({ id, nome }) => (
-              <option key={id} value={id}>{nome}</option>
-            ))}
-          </select>
+          <CadernoEscolhas><CartoesCaderno rotulo="Escolha seu pacote de equipamento" valor={pacoteId} opcoes={pacotesEquipamentoJujutsu} escolher={id=>{ setPacoteId(id); }}/></CadernoEscolhas>
+
 
           {pacote && (
             <div className="grid gap-2 rounded-lg bg-zinc-900/90 p-4 text-white">
@@ -918,7 +886,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
           <button type="button" disabled={!pacote} onClick={() => setEtapa("revisao")}>
             Revisar personagem
           </button>
-        </>
+        </CadernoEtapa>
       )}
 
       {etapa === "revisao" &&
@@ -930,7 +898,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
         tecnicaCompleta &&
         (edicao || pacote) &&
         talentoInicial && (
-          <>
+          <CadernoEtapa ativo={!edicao}>
             <h2 className="text-xl font-bold">{tituloEtapa("Revisão")}</h2>
             <p>Nome: {nome.trim()}</p>
             {peculiaridade && <p>Peculiaridade · {peculiaridade.nome}</p>}
@@ -1044,21 +1012,9 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
                     <label htmlFor="retrato-personagem">
                       {fonteRetrato ? "Trocar imagem" : "Escolher imagem (opcional)"}
                     </label>
-                    <input
-                      id="retrato-personagem"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      disabled={preparandoRetrato || salvando}
-                      aria-describedby="retrato-ajuda"
-                      className="w-full text-sm file:mr-3 file:rounded-md file:bg-[#f1ab1e] file:px-3 file:py-2 file:text-[#231707]"
-                      onChange={(evento) => {
-                        const arquivo = evento.currentTarget.files?.[0];
-                        evento.currentTarget.value = "";
-                        if (arquivo) void escolherRetrato(arquivo);
-                      }}
-                    />
+                    <CampoImagem id="retrato-personagem" disabled={preparandoRetrato || salvando} onFile={arquivo => void escolherRetrato(arquivo)} />
                     <p id="retrato-ajuda" className="text-sm text-zinc-300">
-                      Recorte quadrado central. JPG, PNG ou WebP.
+                      Escolha o enquadramento. JPG, PNG ou WebP.
                     </p>
                   </div>
                 </div>
@@ -1152,7 +1108,7 @@ export default function FormularioPersonagem({ campanhaId, edicao }: Props) {
                 {salvando ? "Salvando..." : edicao ? "Salvar alterações" : "Finalizar personagem"}
               </button>
             </form>
-          </>
+          </CadernoEtapa>
         )}
     </section>
   );

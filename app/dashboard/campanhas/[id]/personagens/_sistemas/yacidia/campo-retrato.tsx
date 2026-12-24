@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useState } from "react";
+import CampoImagem from "@/app/_compartilhado/recorte-imagem";
 import styles from "./yacidia.module.css";
 
 export default function CampoRetrato({ obrigatorio = false, onChange }: { obrigatorio?: boolean; onChange?: (selecionado: boolean) => void }) {
@@ -16,9 +17,8 @@ export default function CampoRetrato({ obrigatorio = false, onChange }: { obriga
     <div className={styles.previaRetrato}>{previa ? <img src={previa} alt="Prévia do retrato" /> : <span aria-hidden="true">＋</span>}</div>
     <div className={styles.dadosRetrato}>
       <label htmlFor={id}>Retrato do personagem</label>
-      <input id={id} name="retrato" type="file" accept="image/jpeg,image/png,image/webp" required={obrigatorio}
-        onChange={e => { const file = e.target.files?.[0] ?? null; setArquivo(file); onChange?.(!!file); }} />
-      <small>JPG, PNG ou WebP · até 12 MB. Recorte quadrado automático.</small>
+      <CampoImagem id={id} name="retrato" required={obrigatorio} onFile={file => { setArquivo(file); onChange?.(true); }} />
+      <small>JPG, PNG ou WebP · até 12 MB. Escolha o enquadramento.</small>
     </div>
   </div>;
 }

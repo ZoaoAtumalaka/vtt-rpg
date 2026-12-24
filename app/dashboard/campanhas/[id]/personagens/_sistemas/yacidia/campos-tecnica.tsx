@@ -1,5 +1,6 @@
 "use client";
 
+import { CadernoEtapa, CadernoEscolhas } from "../../_compartilhado/caderno-criacao";
 import { useState } from "react";
 import { camposTecnica, legendaTecnica, tecnicaLegada, tiposTecnica } from "./dados";
 import { categoriasMagia } from "./magia";
@@ -26,17 +27,13 @@ export default function CamposTecnica({
     <fieldset id="tecnica" className={styles.campos}>
       <legend>Técnica de assinatura</legend>
       <input type="hidden" name="Tipo de técnica" value={tipoValido}/>
+      <CadernoEtapa ativo={criacao}>
+      <CadernoEscolhas>
       <div role="group" aria-label="Tipo de técnica" className={styles.cartoesFuncao}>
         {tiposPermitidos.map(opcao => <button key={opcao} type="button" className={styles.cartaoEscolha} aria-pressed={tipoValido === opcao} onClick={() => { definirTipo(opcao); aoAlterarTipo?.(opcao); }}>
           <SimboloYacidia nome={opcao === "Técnica de assinatura" ? "Encantamento" : opcao}/><strong>{opcao}</strong>
         </button>)}
       </div>
-      {tipoValido === "Sem técnica" && <p className={styles.beneficios}>Personagem sem técnica de assinatura. Usa os fatores de motivação e desespero e recebe os benefícios previstos para essa escolha.</p>}
-      <div className={styles.camposTecnica} hidden={!temDetalhes}>
-        <label>
-          {temTecnica ? "Nome da técnica" : "Nome do item"}
-          <input name={legendaTecnica} maxLength={100} defaultValue={ficha[legendaTecnica]} required={temDetalhes} disabled={!temDetalhes} />
-        </label>
         <div hidden={!temTecnica} className={styles.escolhaBloco}>
           <strong>Categoria da técnica</strong>
           <input type="hidden" name="Categoria da técnica" disabled={!temTecnica} value={categoria}/>
@@ -47,6 +44,15 @@ export default function CamposTecnica({
           </div>
           {!categoria && <small>Categoria a definir com o mestre.</small>}
         </div>
+      </CadernoEscolhas>
+      {criacao && (tipoValido ? <h3>{tipoValido}{temTecnica && categoria ? " · "+categoria : ""}</h3> : <p>Selecione o tipo de técnica para continuar.</p>)}
+      {criacao && temTecnica && categoria === "Condição passiva" && <p className={styles.beneficios}>Bônus de conjuração adicional igual à metade do nível, arredondada para baixo.</p>}
+      {tipoValido === "Sem técnica" && <p className={styles.beneficios}>Personagem sem técnica de assinatura. Usa os fatores de motivação e desespero e recebe os benefícios previstos para essa escolha.</p>}
+      <div className={styles.camposTecnica} hidden={!temDetalhes}>
+        <label>
+          {temTecnica ? "Nome da técnica" : "Nome do item"}
+          <input name={legendaTecnica} maxLength={100} defaultValue={ficha[legendaTecnica]} required={temDetalhes} disabled={!temDetalhes} />
+        </label>
         {camposTecnica.map(campo => (
           <label key={campo}>
             {campo === "Limites" ? "Limites e condições" : campo}
@@ -67,6 +73,7 @@ export default function CamposTecnica({
         </label>
       )}
       {!!ficha[tecnicaLegada] && <input type="hidden" name={tecnicaLegada} value={ficha[tecnicaLegada]} />}
+      </CadernoEtapa>
     </fieldset>
   );
 }

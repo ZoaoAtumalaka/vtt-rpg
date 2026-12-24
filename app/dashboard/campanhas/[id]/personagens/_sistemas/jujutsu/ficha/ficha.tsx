@@ -50,7 +50,7 @@ import {
   bonusRecursosDaProgressao, calcularProgressaoFicha, talentosDaProgressao,
 } from "./progressao-jujutsu";
 import { calcularRecursosJujutsu } from "./recursos-jujutsu";
-import TemaFicha from "../../../_compartilhado/tema-ficha";
+import TemaFicha, { FundoFicha } from "../../../_compartilhado/tema-ficha";
 
 type Props = {
   campanhaId: string;
@@ -310,18 +310,14 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
 
   return (
     <main className={layoutEmPaineis ? "vtt-ficha vtt-ficha-ampla" : "vtt-ficha"}>
+      {fichaJujutsu && <FundoFicha personagemId={personagem.id} />}
       <MesaTestes key={campanhaId} campanhaId={campanhaId} nucleo={numeroNucleo} temaPersonagemId={personagemId}
         dadosFlutuantes
         dadosLivres={!modoEdicao && !campanha.encerradaEm}
         personagemId={!modoEdicao && !campanha.encerradaEm ? personagemId : undefined}>
-      <div className="vtt-ficha-barra">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Link href={caminhoCampanha} className="vtt-ficha-voltar">
-            Voltar à campanha
-          </Link>
-          <HistoricoTestes />
-          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-voltar vtt-ficha-exportar" download>Exportar ficha</a>
-        </div>
+      <header className="vtt-ficha-barra-nova">
+        <Link href={caminhoCampanha} className="vtt-ficha-logo" aria-label="Voltar à campanha"><img src="/icon.png" alt="VTTETAS"/></Link>
+        <HistoricoTestes />
         {fichaJujutsu && <TemaFicha personagemId={personagem.id} />}
         {(abaFeiticeiro || abaTecnica) && (
           <Link
@@ -331,8 +327,9 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
             {modoEdicao ? "Cancelar edição" : "Editar"}
           </Link>
         )}
-      </div>
-
+        <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-exportar" download>Exportar</a>
+      </header>
+      <div className="vtt-ficha-conteudo">
       <div className={layoutEmPaineis ? "vtt-ficha-paineis" : undefined}>
         <div className={layoutEmPaineis ? "vtt-ficha-resumo" : undefined}>
           <div className="vtt-ficha-identificacao">
@@ -732,6 +729,7 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
         )}
       </div>
 
+      </div>
       {!modoEdicao && (
         <DestinoPersonagem
           key={`${personagemId}-${morto}`}

@@ -1,5 +1,6 @@
 "use client";
 
+import { CadernoEtapa, CadernoEscolhas } from "../../_compartilhado/caderno-criacao";
 import { useState } from "react";
 import Image from "next/image";
 import SimboloYacidia from "./simbolo-yacidia";
@@ -34,7 +35,8 @@ export default function CamposAntecedente({ ficha = {}, criacao = false }: { fic
   return (
     <fieldset className={styles.campos}>
       <legend>Antecedente</legend>
-      {criacao ? <div role="group" aria-label="Escolha um antecedente" className={styles.cartoesAntecedentes}>
+      <CadernoEtapa ativo={criacao}>
+      <CadernoEscolhas>{criacao ? <div role="group" aria-label="Escolha um antecedente" className={styles.cartoesAntecedentes}>
         {antecedentes.map(opcao=><CartaoAntecedente key={opcao.nome} nome={opcao.nome} ativo={escolha===opcao.nome} escolher={()=>definir(opcao.nome)}/>)}
         <CartaoAntecedente nome="Criar meu antecedente" ativo={proprio} escolher={()=>definir(personalizado)} imagem={false}/>
       </div> : <label>
@@ -45,9 +47,10 @@ export default function CamposAntecedente({ ficha = {}, criacao = false }: { fic
           {antecedentes.map(opcao => <option key={opcao.nome}>{opcao.nome}</option>)}
           <option value={personalizado}>Criar meu antecedente</option>
         </select>
-      </label>}
+      </label>}</CadernoEscolhas>
+      {!escolha && <p>Selecione um antecedente para ver seus benefícios.</p>}
       {pronto && (
-        <div className={styles.beneficios}>
+        <div className={styles.beneficios}><h3>{pronto.nome}</h3>
           {Object.keys(pronto.pericias).length > 0 && <p><strong>Perícias:</strong> {resumoMaestrias(pronto.pericias)}</p>}
           {pronto.classes.length > 0 && <p><strong>Classes compatíveis:</strong> {pronto.classes.join(", ")}</p>}
           {pronto.legado && <p><strong>Legado:</strong> {pronto.legado}</p>}
@@ -108,6 +111,7 @@ export default function CamposAntecedente({ ficha = {}, criacao = false }: { fic
           )}
         </>
       )}
+      </CadernoEtapa>
     </fieldset>
   );
 }

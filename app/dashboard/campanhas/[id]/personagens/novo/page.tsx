@@ -48,7 +48,7 @@ async function CriacaoPersonagem({ params }: Props) {
   }
 
   return (
-    <main className="vtt-ficha vtt-criacao">
+    <main className="vtt-ficha vtt-criacao vtt-caderno-criacao" data-sistema={campanha.sistema.toLowerCase()}>
       <Link href={`/dashboard/campanhas/${id}`} className="vtt-ficha-voltar">
         Voltar à campanha
       </Link>

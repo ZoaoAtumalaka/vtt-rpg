@@ -1,0 +1,105 @@
+/* A faixa pertence à tela inteira; só o conteúdo abaixo recebe margens. */
+main.vtt-ficha.vtt-ficha:has(> .vtt-ficha-barra-nova) {
+  box-sizing:border-box; width:100%; max-width:none; min-width:0; margin:0;
+  padding:0 0 calc(4.5rem + env(safe-area-inset-bottom)) !important; border-radius:0 !important;
+}
+.vtt-ficha-conteudo {
+  box-sizing:border-box; width:100%; min-width:0; max-width:84rem;
+  margin-inline:auto; padding-inline:clamp(1rem,3vw,2rem);
+}
+.vtt-ficha-ampla > .vtt-ficha-conteudo {
+  max-width:112rem; padding-inline:clamp(.65rem,1.15vw,1.4rem);
+}
+@media(width < 54rem) {
+  .vtt-ficha-ampla > .vtt-ficha-conteudo { padding-inline:clamp(.55rem,2.5vw,.95rem); }
+  main.vtt-ficha.vtt-ficha:has(> .vtt-ficha-barra-nova) { padding-block-end:calc(5rem + env(safe-area-inset-bottom)) !important; }
+}
+.vtt-historico-curto { display:none }
+.vtt-ficha-barra-nova.vtt-ficha-barra-nova {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.2rem; width:100%; min-width:0;
+  box-sizing:border-box; position:relative; z-index:4; margin:0 0 .8rem; padding:0; min-height:44px;
+  border:0; border-bottom:1px solid #806548; border-radius:0;
+  background:var(--vtt-textura-campanha,#302318 url("/imgs/papel-navbar.webp") center/cover);
+  font-family:Georgia,"Times New Roman",serif;
+}
+.vtt-ficha-barra-nova .vtt-ficha-logo { display:grid; place-items:center; flex:none; width:46px; height:44px; border-right:1px solid #b9976255; }
+.vtt-ficha-logo img { width:32px; height:32px; object-fit:contain; }
+.vtt-ficha-barra-nova .vtt-historico-completo { display:none }
+.vtt-ficha-barra-nova .vtt-historico-curto { display:inline }
+.vtt-ficha-barra-nova .vtt-ficha-temas { display:block; position:static; flex:none; }
+.vtt-ficha-barra-nova .vtt-rolagens-controles { display:flex; flex:0 0 auto; width:auto; flex-wrap:wrap; align-items:center; gap:.2rem; min-width:0; }
+.vtt-ficha-barra-nova > :is(button,a:not(.vtt-ficha-logo)),.vtt-ficha-barra-nova :is(.vtt-ficha-temas-toggle,.vtt-rolagens-botao-historico) {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; min-height:44px; margin:0; padding:.25rem .8rem;
+  border:0; border-radius:.25rem; background:transparent; box-shadow:none; color:#f2e5ce; text-transform:uppercase; font:700 .82rem/1.2 Georgia,serif; text-decoration:none; white-space:nowrap; cursor:pointer;
+}
+.vtt-ficha-barra-nova > :is(button,a):hover,.vtt-ficha-barra-nova :is(.vtt-ficha-temas-toggle,.vtt-rolagens-botao-historico):hover { background:#e9c99525; }
+.vtt-ficha-barra-nova .vtt-rolagens-historico { position:static; width:auto; flex:none; }
+.vtt-ficha-barra-nova .vtt-rolagens-registros { position:absolute; inset:calc(100% + .35rem) auto auto .5rem; width:min(28rem,calc(100% - 1rem)); }
+.vtt-ficha-acoes-secundarias { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-bottom:.75rem; }
+.vtt-ficha-acoes-secundarias > div { text-align:left; }
+.vtt-temas-dialogo.vtt-temas-dialogo {
+  position:fixed; inset:0; margin:auto; width:min(92vw,52rem); max-height:90dvh; overflow:auto; padding:clamp(1rem,3vw,2rem); box-sizing:border-box; border:1px solid #a5875a; border-radius:1rem; background:#1d1917; color:#f7ecd9; box-shadow:0 20px 90px #000b; font:500 .9rem/1.5 system-ui,sans-serif;
+}
+.vtt-temas-dialogo::backdrop { background:#070606c9; }
+.vtt-temas-dialogo header { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
+.vtt-temas-dialogo h2 { font:700 clamp(1.4rem,3vw,2rem) Georgia,serif; color:#f7deae; }
+.vtt-temas-dialogo .vtt-temas-grade { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.75rem; }
+.vtt-temas-dialogo .vtt-tema-cartao { display:grid; width:100%; gap:.3rem; border:1px solid #5c5142; border-radius:.7rem; background:#2a231f; color:#f4eadb; padding:.5rem; text-align:left; box-shadow:none; }
+.vtt-temas-dialogo .vtt-tema-cartao[aria-pressed=true] { outline:2px solid #edc889; outline-offset:1px; background:#423222; }
+.vtt-tema-cartao[data-tema-previa=dourado]{--previa:#d9a848;--fundo:#312014}
+.vtt-tema-cartao[data-tema-previa=oceano]{--previa:#6dc9f2;--fundo:#102d45}
+.vtt-tema-cartao[data-tema-previa=ametista]{--previa:#bd8cf5;--fundo:#2f1749}
+.vtt-tema-cartao[data-tema-previa=esmeralda],.vtt-tema-cartao[data-tema-previa=amazonia]{--previa:#76d5a5;--fundo:#163525}
+.vtt-tema-cartao[data-tema-previa=carmesim]{--previa:#ed565e;--fundo:#420e19}
+.vtt-tema-cartao[data-tema-previa=yacidia]{--previa:#f6e5c8;--fundo:#584d43}
+.vtt-tema-cartao[data-tema-previa=brasa]{--previa:#7ca8ff;--fundo:#19284c}
+.vtt-tema-previa { aspect-ratio:16/9; display:block; border-radius:.35rem; background-color:var(--fundo); background-position:center; background-size:cover; overflow:hidden; }
+.vtt-tema-cartao small { color:#c8baa9; font-size:.7rem; }
+.vtt-temas-dialogo .vtt-tema-animacao { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:1rem 0; margin-top:1rem; border-top:1px solid #ad8b5d55; color:#f7ecd9; }
+.vtt-tema-animacao span { display:grid; gap:.2rem; }
+.vtt-tema-animacao small { color:#c8baa9; }
+.vtt-tema-animacao input { width:1.5rem; height:1.5rem; accent-color:#d6a74c; }
+.vtt-temas-dialogo footer { display:flex; justify-content:flex-end; }
+.vtt-temas-dialogo footer button { background:#e8bd6d; color:#251a0a; font-weight:750; padding:.65rem 1.25rem; }
+@media(max-width:600px){
+  .vtt-ficha-barra-nova.vtt-ficha-barra-nova{display:flex; justify-content:flex-start; gap:.1rem; padding:0; }
+  .vtt-ficha-barra-nova .vtt-ficha-logo{width:40px;}
+  .vtt-ficha-barra-nova > :is(button,a:not(.vtt-ficha-logo)),.vtt-ficha-barra-nova :is(.vtt-ficha-temas-toggle,.vtt-rolagens-botao-historico){padding:.25rem .45rem;font-size:.72rem; min-height:44px;}
+  .vtt-temas-dialogo .vtt-temas-grade{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+.vtt-temas-dialogo .vtt-tema-cartao { --amostra:var(--previa); }
+.vtt-ficha-barra-nova .vtt-ficha-temas-toggle { box-shadow:none!important; }
+.vtt-ficha-barra-nova .vtt-ficha-temas-toggle[aria-pressed="true"]:not(:hover) { background:transparent; }
+
+/* Isolamento por ficha: o cache do Next guarda páginas antigas ocultas no DOM.
+ * Uma seleção via body:has() continuaria ativa mesmo com a ficha invisível. */
+.vtt-ficha:has(> .vtt-fundo-ficha) {
+  isolation:isolate; background:transparent !important;
+}
+.vtt-ficha > .vtt-fundo-ficha {
+  position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+  --vtt-fundo-veladura:linear-gradient(90deg,#08070a32,#08070a69 40%,#08070a62 60%,#08070a32);
+  background:var(--vtt-fundo-veladura), var(--vtt-fundo-ficha) center/cover no-repeat, #151217;
+}
+.vtt-ficha > .vtt-fundo-ficha[data-fundo="dourado"] { --vtt-fundo-ficha:url("/imgs/fundos-ficha/dourado.webp"); }
+.vtt-ficha > .vtt-fundo-ficha[data-fundo="oceano"] { --vtt-fundo-ficha:url("/imgs/fundos-ficha/oceano.webp"); }
+.vtt-ficha > .vtt-fundo-ficha[data-fundo="ametista"] { --vtt-fundo-ficha:url("/imgs/fundos-ficha/ametista.webp"); }
+.vtt-ficha > .vtt-fundo-ficha[data-fundo="esmeralda"] { --vtt-fundo-ficha:url("/imgs/fundos-ficha/esmeralda.webp"); }
+.vtt-ficha > .vtt-fundo-ficha[data-fundo="carmesim"] { --vtt-fundo-ficha:url("/imgs/fundos-ficha/carmesim.webp"); }
+.vtt-ficha > .vtt-fundo-ficha[data-fundo="yacidia-brasa"] { --vtt-fundo-ficha:url("/imgs/fundos-ficha/yacidia-brasa.webp"); }
+.vtt-ficha > .vtt-fundo-ficha[data-fundo="amazonia"] { --vtt-fundo-ficha:url("/imgs/fundos-ficha/amazonia.webp"); }
+.vtt-ficha > .vtt-fundo-ficha[data-fundo="yacidia"] { --vtt-fundo-ficha:url("/imgs/fundos-ficha/yacidia.webp"); }
+.vtt-ficha > .vtt-fundo-ficha[data-fundo="brasa"] { --vtt-fundo-ficha:url("/imgs/fundos-ficha/brasa.webp"); }
+
+.vtt-fundo-ficha video {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;
+  pointer-events:none;
+}
+/* O próprio poster já contém a veladura; só o vídeo recebe a camada extra. */
+.vtt-fundo-ficha:has(> video)::after {
+  content:""; position:absolute; inset:0; background:var(--vtt-fundo-veladura);
+}
+@media(prefers-reduced-motion:reduce) {
+  .vtt-fundo-ficha video,.vtt-fundo-ficha::after { display:none; }
+}

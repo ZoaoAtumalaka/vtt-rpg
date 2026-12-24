@@ -20,7 +20,7 @@ function Referencias({ itens }: { itens: readonly string[] }) {
   return (
     <ul className="mt-2 flex flex-wrap gap-2">
       {itens.map((item) => (
-        <li key={item} className="rounded-md bg-zinc-800 px-2 py-1 text-sm text-zinc-100">
+        <li key={item} className="vtt-guia-referencia rounded-md bg-zinc-800 px-2 py-1 text-sm text-zinc-100">
           {item}
         </li>
       ))}

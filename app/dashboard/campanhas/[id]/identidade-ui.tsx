@@ -1,4 +1,5 @@
 "use client";
+import CampoImagem from "@/app/_compartilhado/recorte-imagem";
 import { useActionState, useRef, useState, startTransition } from "react";
 import { comprimirArteCampanha } from "@/lib/comprimir-arte-campanha";
 import { salvarIdentidade, salvarNpc } from "./identidade-actions";
@@ -16,10 +17,10 @@ export function IdentidadeCampanha({id,capa,fundo,capaId,fundoId}:{id:string;cap
       finally{bloqueio.current=false;setComprimindo(false);}
     }}>
       <label>Capa (URL HTTPS)<input type="url" name="capaUrl" placeholder="https://..." defaultValue={capa||""} maxLength={2048}/></label>
-      <label>Ou enviar capa<input type="file" name="capaArquivo" accept="image/jpeg,image/png,image/webp"/></label>
+      <label>Ou enviar capa<CampoImagem name="capaArquivo" proporcao={16/9} limiteMB={15} rotulo="Enquadrar capa"/></label>
       {capaId&&<label><span><input type="checkbox" name="removerCapa"/> Remover capa enviada</span></label>}
       <label>Fundo (URL HTTPS)<input type="url" name="fundoUrl" placeholder="https://..." defaultValue={fundo||""} maxLength={2048}/></label>
-      <label>Ou enviar fundo<input type="file" name="fundoArquivo" accept="image/jpeg,image/png,image/webp"/></label>
+      <label>Ou enviar fundo<CampoImagem name="fundoArquivo" proporcao={16/9} limiteMB={15} rotulo="Enquadrar fundo"/></label>
       {fundoId&&<label><span><input type="checkbox" name="removerFundo"/> Remover fundo enviado</span></label>}
       <button className="vtt-campanha-primario" disabled={pendente||comprimindo}>{comprimindo?"Preparando imagens…":"Salvar identidade"}</button>
       {erro&&<p role="alert">{erro}</p>}
