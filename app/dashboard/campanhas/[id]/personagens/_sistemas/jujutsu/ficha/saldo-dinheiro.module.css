@@ -1,0 +1,40 @@
+/* Mesmo cartão dourado e bolsa de moedas das Patacas de Yacidia. */
+.saldo {
+  position: relative; display: flex; align-items: center; gap: .75rem;
+  padding: .9rem 2.5rem .9rem .8rem; margin-bottom: .65rem;
+  border: 1px solid #c39647; border-radius: .65rem;
+  background: radial-gradient(ellipse at 10% 50%, #98632865, transparent 80%), var(--ficha-base, #201a15);
+  color: #ffda85; min-width: 0;
+}
+.saldo > svg { width: 3.15rem; height: 3.15rem; flex: none; filter: drop-shadow(0 3px 6px #0007); }
+.saldo > div { display: grid; gap: .2rem; min-width: 0; }
+.saldo small { font-size: .75rem; color: #e4c58b; }
+.saldo strong { font-size: 1.6rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
+.saldo .menu {
+  position: absolute; top: .42rem; right: .42rem; display: grid; place-items: center;
+  width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0;
+  background: #b8852925; border: 1px solid #a47b36; color: #ffdc85;
+  border-radius: .4rem; cursor: pointer;
+}
+.menu svg { width: 1rem; height: 1rem; }
+.dialogo {
+  position: fixed; inset: 0; margin: auto; width: min(25rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem); overflow: auto; padding: 1.15rem;
+  border: 1px solid var(--ficha-borda, #806745); border-radius: .85rem;
+  background: var(--ficha-base, #201a15); color: var(--ficha-texto, #f6efe5); box-shadow: 0 20px 70px #0009;
+}
+.dialogo:not([open]) { display: none; }
+.dialogo::backdrop { background: #090706b8; backdrop-filter: blur(4px); }
+.dialogo header { display: flex; align-items: center; gap: .65rem; color: #ffdc85; margin-bottom: 1rem; }
+.dialogo header svg { width: 2rem; height: 2rem; flex: none; }
+.dialogo h2 { font-size: 1.05rem; font-weight: 750; margin: 0; }
+.dialogo form, .dialogo label { display: grid; gap: .85rem; }
+.dialogo label { gap: .35rem; font-size: .85rem; }
+.dialogo input { min-width: 0; width: 100%; padding: .65rem; background: #09080765; color: inherit; border: 1px solid var(--ficha-borda, #806745); border-radius: .45rem; font: inherit; font-size: 1.3rem; font-variant-numeric: tabular-nums; color-scheme: dark; }
+.acoes { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+.acoes button { min-height: 2.75rem; padding: .5rem .65rem; border: 1px solid var(--ficha-borda, #806745); border-radius: .48rem; background: var(--ficha-elevado, #2b241c); color: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.acoes button[type="submit"] { background: var(--vtt-acento, #e9b53e); color: var(--ficha-cor-botao, #21170c); border-color: transparent; }
+.acoes button:disabled { opacity: .48; cursor: not-allowed; }
+.erro { color: #fda4af; font-size: .85rem; }
+.saldo button:focus-visible, .dialogo :is(button, input):focus-visible { outline: 2px solid #ffdc85; outline-offset: 2px; }
+@media (pointer: coarse) { .saldo { padding-right: 3.35rem; } .saldo .menu { width: 2.75rem; height: 2.75rem; } }

@@ -31,6 +31,7 @@ import DestinoPersonagem from "../../../_compartilhado/destino-personagem";
 import FormularioDetalhes from "./formulario-detalhes";
 import FormularioEditarNome from "./formulario-editar-nome";
 import InventarioPersonagem from "./inventario-personagem";
+import { lerSaldoDinheiro } from "./dinheiro-jujutsu";
 import { calcularCombate, lerAjustesCombate } from "./combate-jujutsu";
 import PainelCombate from "./painel-combate";
 import { AtributosDoNucleo, EscolherTalentoCoringa, NomeDoNucleo } from "./formulario-nucleo";
@@ -686,6 +687,7 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
               campanhaId={campanhaId}
               personagemId={personagem.id}
               itens={itensInventario}
+              dinheiro={lerSaldoDinheiro(dadosFicha)}
               versao={versaoInventario}
               capacidade={capacidade}
             />

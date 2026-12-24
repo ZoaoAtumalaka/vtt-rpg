@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { totalEspacos, validarItensInventario, type ItemInventario } from "../criacao/equipamentos-jujutsu";
 import { salvarInventarioPersonagem } from "./inventario-actions";
+import SaldoDinheiro from "./saldo-dinheiro";
 import PainelRecolhivel from "../../../_compartilhado/painel-recolhivel";
 
 type Linha = Omit<ItemInventario, "quantidade" | "espacos"> & {
@@ -17,6 +18,7 @@ type Props = {
   itens: ItemInventario[];
   versao: number;
   capacidade: number | null;
+  dinheiro: { saldo: number; versao: number };
 };
 
 const formatar = new Intl.NumberFormat("pt-BR");
@@ -36,7 +38,7 @@ function prepararItens(linhas: Linha[]) {
 }
 
 export default function InventarioPersonagem({
-  campanhaId, personagemId, itens, versao, capacidade,
+  campanhaId, personagemId, itens, versao, capacidade, dinheiro,
 }: Props) {
   const [linhas, setLinhas] = useState<Linha[]>(() =>
     itens.map((item) => ({
@@ -139,6 +141,7 @@ export default function InventarioPersonagem({
 
   return (
     <PainelRecolhivel titulo="Inventário" className="vtt-ficha-inventario">
+      <SaldoDinheiro key={`${dinheiro.versao}-${dinheiro.saldo}`} campanhaId={campanhaId} personagemId={personagemId} {...dinheiro} />
       <div className="vtt-inventario-barra">
         <input type="search" aria-label="Filtrar itens" placeholder="Filtrar itens"
           className="vtt-inventario-campo" value={busca} onChange={evento => setBusca(evento.target.value)} />
