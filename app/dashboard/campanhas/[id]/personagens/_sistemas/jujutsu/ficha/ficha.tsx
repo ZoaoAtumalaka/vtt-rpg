@@ -319,7 +319,7 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
             Voltar à campanha
           </Link>
           <HistoricoTestes />
-          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-voltar" download>Exportar ficha</a>
+          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-voltar vtt-ficha-exportar" download>Exportar ficha</a>
         </div>
         {fichaJujutsu && <TemaFicha personagemId={personagem.id} />}
         {(abaFeiticeiro || abaTecnica) && (
@@ -334,52 +334,54 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
 
       <div className={layoutEmPaineis ? "vtt-ficha-paineis" : undefined}>
         <div className={layoutEmPaineis ? "vtt-ficha-resumo" : undefined}>
-          {layoutEmPaineis && retratoUrl && (
-            <figure className="vtt-ficha-retrato-painel">
-              <Image
-                src={retratoUrl}
-                alt={`Retrato de ${personagem.nome}`}
-                fill
-                sizes="(max-width: 54rem) 100vw, 256px"
-                unoptimized
-              />
-            </figure>
-          )}
-          <header className={`vtt-auth-cartao vtt-ficha-cabecalho${modoEdicao ? " vtt-ficha-cabecalho-edicao" : ""}`}>
-            <div className="vtt-ficha-apresentacao min-w-0">
-              <h1 className="text-3xl font-bold">{personagem.nome}</h1>
-              {campanha.encerradaEm && (
-                <p className="mt-2 text-sm font-semibold text-[#ffe0a1]">Campanha encerrada</p>
-              )}
-              {morto && (
-                <p className="mt-2 inline-flex rounded-md bg-rose-950 px-2 py-1 text-sm font-semibold text-rose-100">
-                  Morto
-                </p>
-              )}
-              <p className="vtt-ficha-contexto">{campanha.nome} · {campanha.sistema}</p>
-            </div>
-
-            {fichaJujutsu && (
-              <dl className="vtt-ficha-identidade">
-                <div><dt>Origem</dt><dd>{origem?.nome ?? "—"}</dd></div>
-                <div><dt>Espécie</dt><dd>{especie?.nome ?? "—"}</dd></div>
-                <div><dt>Estilo</dt><dd>{estilo?.nome ?? "—"}</dd></div>
-                {peculiaridade && <div><dt>Peculiaridade</dt><dd>{peculiaridade.nome}</dd></div>}
-              </dl>
-            )}
-
-            {layoutEmPaineis && (
-              <div className="vtt-ficha-progressao">
-                <ProgressaoPersonagem
-                  key={personagem.id}
-                  campanhaId={campanhaId}
-                  personagemId={personagem.id}
-                  contexto={contexto}
-                  podeRemoverExp={campanha.mestreId === usuarioId}
+          <div className="vtt-ficha-identificacao">
+            {layoutEmPaineis && retratoUrl && (
+              <figure className="vtt-ficha-retrato-painel vtt-ficha-foto">
+                <Image
+                  src={retratoUrl}
+                  alt={`Retrato de ${personagem.nome}`}
+                  fill
+                  sizes="(max-width: 54rem) 100vw, 256px"
+                  unoptimized
                 />
-              </div>
+              </figure>
             )}
-          </header>
+            <header className={`vtt-auth-cartao vtt-ficha-cabecalho${modoEdicao ? " vtt-ficha-cabecalho-edicao" : ""}`}>
+              <div className="vtt-ficha-apresentacao min-w-0">
+                <h1 className="text-3xl font-bold">{personagem.nome}</h1>
+                {campanha.encerradaEm && (
+                  <p className="mt-2 text-sm font-semibold text-[#ffe0a1]">Campanha encerrada</p>
+                )}
+                {morto && (
+                  <p className="mt-2 inline-flex rounded-md bg-rose-950 px-2 py-1 text-sm font-semibold text-rose-100">
+                    Morto
+                  </p>
+                )}
+                <p className="vtt-ficha-contexto">{campanha.nome} · {campanha.sistema}</p>
+              </div>
+
+              {fichaJujutsu && (
+                <dl className="vtt-ficha-identidade">
+                  <div><dt>Origem</dt><dd>{origem?.nome ?? "—"}</dd></div>
+                  <div><dt>Espécie</dt><dd>{especie?.nome ?? "—"}</dd></div>
+                  <div><dt>Estilo</dt><dd>{estilo?.nome ?? "—"}</dd></div>
+                  {peculiaridade && <div><dt>Peculiaridade</dt><dd>{peculiaridade.nome}</dd></div>}
+                </dl>
+              )}
+
+              {layoutEmPaineis && (
+                <div className="vtt-ficha-progressao">
+                  <ProgressaoPersonagem
+                    key={personagem.id}
+                    campanhaId={campanhaId}
+                    personagemId={personagem.id}
+                    contexto={contexto}
+                    podeRemoverExp={campanha.mestreId === usuarioId}
+                  />
+                </div>
+              )}
+            </header>
+          </div>
 
           {layoutEmPaineis && (
             <div className="vtt-ficha-painel vtt-ficha-recursos-painel">

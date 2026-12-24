@@ -1,4 +1,6 @@
 /* Densidade da ficha aberta. As telas de edição mantêm seus próprios espaçamentos. */
+/* No desktop o retrato e o cabeçalho continuam como dois cartões independentes. */
+.vtt-ficha-identificacao { display: contents }
 .vtt-ficha.vtt-ficha-ampla {
   width: 100%;
   padding: .65rem clamp(.65rem, 1.15vw, 1.4rem) 2.5rem;
@@ -397,73 +399,153 @@
       max(1.5rem, env(safe-area-inset-bottom));
   }
 
-  .vtt-ficha-ampla .vtt-ficha-barra {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 .45rem;
-    margin-bottom: .65rem;
+  /* Cada ação possui a própria célula. Também funciona sem botão Editar. */
+  .vtt-ficha .vtt-ficha-barra {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: .42rem;
+    margin-bottom: .7rem;
   }
-  .vtt-ficha-ampla .vtt-ficha-barra > div:first-child { display: contents }
-  .vtt-ficha-ampla .vtt-ficha-barra .vtt-ficha-voltar {
+  .vtt-ficha .vtt-ficha-barra > div:first-child { display: contents }
+  .vtt-ficha .vtt-ficha-barra .vtt-ficha-voltar {
     grid-area: 1 / 1;
-    justify-self: start;
-    padding-inline: .2rem;
-    min-height: 2.55rem;
-    font-size: .83rem;
+    justify-self: stretch;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: .4rem .45rem;
+    line-height: 1.25;
+    font: 600 .78rem/1.25 system-ui, sans-serif;
+    text-decoration: none;
+    overflow-wrap: break-word;
   }
-  .vtt-ficha-ampla .vtt-ficha-barra .vtt-ficha-acao-editar {
+  .vtt-ficha .vtt-ficha-barra .vtt-ficha-exportar {
     grid-area: 1 / 2;
-    align-self: center;
-    min-height: 2.25rem;
-    padding: .2rem .63rem;
-    font-size: .78rem;
+    justify-content: center;
+    border: 1px solid var(--ficha-borda, #675138);
+    border-radius: .55rem;
+    background: var(--ficha-base, #201a15);
+    text-align: center;
   }
-  .vtt-ficha-ampla .vtt-ficha-barra .vtt-rolagens-controles {
-    grid-area: 2 / 1;
-    gap: .32rem;
+  .vtt-ficha .vtt-ficha-barra .vtt-ficha-acao-editar {
+    grid-area: 1 / 3;
+    justify-self: stretch;
+    min-height: 2.75rem;
+    padding: .35rem .7rem;
+    font: 700 .8rem/1.2 system-ui, sans-serif;
+    white-space: normal;
   }
-  .vtt-ficha-ampla .vtt-ficha-barra > .vtt-ficha-temas {
-    grid-area: 2 / 2;
-    justify-self: end;
+  .vtt-ficha .vtt-ficha-barra .vtt-rolagens-controles {
+    grid-area: 2 / 1 / 3 / 3;
+    min-width: 0;
+    gap: .35rem;
   }
-  .vtt-ficha-ampla .vtt-ficha-barra :is(.vtt-rolagens-botao-historico, .vtt-ficha-temas-toggle) {
-    min-height: 2.65rem;
-    padding: .28rem .44rem;
-    gap: .28rem;
-    font: 650 .73rem/1.2 system-ui, sans-serif;
+  .vtt-ficha .vtt-ficha-barra > .vtt-ficha-temas {
+    grid-area: 2 / 3;
+    justify-self: stretch;
+    align-self: start;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .vtt-ficha-ampla .vtt-ficha-barra .vtt-rolagens-botao-historico svg { flex: 0 0 13px; width: 13px }
-  .vtt-ficha-ampla .vtt-ficha-temas-trilho {
-    inset-inline: auto 0;
-    width: min(19rem, calc(100vw - 2 * var(--ficha-mobile-margem)));
+  .vtt-ficha .vtt-ficha-barra :is(.vtt-rolagens-botao-historico, .vtt-ficha-temas-toggle, .vtt-rolagens-modo) {
+    min-height: 2.75rem;
+    padding: .35rem .5rem;
+    gap: .3rem;
+    font: 650 .76rem/1.25 system-ui, sans-serif;
   }
-  .vtt-ficha-ampla .vtt-ficha-temas-opcoes { width: 100%; justify-content: flex-end }
+  .vtt-ficha .vtt-ficha-barra .vtt-ficha-temas-toggle {
+    width: 100%;
+    margin: 0;
+  }
+  .vtt-ficha .vtt-ficha-barra .vtt-rolagens-botao-historico svg { flex: 0 0 13px; width: 13px }
+  .vtt-ficha .vtt-ficha-temas-trilho {
+    grid-column: 1;
+    inset: calc(100% + .35rem) 0 auto auto;
+    width: min(19rem, calc(100vw - 2rem));
+    z-index: 70;
+  }
+  .vtt-ficha .vtt-ficha-temas-opcoes { width: 100%; justify-content: flex-end }
 
+  /* Um cartão só, com foto quadrada + nome na primeira linha.
+     A identidade e a progressão usam a largura inteira. */
   .vtt-ficha-ampla .vtt-ficha-paineis .vtt-ficha-resumo {
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: .48rem;
+    gap: .55rem;
   }
-  .vtt-ficha-ampla .vtt-ficha-resumo:has(> .vtt-ficha-retrato-painel) {
-    grid-template-columns: clamp(4.65rem, 23vw, 8rem) minmax(0, 1fr);
+  .vtt-ficha-ampla .vtt-ficha-identificacao {
+    display: grid;
+    grid-template-columns: clamp(4.5rem, 22vw, 7rem) minmax(0, 1fr);
+    gap: .65rem;
+    align-items: center;
+    min-width: 0;
+    padding: .7rem;
+    border: 1px solid var(--ficha-borda, #6d5439);
+    border-radius: .85rem;
+    background: linear-gradient(145deg, var(--ficha-papel, #38291b), var(--ficha-base, #211b15));
   }
-  .vtt-ficha-ampla .vtt-ficha-retrato-painel {
-    aspect-ratio: auto;
-    min-height: min(31vw, 8rem);
+  .vtt-ficha-ampla .vtt-ficha-identificacao > .vtt-ficha-cabecalho { display: contents }
+  .vtt-ficha-ampla .vtt-ficha-identificacao .vtt-ficha-cabecalho > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .vtt-ficha-ampla .vtt-ficha-identificacao:has(> .vtt-ficha-foto) .vtt-ficha-apresentacao {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .vtt-ficha-ampla .vtt-ficha-identificacao > .vtt-ficha-foto {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    align-self: start;
+  }
+  .vtt-ficha-ampla .vtt-ficha-identificacao :is(.vtt-ficha-retrato-painel, .vtt-ficha-foto.vtt-ficha-retrato-painel) {
+    aspect-ratio: 1;
+    min-height: 0;
     max-height: none;
-    align-self: stretch;
-    border-radius: .63rem;
+    align-self: start;
+    border-radius: .6rem;
   }
-  .vtt-ficha-ampla .vtt-ficha-retrato-painel img { object-position: 50% 25% }
-  .vtt-ficha-ampla .vtt-ficha-paineis .vtt-ficha-cabecalho { gap: .38rem; padding: .6rem }
-  .vtt-ficha-ampla .vtt-ficha-paineis .vtt-ficha-cabecalho h1 { font-size: clamp(1rem, 4vw, 1.25rem) }
-  .vtt-ficha-ampla .vtt-ficha-paineis .vtt-ficha-contexto { font-size: .7rem; margin-top: .18rem }
+  .vtt-ficha-ampla .vtt-ficha-retrato-painel img { object-position: center }
+  .vtt-ficha-ampla .vtt-ficha-identificacao:has(> .vtt-ficha-foto form) > .vtt-ficha-foto {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .vtt-ficha-ampla .vtt-ficha-identificacao:has(> .vtt-ficha-foto form) .vtt-ficha-apresentacao {
+    grid-column: 1 / -1;
+  }
+  .vtt-ficha-ampla .vtt-ficha-identificacao:has(> .vtt-ficha-foto form) .vtt-ficha-retrato-painel {
+    max-width: 7rem;
+  }
+  .vtt-ficha-ampla .vtt-ficha-paineis .vtt-ficha-identificacao h1 {
+    font-size: clamp(1.05rem, 4.5vw, 1.5rem);
+    line-height: 1.18;
+    overflow-wrap: break-word;
+  }
+  .vtt-ficha-ampla .vtt-ficha-identificacao .vtt-ficha-contexto {
+    font-size: .72rem;
+    line-height: 1.4;
+    margin-top: .3rem;
+    overflow-wrap: break-word;
+  }
   .vtt-ficha-ampla .vtt-ficha-paineis .vtt-ficha-identidade {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.1rem), 1fr));
-    gap: .3rem .4rem;
-    padding-top: .36rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .35rem .65rem;
+    margin: 0;
+    padding-top: .6rem;
+    font-family: system-ui, sans-serif;
   }
-  .vtt-ficha-ampla .vtt-ficha-identidade dd { font-size: .74rem }
-  .vtt-ficha-ampla .vtt-ficha-progressao > div > div:first-child button { min-height: 2.05rem }
-
+  .vtt-ficha-ampla .vtt-ficha-identidade > div { min-width: 0 }
+  .vtt-ficha-ampla .vtt-ficha-identidade dt { font-size: .71rem; line-height: 1.3 }
+  .vtt-ficha-ampla .vtt-ficha-identidade dd {
+    font-size: .83rem;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .vtt-ficha-ampla .vtt-ficha-progressao > div > div:first-child {
+    flex-wrap: wrap;
+    gap: .4rem;
+  }
+  .vtt-ficha-ampla .vtt-ficha-progressao > div > div:first-child button { min-height: 2.75rem }
   .vtt-ficha-ampla .vtt-ficha-paineis .vtt-ficha-recursos-painel {
     grid-column: 1 / -1;
     padding: .62rem;
@@ -473,22 +555,46 @@
     gap: .36rem;
   }
   .vtt-ficha-ampla .vtt-ficha-paineis .vtt-ficha-recurso {
-    grid-template-columns: clamp(4.8rem, 23vw, 8.5rem) minmax(0, 1fr);
-    grid-template-rows: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
     align-items: center;
-    gap: .45rem;
-    padding: .24rem .38rem;
-    border-color: color-mix(in srgb, var(--tom-recurso) 20%, transparent);
+    gap: .25rem;
+    padding: .35rem .45rem;
+    border-color: color-mix(in srgb, var(--tom-recurso) 28%, transparent);
   }
   .vtt-ficha-ampla .vtt-ficha-recurso-titulo {
-    display: grid;
-    gap: .05rem;
-    font: .69rem/1.16 system-ui, sans-serif;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .15rem .4rem;
+    font: .73rem/1.2 system-ui, sans-serif;
+    overflow-wrap: break-word;
   }
-  .vtt-ficha-ampla .vtt-ficha-recurso-titulo strong { font-size: .76rem }
-  .vtt-ficha-ampla .vtt-ficha-recurso-controles { min-height: 2.6rem; padding: .08rem }
-  .vtt-ficha-ampla .vtt-ficha-recurso-botao { min-width: 2.6rem; min-height: 2.5rem }
-  .vtt-ficha-ampla .vtt-ficha-recurso-valor { font-size: .9rem }
+  .vtt-ficha-ampla .vtt-ficha-recurso-titulo strong { font-size: .82rem }
+  .vtt-ficha-ampla .vtt-ficha-recurso-controles { min-height: 2.95rem; padding: .08rem; gap: .22rem }
+  .vtt-ficha-ampla .vtt-ficha-recurso-botao { min-width: 2.75rem; min-height: 2.75rem }
+  .vtt-ficha-ampla .vtt-ficha-recurso-valor { font-size: .95rem }
+  .vtt-ficha-ampla .vtt-ficha-recursos-painel .vtt-ficha-botao-modal {
+    min-height: 2.75rem;
+    width: 100%;
+    justify-content: center;
+    margin-block: .35rem;
+  }
+  /* Reserva espaço de rolagem para o dado flutuante não cobrir o último item. */
+  .vtt-ficha.vtt-ficha-ampla:has(.vtt-dados-flutuante) {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  .vtt-ficha .vtt-dados-flutuante {
+    left: auto;
+    right: max(.75rem, env(safe-area-inset-right));
+    bottom: max(.75rem, env(safe-area-inset-bottom));
+    transform: none;
+  }
+  .vtt-ficha .vtt-dados-flutuante .vtt-dados-seletor { left: auto; right: 0; transform: none; width: min(20rem, calc(100vw - 1.5rem)); }
+  .vtt-ficha .vtt-dados-flutuante .vtt-dados-abrir {
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
 
   .vtt-ficha-ampla .vtt-ficha-centro > .vtt-ficha-abas {
     position: sticky;
@@ -500,9 +606,9 @@
     box-shadow: 0 5px 18px #0006;
   }
   .vtt-ficha-ampla .vtt-ficha-paineis .vtt-ficha-aba {
-    min-height: 2.6rem;
-    padding: .28rem .24rem;
-    font: 650 .75rem/1.2 system-ui, sans-serif;
+    min-height: 2.75rem;
+    padding: .35rem .4rem;
+    font: 650 .79rem/1.25 system-ui, sans-serif;
   }
   .vtt-ficha-ampla .vtt-ficha-recolhivel-resumo { min-height: 2.55rem }
   .vtt-ficha-ampla .vtt-rolagens-pericia {
@@ -522,7 +628,11 @@
     .vtt-ficha-modal select, .vtt-ficha-inventario input, .vtt-ficha-inventario textarea) { font-size: 1rem }
 }
 
-@media (375px <= width < 54rem) {
+@media (width < 40rem) {
+  .vtt-ficha-ampla .vtt-ficha-centro > .vtt-ficha-abas > :last-child:nth-child(odd) { grid-column: 1 / -1 }
+  .vtt-ficha-ampla .vtt-ficha-centro > .vtt-ficha-abas:has(> :nth-child(5)) { position: static }
+}
+@media (40rem <= width < 54rem) {
   .vtt-ficha-ampla .vtt-ficha-centro > .vtt-ficha-abas { grid-template-columns: repeat(4, minmax(0, 1fr)) }
   .vtt-ficha-ampla .vtt-ficha-centro > .vtt-ficha-abas:not(:has(> :nth-child(4))),
   .vtt-ficha-ampla .vtt-ficha-centro > .vtt-ficha-abas:has(> :nth-child(5)) {
@@ -531,5 +641,8 @@
 }
 
 @media (width < 350px) {
-  .vtt-ficha-ampla .vtt-ficha-barra .vtt-rolagens-seta-historico { display: none }
+  .vtt-ficha .vtt-ficha-barra { gap: .3rem }
+  .vtt-ficha .vtt-ficha-barra .vtt-ficha-voltar { font-size: .73rem; padding-inline: .25rem }
+  .vtt-ficha .vtt-ficha-barra .vtt-ficha-acao-editar { padding-inline: .45rem }
+  .vtt-ficha .vtt-ficha-barra .vtt-rolagens-seta-historico { display: none }
 }

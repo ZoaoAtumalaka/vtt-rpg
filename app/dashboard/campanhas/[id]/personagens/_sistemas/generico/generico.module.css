@@ -202,3 +202,33 @@
 .blocoArrastavel { min-width:0; }
 .blocoArrastavel button[draggable=true] { cursor:grab; }
 .blocoArrastavel button[draggable=true]:active { cursor:grabbing; }
+
+@media (width < 54rem) {
+  .pagina:global(.vtt-ficha):global(.vtt-ficha-ampla) {
+    padding: .65rem clamp(.55rem, 2.5vw, .95rem) calc(5rem + env(safe-area-inset-bottom));
+  }
+  .barraTopo { align-items:stretch; gap:.4rem; }
+  .barraTopo > :is(button, .botao, :global(.vtt-ficha-voltar)) {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:2.75rem;
+    min-width:0;
+    text-align:center;
+    font:600 .78rem/1.25 system-ui,sans-serif;
+  }
+  .barraTopo > :is(button,.botao) { flex:1 1 auto; }
+  .barraTopo .tituloFicha { min-width:0; flex-basis:100%; }
+  .barraTopo :global(.vtt-ficha-temas) { grid-template-columns:minmax(0,1fr); align-self:center; }
+  .barraTopo :global(.vtt-ficha-temas-toggle) { min-height:2.75rem; }
+  .barraTopo :global(.vtt-ficha-temas-trilho) {
+    inset:calc(100% + .3rem) 0 auto auto;
+    grid-column:1;
+    width:min(19rem,calc(100vw - 2rem));
+  }
+  .retrato { width:min(100%,12rem); aspect-ratio:1; justify-self:center; }
+  .barraRecurso { min-height:3rem; }
+  .barraRecurso button { min-width:2.75rem; min-height:2.75rem !important; }
+  .abas button { min-height:2.75rem; }
+  .pagina :is(input:not([type=checkbox],[type=file]),select,textarea) { font-size:1rem; }
+}

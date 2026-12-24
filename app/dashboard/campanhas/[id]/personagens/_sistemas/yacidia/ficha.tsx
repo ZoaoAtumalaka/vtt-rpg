@@ -220,7 +220,7 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
         <div className={styles.atalhos}>
           <Link href={caminhoCampanha} className="vtt-ficha-voltar">Voltar à campanha</Link>
           <HistoricoTestes />
-          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-voltar" download>Exportar ficha</a>
+          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-voltar vtt-ficha-exportar" download>Exportar ficha</a>
         </div>
         <TemaFicha personagemId={personagem.id} sistema="yacidia" />
         {!campanha.encerradaEm && (
@@ -244,28 +244,32 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
       ) : (
         <div className="vtt-ficha-paineis">
           <aside className="vtt-ficha-resumo" aria-label="Retrato, identidade e recursos">
-            <div className={styles.retratoBloco}>
-            <figure className="vtt-ficha-retrato-painel">
-              {retrato ? (
-                <Image src={urlRetrato(campanhaId, personagem.id, retrato)} alt={`Retrato de ${personagem.nome}`}
-                  fill sizes="(max-width: 40rem) 25vw, 256px" unoptimized />
-              ) : <span className={styles.letra} aria-hidden="true">{Array.from(personagem.nome)[0]}</span>}
-            </figure>
-            {linkEdicaoGeral && <EditarRetrato campanhaId={campanhaId} personagemId={personagem.id} versao={versao} temRetrato={!!retrato} />}
+            <div className="vtt-ficha-identificacao">
+              <div className={`${styles.retratoBloco} vtt-ficha-foto`}>
+              <figure className="vtt-ficha-retrato-painel">
+                {retrato ? (
+                  <Image src={urlRetrato(campanhaId, personagem.id, retrato)} alt={`Retrato de ${personagem.nome}`}
+                    fill sizes="(max-width: 40rem) 25vw, 256px" unoptimized />
+                ) : <span className={styles.letra} aria-hidden="true">{Array.from(personagem.nome)[0]}</span>}
+              </figure>
+              {linkEdicaoGeral && <EditarRetrato campanhaId={campanhaId} personagemId={personagem.id} versao={versao} temRetrato={!!retrato} />}
+              </div>
+              <header className="vtt-auth-cartao vtt-ficha-cabecalho">
+                <div className="vtt-ficha-apresentacao min-w-0">
+                  <h1 className="font-bold">{personagem.nome}</h1>
+                  {morto && <p className="text-sm font-semibold text-rose-400">Morto</p>}
+                  <p className="vtt-ficha-contexto">{campanha.nome} · Yacidia RPG</p>
+                  {campanha.encerradaEm && <p>Campanha encerrada</p>}
+                </div>
+                <dl className="vtt-ficha-identidade">
+                  {["Raça", "Classe", "Função", "Antecedente", "Nível"].map(campo => (
+                    <div key={campo}><dt>{campo}</dt><dd>{ficha[campo] || "—"}</dd></div>
+                  ))}
+                </dl>
+                {ficha["Segunda classe"] && <p>Multiclasse: {ficha["Segunda classe"]}</p>}
+                <Link className={styles.xpResumo} href={urlDaAba("progressao")}><BarraProgressao ficha={ficha}/></Link>
+              </header>
             </div>
-            <header className="vtt-auth-cartao vtt-ficha-cabecalho">
-              <h1 className="font-bold">{personagem.nome}</h1>
-              {morto && <p className="text-sm font-semibold text-rose-400">Morto</p>}
-              <p className="vtt-ficha-contexto">{campanha.nome} · Yacidia RPG</p>
-              {campanha.encerradaEm && <p>Campanha encerrada</p>}
-              <dl className="vtt-ficha-identidade">
-                {["Raça", "Classe", "Função", "Antecedente", "Nível"].map(campo => (
-                  <div key={campo}><dt>{campo}</dt><dd>{ficha[campo] || "—"}</dd></div>
-                ))}
-              </dl>
-              {ficha["Segunda classe"] && <p>Multiclasse: {ficha["Segunda classe"]}</p>}
-              <Link className={styles.xpResumo} href={urlDaAba("progressao")}><BarraProgressao ficha={ficha}/></Link>
-            </header>
             <section className="vtt-ficha-painel vtt-ficha-recursos-painel">
               <h2>Recursos</h2>
               <div className={`vtt-ficha-recursos ${styles.recursos}`}>

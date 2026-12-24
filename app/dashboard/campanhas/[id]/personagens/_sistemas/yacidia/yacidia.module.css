@@ -503,10 +503,8 @@ details[open] > summary .chevron { transform:rotate(180deg); }
 .vidaEtapa .vidaRolar { justify-self:center; width:min(100%,20rem); margin:0; }
 @media (prefers-reduced-motion: reduce) { .vidaDados[data-rolando="true"] .vidaFace { animation:none; } }
 @media (max-width:40rem) {
-  .pagina:global(.vtt-ficha-ampla) :global(.vtt-ficha-resumo):has(> .retratoBloco) { grid-template-columns:clamp(5.1rem,24vw,8.5rem) minmax(0,1fr); }
   .retratoBloco { min-width:0; }
-  .retratoBloco:has(.editarRetrato form) { grid-column:1 / -1; }
-  .retratoBloco:has(.editarRetrato form) + :global(.vtt-ficha-cabecalho) { grid-column:1 / -1; }
+  .retratoBloco .editarRetrato > button { min-height:2.75rem; padding:.25rem; font:600 .72rem/1.2 system-ui,sans-serif; }
   .gradeDupla { grid-template-columns:minmax(0,1fr); }
   .magiaDialogo { padding:.75rem; }
   .magiaGrupo { padding:.7rem; }
@@ -863,3 +861,18 @@ button.vidaRolar:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; }
   background:linear-gradient(110deg,var(--fundo-barra),color-mix(in srgb,var(--fundo-barra) 60%,#131211));
 }
 .recursos [data-sem-limite="true"] .recursoValor { color:var(--tom-recurso); }
+
+/* No celular, nomes das cinco abas cabem em duas colunas. */
+@media (width < 40rem) {
+  .pagina :global(.vtt-ficha-centro) > .abas:global(.vtt-ficha-abas) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pagina :global(.vtt-ficha-centro) > .abas:global(.vtt-ficha-abas) > :last-child:nth-child(odd) { grid-column:1 / -1; }
+}
+
+@media (width < 54rem) {
+  .pagina:global(.vtt-ficha-ampla) {
+    padding-inline:clamp(.55rem,2.5vw,.95rem);
+    padding-bottom:calc(5rem + env(safe-area-inset-bottom));
+  }
+  .pagina:global(.vtt-ficha-ampla) :global(.vtt-ficha-paineis),
+  .pagina:global(.vtt-ficha-ampla) :global(.vtt-ficha-resumo) { gap:.55rem; }
+}
