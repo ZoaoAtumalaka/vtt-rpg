@@ -18,7 +18,7 @@ import DestinoPersonagem from "../../_compartilhado/destino-personagem";
 import PainelRecolhivel from "../../_compartilhado/painel-recolhivel";
 import TemaFicha from "../../_compartilhado/tema-ficha";
 import { BotaoDado, HistoricoTestes, MesaTestes } from "../../_compartilhado/mesa-testes";
-import { antecedentes, dadosFuncoes, dadosRacas, habilidadesIniciais, resumoMaestrias } from "./catalogo";
+import { antecedentes, dadosFuncoes, dadosRacas, habilidadesIniciais } from "./catalogo";
 import {
   aparenciasAtributo, atributos, bonusFormatado, camposCombate, camposDetalhes, camposTecnica, classes,
   funcoes, legendaTecnica, lerFichaYacidia, modificador, objetoSalvo, pericias, racas,
@@ -122,9 +122,6 @@ function Tecnica({ ficha }: { ficha: DadosFicha }) {
 function Detalhes({ ficha, campanhaId, personagemId, versao, editavel }: {
   ficha: DadosFicha; campanhaId: string; personagemId: string; versao: string; editavel: boolean;
 }) {
-  const antecedente = ficha["Tipo de antecedente"] === "personalizado"
-    ? undefined : antecedentes.find(opcao => opcao.nome === ficha.Antecedente);
-  const proprio = ficha["Tipo de antecedente"] === "personalizado";
   return (
     <section className="vtt-ficha-painel vtt-ficha-texto vtt-ficha-detalhes">
       <h2>Detalhes do personagem</h2>
@@ -132,24 +129,6 @@ function Detalhes({ ficha, campanhaId, personagemId, versao, editavel }: {
         key={JSON.stringify(camposDetalhes.map(campo => ficha[campo] || ""))}
         campanhaId={campanhaId} personagemId={personagemId} versao={versao} ficha={ficha} editavel={editavel}
       />
-      {ficha.Legado && (
-        <PainelRecolhivel titulo="Legado" className="vtt-ficha-detalhe-bloco">
-          <p className={styles.texto}>{ficha.Legado}</p>
-        </PainelRecolhivel>
-      )}
-      {(antecedente || proprio) && (
-        <PainelRecolhivel titulo={`Antecedente · ${ficha.Antecedente}`} className="vtt-ficha-detalhe-bloco">
-          <dl className={styles.narrativa}>
-            <div><dt>Perícias</dt><dd>{proprio
-              ? [ficha["Perícia do antecedente 1"], ficha["Perícia do antecedente 2"]].filter(Boolean).join(", ")
-              : resumoMaestrias(antecedente?.pericias ?? {}) || "—"}</dd></div>
-            <div><dt>Classes compatíveis</dt><dd>{proprio
-              ? [ficha["Classe do antecedente 1"], ficha["Classe do antecedente 2"]].filter(Boolean).join(", ")
-              : antecedente?.classes.join(", ") || "—"}</dd></div>
-            {antecedente?.nota && <div><dt>Benefício</dt><dd>{antecedente.nota}</dd></div>}
-          </dl>
-        </PainelRecolhivel>
-      )}
     </section>
   );
 }
