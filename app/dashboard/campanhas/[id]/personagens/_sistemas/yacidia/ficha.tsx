@@ -119,18 +119,19 @@ function Tecnica({ ficha }: { ficha: DadosFicha }) {
   );
 }
 
-function Detalhes({ ficha }: { ficha: DadosFicha }) {
+function Detalhes({ ficha, campanhaId, personagemId, versao, editavel }: {
+  ficha: DadosFicha; campanhaId: string; personagemId: string; versao: string; editavel: boolean;
+}) {
   const antecedente = ficha["Tipo de antecedente"] === "personalizado"
     ? undefined : antecedentes.find(opcao => opcao.nome === ficha.Antecedente);
   const proprio = ficha["Tipo de antecedente"] === "personalizado";
   return (
     <section className="vtt-ficha-painel vtt-ficha-texto vtt-ficha-detalhes">
       <h2>Detalhes do personagem</h2>
-      {camposDetalhes.map(campo => (
-        <PainelRecolhivel key={campo} titulo={campo} className="vtt-ficha-detalhe-bloco">
-          <p className={styles.texto}>{ficha[campo] || "Ainda não preenchido."}</p>
-        </PainelRecolhivel>
-      ))}
+      <EditarDetalhes
+        key={JSON.stringify(camposDetalhes.map(campo => ficha[campo] || ""))}
+        campanhaId={campanhaId} personagemId={personagemId} versao={versao} ficha={ficha} editavel={editavel}
+      />
       {ficha.Legado && (
         <PainelRecolhivel titulo="Legado" className="vtt-ficha-detalhe-bloco">
           <p className={styles.texto}>{ficha.Legado}</p>
@@ -204,7 +205,7 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
   const urlDaAba = (selecao: Props["aba"]) => selecao === "ficha" ? caminhoFicha : `${caminhoFicha}?aba=${selecao}`;
   const urlEdicao = `${urlDaAba(aba)}${aba === "ficha" ? "?" : "&"}editar=1`;
   const linkEdicaoGeral = campanha.encerradaEm ? undefined : `${caminhoFicha}?editar=1`;
-  const modoEdicao = editar && !campanha.encerradaEm;
+  const modoEdicao = editar && !campanha.encerradaEm && aba !== "detalhes";
   const ficha = lerFichaYacidia(personagem.dados);
   const versaoSalva = objetoSalvo(personagem.dados).yacidiaVersao;
   const versao = typeof versaoSalva === "string" ? versaoSalva : "";
@@ -223,23 +224,19 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
           <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-voltar vtt-ficha-exportar" download>Exportar ficha</a>
         </div>
         <TemaFicha personagemId={personagem.id} sistema="yacidia" />
-        {!campanha.encerradaEm && (
+        {!campanha.encerradaEm && aba !== "detalhes" && (
           <Link className="vtt-inicio-botao vtt-ficha-acao-editar"
             href={modoEdicao ? urlDaAba(aba) : `${urlEdicao}${aba === "tecnica" ? "#tecnica" : ""}`}>
-            {modoEdicao ? "Cancelar edição" : aba === "detalhes" ? "Editar detalhes" : "Editar"}
+            {modoEdicao ? "Cancelar edição" : "Editar"}
           </Link>
         )}
       </div>
 
       {modoEdicao ? (
         <section className="vtt-ficha-painel vtt-ficha-edicao">
-          <h2>{personagem.nome} · {aba === "detalhes" ? "Detalhes" : "Editar ficha"}</h2>
-          {aba === "detalhes" ? (
-            <EditarDetalhes key={versao} campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} />
-          ) : (
-            <FormularioYacidia key={versao} campanhaId={campanhaId} personagemId={personagem.id} nome={personagem.nome}
-              ficha={ficha} versao={versao} abaTecnica={aba === "tecnica"} abaRetorno={aba === "tecnica" || aba === "habilidades" || aba === "progressao" ? aba : undefined} />
-          )}
+          <h2>{personagem.nome} · Editar ficha</h2>
+          <FormularioYacidia key={versao} campanhaId={campanhaId} personagemId={personagem.id} nome={personagem.nome}
+            ficha={ficha} versao={versao} abaTecnica={aba === "tecnica"} abaRetorno={aba === "tecnica" || aba === "habilidades" || aba === "progressao" ? aba : undefined} />
         </section>
       ) : (
         <div className="vtt-ficha-paineis">
@@ -296,7 +293,7 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
                   aria-current={aba === opcao.id ? "page" : undefined}>{opcao.nome}</Link>
               ))}
             </nav>
-            {aba === "tecnica" ? <><Tecnica ficha={ficha}/><PainelMagia campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} editavel={!!linkEdicaoGeral}/></> : aba === "detalhes" ? <Detalhes ficha={ficha}/> : aba === "habilidades" ? <Habilidades ficha={ficha}/> : aba === "progressao" ? <PainelProgressao campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} mestre={mestre} editavel={!!linkEdicaoGeral}/>
+            {aba === "tecnica" ? <><Tecnica ficha={ficha}/><PainelMagia campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} editavel={!!linkEdicaoGeral}/></> : aba === "detalhes" ? <Detalhes ficha={ficha} campanhaId={campanhaId} personagemId={personagem.id} versao={versao} editavel={!!linkEdicaoGeral}/> : aba === "habilidades" ? <Habilidades ficha={ficha}/> : aba === "progressao" ? <PainelProgressao campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} mestre={mestre} editavel={!!linkEdicaoGeral}/>
               : <><AtributosECombate ficha={ficha} linkEditar={linkEdicaoGeral ? `${linkEdicaoGeral}#recursos` : undefined} />{podeRolar&&<PainelTestes campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} mestre={mestre}/>}</>}
           </div>
           <Consulta ficha={ficha} caminhoEdicao={linkEdicaoGeral} campanhaId={campanhaId} personagemId={personagem.id} versao={versao} />

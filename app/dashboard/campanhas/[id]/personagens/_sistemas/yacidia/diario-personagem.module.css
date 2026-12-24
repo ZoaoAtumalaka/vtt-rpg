@@ -1,0 +1,99 @@
+.formulario { display: grid; gap: .8rem; min-width: 0; margin-top: .75rem; }
+.estante { container-type: inline-size; min-width: 0; scroll-margin-top: 1rem; }
+.livro {
+  position: relative; isolation: isolate; perspective: 1500px;
+  margin: 0 .25rem; padding: .45rem .5rem .65rem;
+  min-width: 0; border: 1px solid var(--ficha-borda, #806745);
+  border-radius: .85rem; background: linear-gradient(135deg, var(--ficha-papel, #453124), var(--ficha-base, #201a15));
+  box-shadow: 0 8px 22px #0007, inset 0 0 0 2px #0005;
+}
+.dupla {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-width: 0;
+}
+/* O atributo hidden deve vencer display:grid, sem remover os campos do form. */
+.dupla[hidden] { display: none; }
+.pagina {
+  --papel-claro: #f5e9cd; --papel-escuro: #ded0ac; --tinta: #31261d;
+  position: relative; min-width: 0; min-height: 24rem;
+  display: flex; flex-direction: column; gap: 1.1rem;
+  padding: clamp(.9rem, 3cqi, 2rem) clamp(.9rem, 3cqi, 2rem) 2.6rem;
+  color: var(--tinta);
+  background-color: var(--papel-claro);
+  background-image:
+    radial-gradient(ellipse at 25% 12%, #fff8e15c, transparent 64%),
+    repeating-linear-gradient(97deg, #8b633404 0 1px, transparent 1px 5px),
+    linear-gradient(155deg, var(--papel-claro), var(--papel-escuro));
+  border: 1px solid #948064;
+  box-shadow: 0 3px #b4a17c, 0 5px #d6c7a0, 0 7px #9c8969;
+}
+.esquerda { border-radius: .5rem .15rem .2rem .45rem; box-shadow: inset -15px 0 20px -20px #463016dc, 0 3px #b4a17c, 0 5px #d6c7a0, 0 7px #9c8969; }
+.direita { border-radius: .15rem .5rem .45rem .2rem; box-shadow: inset 15px 0 20px -20px #463016dc, 0 3px #b4a17c, 0 5px #d6c7a0, 0 7px #9c8969; border-left: 0; }
+.livro::after {
+  content: ""; pointer-events: none; position: absolute; z-index: 2;
+  top: .5rem; bottom: .65rem; left: 50%; width: 1.4rem; transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, #5f47261a 37%, #5f472664 49%, #5f472627 60%, transparent);
+}
+.pagina .campo { flex: 1; display: flex; flex-direction: column; gap: .55rem; min-width: 0; }
+.dividida .campo + .campo { border-top: 1px solid #9e875e7a; padding-top: 1rem; }
+.campo label {
+  display: block; font-family: Georgia, "Times New Roman", serif; font-weight: 700;
+  font-size: clamp(1.18rem, 2.5cqi, 1.65rem); line-height: 1.2; letter-spacing: .015em;
+  color: #4b3824; overflow-wrap: anywhere;
+}
+.formulario .pagina textarea {
+  width: 100%; min-width: 0; min-height: 17rem; flex: 1; padding: .45rem .55rem;
+  border: 1px solid #9d855d82; border-radius: .22rem;
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(1.8rem - 1px), #8f75443b calc(1.8rem - 1px) 1.8rem);
+  background-origin: content-box; background-attachment: local;
+  color: #30241b; font-family: Georgia, "Times New Roman", serif;
+  font-size: 1rem; line-height: 1.8rem; resize: vertical; color-scheme: light;
+  overflow-wrap: anywhere; box-shadow: inset 0 1px 4px #7f603712;
+}
+.formulario .dividida textarea { min-height: 7rem; }
+.formulario .pagina textarea::placeholder { color: #775d3d; opacity: .85; font-style: italic; }
+.formulario .pagina textarea:focus-visible { outline: 2px solid #795a2e; outline-offset: 2px; }
+.numero { position: absolute; bottom: .65rem; font-family: Georgia, serif; font-size: .78rem; color: #735c3c; }
+.esquerda .numero { left: 1rem; }
+.direita .numero { right: 1rem; }
+.navegacao { display: flex; align-items: center; justify-content: center; gap: 1rem; padding: 1rem 0 .1rem; }
+.navegacao span { min-width: 5.75rem; text-align: center; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.navegacao button {
+  display: grid; place-items: center; width: 2.8rem; height: 2.8rem;
+  border-radius: .5rem; border: 1px solid var(--ficha-borda, #806745);
+  background: var(--ficha-elevado, #2b241c); color: var(--ficha-titulo, #ffe0a1); cursor: pointer;
+}
+.navegacao button:hover:not(:disabled) { background: var(--vtt-acento, #e9b53e); color: var(--ficha-cor-botao, #21170c); }
+.navegacao button:disabled { opacity: .32; cursor: default; }
+.salvar { justify-self: start; background: var(--vtt-acento, #e9b53e); color: var(--ficha-cor-botao, #21170c); border-radius: .45rem; padding: .65rem 1rem; font-weight: 750; min-height: 2.75rem; cursor: pointer; }
+.salvar:disabled { opacity: .6; cursor: wait; }
+.navegacao button:focus-visible, .salvar:focus-visible { outline: 2px solid var(--vtt-acento, #e9b53e); outline-offset: 3px; }
+.erro { color: #fda4af; }
+
+/* A folha decorativa nunca bloqueia eventos nem o formulário. Apenas 230 ms. */
+.folha {
+  position: absolute; z-index: 3; top: .5rem; bottom: .65rem; left: 50%; right: .5rem;
+  border-radius: .15rem .5rem .5rem .15rem;
+  background: linear-gradient(90deg, #8a755099, #f5e9cde0 20%, #ddc8a1ed 93%, #8c725d85);
+  transform-origin: left center; pointer-events: none; opacity: 0;
+  animation: avancar .23s ease-out both;
+  box-shadow: 5px 3px 20px #31200a59;
+}
+.folha[data-direcao="voltar"] { left: .5rem; right: 50%; transform-origin: right center; animation-name: voltar; border-radius: .5rem .15rem .15rem .5rem; }
+@keyframes avancar { from { transform: rotateY(0); opacity: .89; } 56% { opacity: .74; } to { transform: rotateY(-174deg); opacity: 0; visibility: hidden; } }
+@keyframes voltar { from { transform: rotateY(0); opacity: .89; } 56% { opacity: .74; } to { transform: rotateY(174deg); opacity: 0; visibility: hidden; } }
+
+/* Adaptação pelo espaço efetivo da ficha: inclusive tablets e retratos estreitos. */
+@container (max-width: 39rem) {
+  .livro { margin: 0; padding: .4rem .4rem .6rem; }
+  .dupla { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+  .pagina { min-height: 0; padding: 1rem 1rem 2rem; border: 1px solid #948064; border-radius: .35rem; box-shadow: 0 3px #b4a17c; }
+  .formulario .pagina textarea { min-height: 10rem; height: 10rem; flex: auto; font-size: 1rem; }
+  .formulario .dividida textarea { min-height: 7rem; height: 7rem; }
+  .livro::after { display: none; }
+  .folha, .folha[data-direcao="voltar"] { left: .4rem; right: .4rem; transform-origin: center; animation-name: passarMobile; }
+  .folha[data-direcao="voltar"] { animation-name: recuarMobile; }
+}
+@keyframes passarMobile { from { opacity: .5; transform: translateX(0) scaleX(1); } to { opacity: 0; transform: translateX(-9%) scaleX(.84); visibility: hidden; } }
+@keyframes recuarMobile { from { opacity: .5; transform: translateX(0) scaleX(1); } to { opacity: 0; transform: translateX(9%) scaleX(.84); visibility: hidden; } }
+@media (max-width: 40rem) { .salvar { width: 100%; } .livro { overflow: clip; } }
+@media (prefers-reduced-motion: reduce) { .folha { display: none; animation: none; } }
