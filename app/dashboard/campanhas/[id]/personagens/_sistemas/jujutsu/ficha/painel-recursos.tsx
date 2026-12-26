@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useRef, useState, type ReactNode } from "react";
 
 import JanelaFicha from "../../../_compartilhado/janela-ficha";
 import { ajustarRecursoPersonagem, ajustarRecursosEmLote } from "./recursos-actions";
@@ -20,11 +20,12 @@ type Props = {
   personagemId: string;
   recursos: EstadoDosRecursos;
   restricaoCelestial?: boolean;
+  children?: ReactNode;
 };
 
 const classeBotao = "vtt-ficha-recurso-botao";
 
-export default function PainelRecursos({ campanhaId, personagemId, recursos, restricaoCelestial }: Props) {
+export default function PainelRecursos({ campanhaId, personagemId, recursos, restricaoCelestial, children }: Props) {
   const router = useRouter();
   const fila = useRef<AjusteDeRecurso[]>([]);
   const [erro, setErro] = useState("");
@@ -145,6 +146,7 @@ export default function PainelRecursos({ campanhaId, personagemId, recursos, res
               </div>
             );
           })}
+          {children}
         </div>
 
         <span className="sr-only" role="status">{salvando ? "Salvando recursos" : ""}</span>

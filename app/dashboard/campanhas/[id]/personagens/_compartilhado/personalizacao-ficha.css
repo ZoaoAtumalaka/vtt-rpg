@@ -1,7 +1,7 @@
 /* A faixa pertence à tela inteira; só o conteúdo abaixo recebe margens. */
 main.vtt-ficha.vtt-ficha:has(> .vtt-ficha-barra-nova) {
   box-sizing:border-box; width:100%; max-width:none; min-width:0; margin:0;
-  padding:0 0 calc(4.5rem + env(safe-area-inset-bottom)) !important; border-radius:0 !important;
+  padding:0 0 calc(.6rem + env(safe-area-inset-bottom)) !important; border-radius:0 !important;
 }
 .vtt-ficha-conteudo {
   box-sizing:border-box; width:100%; min-width:0; max-width:84rem;
@@ -12,7 +12,6 @@ main.vtt-ficha.vtt-ficha:has(> .vtt-ficha-barra-nova) {
 }
 @media(width < 54rem) {
   .vtt-ficha-ampla > .vtt-ficha-conteudo { padding-inline:clamp(.55rem,2.5vw,.95rem); }
-  main.vtt-ficha.vtt-ficha:has(> .vtt-ficha-barra-nova) { padding-block-end:calc(5rem + env(safe-area-inset-bottom)) !important; }
 }
 .vtt-historico-curto { display:none }
 .vtt-ficha-barra-nova.vtt-ficha-barra-nova {

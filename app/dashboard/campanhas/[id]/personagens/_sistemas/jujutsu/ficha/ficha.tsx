@@ -38,6 +38,8 @@ import { AtributosDoNucleo, EscolherTalentoCoringa, NomeDoNucleo } from "./formu
 import { calcularTalentoCoringa } from "./talento-coringa";
 import { especieComNucleos, lerNucleos, numerosNucleos } from "./nucleos-jujutsu";
 import PainelRecursos from "./painel-recursos";
+import BarraResiliencia from "./barra-resiliencia";
+import { lerResiliencia } from "./resiliencia-jujutsu";
 import { CondicoesNaFicha } from "../../../../condicoes-ui";
 import { condicoesVazias } from "../../../../condicoes-jujutsu";
 import { lerCondicoesDosPersonagens } from "../../../../condicoes-dados";
@@ -389,7 +391,15 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
                   personagemId={personagem.id}
                   recursos={recursos}
                   restricaoCelestial={contexto.restricaoCelestial}
-                />
+                >
+                  {especie?.id === "humano" && (
+                    <BarraResiliencia
+                      campanhaId={campanhaId}
+                      personagemId={personagem.id}
+                      valor={lerResiliencia(dadosFicha?.resiliencia)}
+                    />
+                  )}
+                </PainelRecursos>
               ) : (
                 <>
                   <h2 className="text-xl font-bold">Recursos</h2>
