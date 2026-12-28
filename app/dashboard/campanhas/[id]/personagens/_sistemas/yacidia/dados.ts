@@ -2,6 +2,7 @@ import { aplicarMaestrias } from "./progressao";
 import { categoriasMagia } from "./magia";
 import { limiteAtributo } from "./status";
 import { antecedentes, dadosClasses, legados } from "./catalogo";
+import { antecedentesExtras, legadosClassicos, maximoDeAntecedentes } from "./multiclasse";
 import { atributos, lerDistribuicao } from "./rolar-atributos";
 import { bonusDaRaca, lerTracosRaciais, prefixoRacial } from "./tracos-raciais";
 
@@ -17,7 +18,7 @@ export const funcoes = ["Combatente", "Tanque", "Suporte"] as const;
 export const classes = Object.keys(dadosClasses) as (keyof typeof dadosClasses)[];
 
 export const pericias = [
-  ["Acrobacia", "Agilidade"],
+  ["Destreza", "Agilidade"],
   ["Alquimia", "Mente"],
   ["Arcanismo", "Mente"],
   ["Atletismo", "Poder"],
@@ -59,7 +60,7 @@ export const tiposTecnica = ["Técnica de assinatura", "Item encantado", "Sem t�
 export const camposTecnica = ["Conceito", "Habilidades", "Limites"] as const;
 export const legendaTecnica = "Nome da técnica ou item";
 export const camposCombate = ["Armadura", "Resistência mágica", "Movimento", "Dano físico", "Dano mágico"] as const;
-export const fatoresSemLimite = ["Fator de motivação", "Fator de desespero"] as const;
+export const fatoresSemLimite = ["Fator de motivação", "Fator de desespero", "Zelo"] as const;
 export const camposRecursos = ["Vida máxima", "Brasa máxima", ...fatoresSemLimite] as const;
 export const recursosComLimite = [
   { nome: "Vida", atual: "Vida atual", maximo: "Vida máxima" },
@@ -135,7 +136,7 @@ export function dadosDoFormulario(formulario: FormData, criacao = false, preverM
     return { erro: "Preencha os cinco atributos com valores inteiros entre -40 e 40." } as const;
   }
 
-  if (!camposRecursos.every(campo => lerNumero(campo, campo === "Vida máxima" ? 1 : 0, campo.startsWith("Fator de ") ? Number.MAX_SAFE_INTEGER : 999999)) ||
+  if (!camposRecursos.every(campo => lerNumero(campo, campo === "Vida máxima" ? 1 : 0, fatoresSemLimite.some(f => f === campo) ? Number.MAX_SAFE_INTEGER : 999999)) ||
       !camposCombate.every(campo => lerNumero(campo, campo.startsWith("Dano") ? -999999 : 0, 999999))) {
     return { erro: "Confira os valores de recursos e combate." } as const;
   }
@@ -162,7 +163,14 @@ export function dadosDoFormulario(formulario: FormData, criacao = false, preverM
     return { erro: "Na criação, uma técnica precisa de 1 a 6.400 de Brasa." } as const;
   }
 
+  const extras = [...new Set(formulario.getAll("antecedenteExtra").map(String))];
   const personalizado = formulario.get("Tipo de antecedente") === "personalizado";
+  if (extras.length > maximoDeAntecedentes - 1 || extras.includes(registros.Antecedente) ||
+      extras.some(nome => !antecedentes.some(a => a.nome === nome))) {
+    return { erro: `Escolha de 1 a ${maximoDeAntecedentes} antecedentes diferentes.` } as const;
+  }
+  if (extras.length && !registros.Antecedente) return { erro: "Escolha o antecedente principal." } as const;
+  registros["Antecedentes extras"] = extras.length ? JSON.stringify(extras) : "";
   registros["Tipo de antecedente"] = personalizado ? "personalizado" : "";
   if (personalizado) {
     if (criacao && !legados.includes(registros.Legado)) return { erro: "Escolha um legado da lista." } as const;
@@ -185,12 +193,13 @@ export function dadosDoFormulario(formulario: FormData, criacao = false, preverM
     }
     const pronto = antecedentes.find(opcao => opcao.nome === registros.Antecedente);
     if (!personalizado && !pronto) return { erro: "Escolha ou crie um antecedente." } as const;
+    if (personalizado) registros["Legado do antecedente próprio"] = registros.Legado;
+    const todos = [...(personalizado ? [] : [pronto]), ...antecedentesExtras(registros).map(n => antecedentes.find(a => a.nome === n))];
     const classe = classes.find(opcao => opcao === registros.Classe);
     const daClasse: Readonly<Record<string, number>> = classe ? dadosClasses[classe].pericias : {};
     for (const [nome] of pericias) {
-      const doAntecedente = personalizado
-        ? Number([registros["Perícia do antecedente 1"], registros["Perícia do antecedente 2"]].includes(nome))
-        : pronto?.pericias[nome] ?? 0;
+      const doAntecedente = todos.reduce((total, item) => total + (item?.pericias[nome] ?? 0),
+        personalizado ? Number([registros["Perícia do antecedente 1"], registros["Perícia do antecedente 2"]].includes(nome)) : 0);
       const bonusLarapio = classe === "Larápio" && nome === "Furtividade" ? 2 : 0;
       const racial = Number(raca === "Karáwara" && registros[prefixoRacial + "Perícia racial"] === nome);
       const nivel = (daClasse[nome] ?? 0) + doAntecedente + bonusLarapio + racial;
@@ -200,9 +209,14 @@ export function dadosDoFormulario(formulario: FormData, criacao = false, preverM
       try { aplicarMaestrias(registros, formulario.getAll("maestriaInicial").map(String), periciasDisponiveis, 2); }
       catch (e) { return { erro: e instanceof Error ? e.message : "Confira as maestrias iniciais." } as const; }
     }
-    if (!personalizado) registros.Legado = pronto?.legado ?? "";
-    const compativeis = personalizado ? [registros["Classe do antecedente 1"], registros["Classe do antecedente 2"]] : pronto?.classes ?? [];
-    if (registros.Legado && classe && !compativeis.includes(classe)) registros.Legado = "Ambicioso";
+    if (classe) {
+      const classicos = legadosClassicos(registros, classe);
+      const escolhido = String(formulario.get("Legado escolhido") || "");
+      const temLegado = personalizado || todos.some(item => item?.legado);
+      registros.Legado = classicos.includes(escolhido) ? escolhido : classicos[0] ?? (temLegado ? "Ambicioso" : "");
+    } else if (!personalizado) {
+      registros.Legado = todos.find(item => item?.legado)?.legado ?? "";
+    }
   }
 
   for (const { nome, atual, maximo } of recursosComLimite) {
@@ -231,6 +245,14 @@ export function lerFichaYacidia(dados: unknown) {
   const normalizada = Object.fromEntries(
     Object.entries(ficha).filter((entrada): entrada is [string, string] => typeof entrada[1] === "string"),
   );
+  // A perícia "Acrobacia" passou a se chamar "Destreza"; fichas antigas mantêm o dado.
+  if (normalizada.Acrobacia !== undefined) {
+    normalizada.Destreza ??= normalizada.Acrobacia;
+    delete normalizada.Acrobacia;
+  }
+  for (const campo of ["Perícia do antecedente 1", "Perícia do antecedente 2", prefixoRacial + "Perícia racial"]) {
+    if (normalizada[campo] === "Acrobacia") normalizada[campo] = "Destreza";
+  }
   if (normalizada["Versão atributos"] !== "2") {
     for (const atributo of atributos) {
       const valor = normalizada[atributo];

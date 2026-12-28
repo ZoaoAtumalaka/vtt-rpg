@@ -4,7 +4,7 @@ import { bonusRecursosDaProgressao, lerProgressao } from "./personagens/_sistema
 import { calcularRecursosJujutsu } from "./personagens/_sistemas/jujutsu/ficha/recursos-jujutsu";
 import { lerFichaYacidia, recursosComLimite } from "./personagens/_sistemas/yacidia/dados";
 
-import { usaFatores } from "./personagens/_sistemas/yacidia/status";
+import { textoClasses } from "./personagens/_sistemas/yacidia/multiclasse";
 
 export function resumirFicha(dados: unknown) {
   const ficha = dados && typeof dados === "object" && !Array.isArray(dados)
@@ -38,7 +38,7 @@ export function resumirFichaYacidia(dados: unknown) {
   const nivel = Number(ficha.Nível);
   return {
     especie: ficha.Raça || undefined,
-    estilo: ficha.Classe || ficha.Função || undefined,
+    estilo: textoClasses(ficha) || ficha.Função || undefined,
     nivel: Number.isInteger(nivel) && nivel > 0 ? nivel : undefined,
     recursos: null,
     restricaoCelestial: false,
@@ -47,8 +47,9 @@ export function resumirFichaYacidia(dados: unknown) {
         id: nome === "Vida" ? "pv" : "pea", nome,
         valor: ficha[maximo] ? `${ficha[atual] || ficha[maximo]}/${ficha[maximo]}` : "—",
       })),
-      ...(usaFatores(ficha) ? [{ id: "motivacao", nome: "Motivação", valor: ficha["Fator de motivação"] || "0" },
-      { id: "desespero", nome: "Desespero", valor: ficha["Fator de desespero"] || "0" }] : []),
+      { id: "motivacao", nome: "Motivação", valor: ficha["Fator de motivação"] || "0" },
+      { id: "desespero", nome: "Desespero", valor: ficha["Fator de desespero"] || "0" },
+      { id: "zelo", nome: "Zelo", valor: ficha.Zelo || "0" },
     ],
   };
 }

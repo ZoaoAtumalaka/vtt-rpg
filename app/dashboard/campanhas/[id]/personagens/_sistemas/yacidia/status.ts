@@ -1,4 +1,5 @@
 import { dadosClasses } from "./catalogo";
+import { niveisDeClasse } from "./multiclasse";
 
 export type FichaStatus = Record<string, string>;
 const facesPorRaca: Record<string, number> = {
@@ -23,7 +24,7 @@ export function dadosVida(ficha: FichaStatus) {
   const semTecnica = usaFatores(ficha);
   const classe = (ficha["Classe em evolução"] || ficha.Classe) as keyof typeof dadosClasses;
   return {
-    faces, quantidade: semTecnica ? 4 : 2,
+    faces, quantidade: semTecnica ? 3 : 2,
     tanque: ficha.Função === "Tanque",
     resiliencia: Number(ficha["Resiliência"] || 0),
     classe: dadosClasses[classe]?.vida ?? 0,
@@ -59,10 +60,7 @@ export function inicializarStatus(ficha: FichaStatus, rolar: (faces: number) => 
   ficha["Brasa atual"] = ficha["Brasa máxima"] || "0";
   ficha["Brasa inicial"] = ficha["Brasa máxima"] || "0";
   for (const campo of ["Armadura", "Resistência mágica"]) ficha[campo] ||= "0";
-  for (const campo of ["Fator de motivação", "Fator de desespero"]) {
-    if (usaFatores(ficha)) ficha[campo] = "0";
-    else delete ficha[campo];
-  }
+  for (const campo of ["Fator de motivação", "Fator de desespero", "Zelo"]) ficha[campo] = "0";
   if (ficha.Raça === "Unicórnio") ficha.Movimento = "12";
   else if (ficha.Movimento && ficha.Raça === "Fada") ficha.Movimento = String(Number(ficha.Movimento) + 6);
   return vida;
@@ -79,7 +77,7 @@ export function ranqueBrasa(ficha: FichaStatus) {
 }
 
 export function custoBrasa(ficha: FichaStatus, custo: number) {
-  const descontoClasse = ficha.Classe === "Mestre de feitiços" && Number(ficha.Nível) >= 8 ? .75 : 1;
+  const descontoClasse = ficha.Classe === "Mestre de feitiços" && niveisDeClasse(ficha).nivel1 >= 8 ? .75 : 1;
   return Math.ceil(custo * descontoClasse * (ficha.Raça === "Elfo branco" ? .5 : 1));
 }
 

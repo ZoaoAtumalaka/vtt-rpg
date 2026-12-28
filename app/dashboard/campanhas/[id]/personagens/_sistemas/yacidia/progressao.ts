@@ -2,6 +2,7 @@ import { dadosClasses, dadosFuncoes, habilidadesIniciais } from "./catalogo";
 import { tabelasLegado, habilidadesClasse } from "./progressao-catalogo";
 import { limiteAtributo, rolarVida, type FichaStatus, type RolagemVida } from "./status";
 import { atributos } from "./rolar-atributos";
+import { legadosDaClasse, maximoPorClasse, niveisDeClasse } from "./multiclasse";
 
 const etapasMaestria = [0, 4, 6, 8, 10, 12];
 export type Progresso = {
@@ -9,6 +10,25 @@ export type Progresso = {
   feitos: { indice: number; sessao: number }[];
   fixados: number[]; bloqueadosSessao: number[];
 };
+// Trilha 1 é o legado da classe principal; trilha 2, o da segunda classe.
+export type Trilha = 1 | 2;
+export type EscolhaSubida = { trilha?: Trilha; novaClasse?: string; novoLegado?: string };
+const chaveDoProgresso = (trilha: Trilha) => trilha === 2 ? "Progresso do segundo legado" : "Progresso de legado";
+export function trilhaPadrao(ficha: FichaStatus): Trilha {
+  return ficha["Segunda classe"] && niveisDeClasse(ficha).nivel1 >= maximoPorClasse ? 2 : 1;
+}
+// Visão da ficha com o legado e o nível de uma trilha. Sessão e meta da função são do personagem.
+export function fichaDaTrilha(ficha: FichaStatus, trilha: Trilha = 1): FichaStatus {
+  const { nivel1, nivel2 } = niveisDeClasse(ficha);
+  if (trilha === 1) return ficha["Segunda classe"] ? { ...ficha, Nível: String(nivel1) } : ficha;
+  const { sessao, ultimaSubida, meta } = lerProgresso(ficha);
+  let salvo = {};
+  try { salvo = JSON.parse(ficha["Progresso do segundo legado"] || "{}") || {}; } catch {}
+  return {
+    ...ficha, Nível: String(nivel2), Legado: ficha["Legado da segunda classe"] || ficha.Legado || "",
+    "Progresso de legado": JSON.stringify({ feitos: [], fixados: [], bloqueadosSessao: [], ...salvo, sessao, ultimaSubida, meta }),
+  };
+}
 export function lerProgresso(ficha: FichaStatus): Progresso {
   try {
     const p = JSON.parse(ficha["Progresso de legado"] || "null");
@@ -50,9 +70,11 @@ export function podeRegistrarFeito(ficha: FichaStatus, indice: number, p = lerPr
   const feito = feitosDaFicha(ficha)[indice];
   return Number(ficha.Nível || 1) < 10 && !!feito && !(p.bloqueadosSessao ?? []).includes(indice) && !p.feitos.some(f => f.indice === indice && (f.sessao === p.sessao || feito.peso > 1));
 }
-export function alterarMissao(ficha: FichaStatus, operacao: string, indice: number) {
-  const p = lerProgresso(ficha);
-  if (!Number.isInteger(indice) || !feitosDaFicha(ficha)[indice]) throw new Error("Missão inválida.");
+export function alterarMissao(ficha: FichaStatus, operacao: string, indice: number, trilha: Trilha = 1) {
+  if (trilha === 2 && !niveisDeClasse(ficha).nivel2) throw new Error("Você ainda não tem uma segunda classe.");
+  const visao = fichaDaTrilha(ficha, trilha);
+  const p = lerProgresso(visao);
+  if (!Number.isInteger(indice) || !feitosDaFicha(visao)[indice]) throw new Error("Missão inválida.");
   if (operacao === "desfixar") {
     p.fixados = p.fixados.filter(i => i !== indice);
   } else if (operacao === "desfazer") {
@@ -60,7 +82,7 @@ export function alterarMissao(ficha: FichaStatus, operacao: string, indice: numb
     if (posicao < 0) throw new Error("Só é possível desfazer feitos da sessão atual.");
     p.feitos.splice(posicao, 1);
   } else {
-    if (!podeRegistrarFeito(ficha, indice, p)) throw new Error("Missão indisponível nesta sessão ou neste nível.");
+    if (!podeRegistrarFeito(visao, indice, p)) throw new Error("Missão indisponível nesta sessão ou neste nível.");
     if (operacao === "fixar") {
       if (!p.fixados.includes(indice)) {
         if (p.fixados.length >= 2) throw new Error("Desfixe uma das duas missões acompanhadas primeiro.");
@@ -71,26 +93,32 @@ export function alterarMissao(ficha: FichaStatus, operacao: string, indice: numb
       p.fixados = p.fixados.filter(i => i !== indice);
     } else throw new Error("Operação de missão inválida.");
   }
-  ficha["Progresso de legado"] = JSON.stringify(p);
+  ficha[chaveDoProgresso(trilha)] = JSON.stringify(p);
   return p;
 }
-export function podeSubir(ficha: FichaStatus) {
+export function podeSubir(ficha: FichaStatus, trilha: Trilha = trilhaPadrao(ficha)): boolean {
   const p = lerProgresso(ficha);
-  return Number(ficha.Nível) < 10 && Number(ficha["Vida máxima"]) > 0 && p.meta && p.ultimaSubida !== p.sessao && pontosFeitos(ficha,p) >= feitosNecessarios(ficha);
+  const total = Number(ficha.Nível);
+  const { nivel1, nivel2 } = niveisDeClasse(ficha);
+  if (!(total < 10 && Number(ficha["Vida máxima"]) > 0 && p.meta && p.ultimaSubida !== p.sessao)) return false;
+  if (ficha["Segunda classe"]) {
+    if ((trilha === 1 ? nivel1 : nivel2) >= maximoPorClasse) return false;
+  } else if (trilha === 2 && total !== 3) return false;
+  // O primeiro nível da segunda classe é pago com o legado principal.
+  const visao = fichaDaTrilha(ficha, trilha === 2 && nivel2 > 0 ? 2 : 1);
+  return pontosFeitos(visao) >= feitosNecessarios(visao);
 }
-export function classeNivel(ficha: FichaStatus, nivel: number) {
-  return ficha["Segunda classe"] && nivel > 5
-    ? { classe: ficha["Segunda classe"], nivel: nivel - 5 }
-    : { classe: ficha.Classe, nivel };
-}
-export function escolhasProximoNivel(ficha: FichaStatus) {
-  const { classe, nivel } = classeNivel(ficha, Number(ficha.Nível) + 1);
+export function escolhasProximoNivel(ficha: FichaStatus, escolha: EscolhaSubida = {}) {
+  const trilha = escolha.trilha ?? trilhaPadrao(ficha);
+  const { nivel1, nivel2 } = niveisDeClasse(ficha);
+  const classe = trilha === 2 ? ficha["Segunda classe"] || escolha.novaClasse || "" : ficha.Classe;
+  const nivel = (trilha === 2 ? nivel2 : nivel1) + 1;
   let pericias = 2;
   if (classe === "Larápio" && nivel === 4) pericias += 2;
   if (classe === "Tropeiro" && nivel >= 4 && nivel % 2 === 0) pericias++;
   const fixos: Record<string,string> = { Atirador:"Agilidade", Larápio:"Agilidade", Guerreiro:"Poder", Santo:"Mente", Bardo:"Charme", Alquimista:"Mente" };
   const atributosEscolha = nivel !== 4 || classe === "Eremita" ? [] : fixos[classe] ? [fixos[classe]] : classe === "Mestre de feitiços" ? ["Mente","Poder"] : [...atributos];
-  return { classe, nivel, pericias, atributosEscolha };
+  return { trilha, classe, nivel, pericias, atributosEscolha };
 }
 function somar(ficha: FichaStatus, campo: string, valor: number) {
   if (["Movimento","Dano físico","Dano mágico"].includes(campo) && !ficha[campo]) {
@@ -106,11 +134,17 @@ function bonusAtributo(ficha: FichaStatus, nome: string) {
   somar(ficha,"Limite extra · "+nome,2);
   ficha[nome] = String(Math.min(limiteAtributo(ficha,nome), Number(ficha[nome] || 0)+2));
 }
-export function baseProximoNivel(ficha: FichaStatus) {
-  const e = escolhasProximoNivel(ficha);
+export function baseProximoNivel(ficha: FichaStatus, escolha: EscolhaSubida = {}) {
+  const e = escolhasProximoNivel(ficha, escolha);
   const novo = { ...ficha };
   novo.Nível = String(Number(ficha.Nível)+1);
-  if (e.nivel === 1 && novo["Segunda classe"]) {
+  if (ficha["Segunda classe"]) novo["Nível da segunda classe"] = String(niveisDeClasse(ficha).nivel2);
+  if (e.trilha === 2 && e.classe) {
+    if (!ficha["Segunda classe"]) novo["Legado da segunda classe"] = escolha.novoLegado || "";
+    novo["Segunda classe"] = e.classe;
+    novo["Nível da segunda classe"] = String(e.nivel);
+  }
+  if (e.trilha === 2 && e.nivel === 1) {
     const classe = e.classe as keyof typeof dadosClasses;
     for (const [nome, passos] of Object.entries(dadosClasses[classe]?.pericias || {})) melhorar(novo,nome,passos);
     if (classe === "Larápio") melhorar(novo,"Furtividade",2);
@@ -124,24 +158,32 @@ export function aplicarMaestrias(ficha: FichaStatus, escolhidas: string[], dispo
   for (const nome of escolhidas) melhorar(ficha,nome);
 }
 export type RolagemVidaNivel = RolagemVida & { extra: number; dadosExtras: { faces: number; valor: number }[] };
-export function ganhosProximoNivel(ficha: FichaStatus) {
-  const e = escolhasProximoNivel(ficha);
+export function ganhosProximoNivel(ficha: FichaStatus, escolha: EscolhaSubida = {}) {
+  const e = escolhasProximoNivel(ficha, escolha);
   const c = e.classe as keyof typeof habilidadesIniciais;
   const funcao = ficha.Função as keyof typeof dadosFuncoes;
+  const multiclasse = !!ficha["Segunda classe"] || e.trilha === 2;
   const habilidades = [...(e.nivel===1 && habilidadesIniciais[c] ? [{nome:habilidadesIniciais[c][0],efeito:habilidadesIniciais[c][1],origem:c}] : []),
     ...(habilidadesClasse[e.classe] || []).filter(h=>h.nivel===e.nivel).map(h=>({...h,origem:e.classe})),
-    ...(dadosFuncoes[funcao]?.habilidades || []).filter(h=>h.nivel===Number(ficha.Nível)+1 && (!ficha["Segunda classe"] || h.nivel<=5)).map(h=>({...h,origem:funcao}))];
-  if (ficha["Segunda classe"] && Number(ficha.Nível)+1===7 && dadosFuncoes[funcao]) {
+    ...(dadosFuncoes[funcao]?.habilidades || []).filter(h=>h.nivel===Number(ficha.Nível)+1 && (!multiclasse || h.nivel<=maximoPorClasse)).map(h=>({...h,origem:funcao}))];
+  if (e.trilha === 2 && e.nivel === 2 && dadosFuncoes[funcao]) {
     const efeitos: Record<string,string> = {Combatente:"Os efeitos de Ímpeto sanguinário agora duram duas rodadas.",Tanque:"Quatro reações extras de bloqueio por rodada.",Suporte:"O bônus de Adrenalina do salvador pode acumular."};
-    habilidades.push({nivel:7,nome:"Função aprimorada",efeito:efeitos[funcao],origem:funcao});
+    habilidades.push({nivel:2,nome:"Função aprimorada",efeito:efeitos[funcao],origem:funcao});
   }
   return habilidades;
 }
-export function subirNivel(ficha: FichaStatus, pericias: string[], disponiveis: readonly string[], atributo: string, rolar: (faces:number)=>number) {
-  if (!podeSubir(ficha)) throw new Error("A meta, os feitos e a sessão precisam estar válidos para subir de nível.");
-  const e = escolhasProximoNivel(ficha);
+export function subirNivel(ficha: FichaStatus, pericias: string[], disponiveis: readonly string[], atributo: string, rolar: (faces:number)=>number, escolha: EscolhaSubida = {}) {
+  const e = escolhasProximoNivel(ficha, escolha);
+  if (!podeSubir(ficha, e.trilha)) throw new Error("A meta, os feitos e a sessão precisam estar válidos para subir de nível.");
+  if (e.trilha === 2 && !ficha["Segunda classe"]) {
+    if (!ficha.Classe || !Object.hasOwn(dadosClasses, e.classe) || e.classe === ficha.Classe ||
+        (e.classe === "Mestre de feitiços" && ficha.Raça === "Elfo negro")) throw new Error("Escolha outra classe compatível.");
+    if (!legadosDaClasse(ficha, e.classe).includes(escolha.novoLegado || "")) throw new Error("Escolha o legado da segunda classe.");
+  }
   const p = lerProgresso(ficha);
-  const novo = baseProximoNivel(ficha);
+  const paga: Trilha = e.trilha === 2 && e.nivel > 1 ? 2 : 1;
+  const usado = lerProgresso(fichaDaTrilha(ficha, paga));
+  const novo = baseProximoNivel(ficha, escolha);
   if (e.atributosEscolha.length && !e.atributosEscolha.includes(atributo)) throw new Error("Escolha o atributo da melhoria de classe.");
   if (e.nivel === 4 && e.atributosEscolha.length) bonusAtributo(novo, atributo);
   aplicarMaestrias(novo, pericias, disponiveis, e.pericias);
@@ -173,6 +215,8 @@ export function subirNivel(ficha: FichaStatus, pericias: string[], disponiveis: 
   somar(novo,"Vida máxima",total);
   novo["Vida atual"]=String(Math.min(Number(novo["Vida máxima"]),Number(ficha["Vida atual"] || ficha["Vida máxima"])+total));
   novo["Rolagem de Vida"]=JSON.stringify({...vida,extra,dadosExtras,ganho:total});
-  novo["Progresso de legado"]=JSON.stringify({sessao:p.sessao,ultimaSubida:p.sessao,meta:false,feitos:[],fixados:p.fixados,bloqueadosSessao:[...new Set([...p.bloqueadosSessao,...p.feitos.filter(f=>f.sessao===p.sessao).map(f=>f.indice)])]});
+  const zerado={sessao:p.sessao,ultimaSubida:p.sessao,meta:false,feitos:[],fixados:usado.fixados,bloqueadosSessao:[...new Set([...usado.bloqueadosSessao,...usado.feitos.filter(f=>f.sessao===p.sessao).map(f=>f.indice)])]};
+  if(paga===2) novo["Progresso do segundo legado"]=JSON.stringify(zerado);
+  novo["Progresso de legado"]=JSON.stringify(paga===1?zerado:{...p,ultimaSubida:p.sessao,meta:false});
   return novo;
 }

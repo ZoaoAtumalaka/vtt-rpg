@@ -15,6 +15,7 @@ import { lerTracosRaciais } from "./tracos-raciais";
 import EtapaAtributos from "./etapa-atributos";
 import { prepararRetrato } from "./preparar-retrato";
 import EtapaVida from "./etapa-vida";
+import { legadosClassicos } from "./multiclasse";
 import SeletorMaestrias, { nomesElegiveis } from "./seletor-maestrias";
 import { desbloquearSomRolagem, prepararSomRolagem } from "../../_compartilhado/som-rolagens";
 import { somarDados } from "./rolar-atributos";
@@ -35,6 +36,8 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
   const [raca, definirRaca] = useState<Raca | "">("");
   const [funcao, definirFuncao] = useState<Funcao | "">("");
   const [classe, definirClasse] = useState<Classe | "">("");
+  const [legados, definirLegados] = useState<string[]>([]);
+  const [legado, definirLegado] = useState("");
   const [rolagens, definirRolagens] = useState<(number[] | null)[]>(() => atributos.map(() => null));
   const [comprovantes, definirComprovantes] = useState<(string | null)[]>(() => atributos.map(() => null));
   const [distribuicao, definirDistribuicao] = useState(() => atributos.map((_, indice) => indice));
@@ -51,6 +54,14 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
   useEffect(() => {
     if (etapa > 0) titulo.current?.focus();
   }, [etapa]);
+
+  function atualizarLegados(escolhida: string) {
+    const dados = new FormData(formulario.current ?? undefined);
+    const ficha = Object.fromEntries([...dados].filter((e): e is [string, string] => typeof e[1] === "string"));
+    ficha["Antecedentes extras"] = JSON.stringify(dados.getAll("antecedenteExtra"));
+    ficha["Legado do antecedente próprio"] = ficha["Tipo de antecedente"] === "personalizado" ? ficha.Legado : "";
+    definirLegados(escolhida ? legadosClassicos(ficha, escolhida) : []);
+  }
 
   async function avancar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -93,6 +104,7 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
         return;
       }
     }
+    if (etapa === 3) atualizarLegados(classe);
     if (etapa === 4 && !funcao) {
       definirErroEtapa("Escolha uma das três funções.");
       return;
@@ -225,7 +237,11 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
           opcoes={[{ id: "sem-classe", valor: "", nome: "Sem classe" }, ...classes.map(nome => ({
             id: nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replaceAll(" ", "-"),
             valor: nome, nome, desabilitada: raca === "Elfo negro" && nome === "Mestre de feitiços",
-          }))]} aoEscolher={valor => definirClasse(classes.find(opcao => opcao === valor) ?? "")} categoria="classes" />
+          }))]} aoEscolher={valor => {
+            const escolhida = classes.find(opcao => opcao === valor) ?? "";
+            definirClasse(escolhida);
+            atualizarLegados(escolhida);
+          }} categoria="classes" />
         <input type="hidden" name="Classe" value={classe} />
 
         </>} direita={<>
@@ -242,6 +258,11 @@ export default function CriacaoYacidia({ campanhaId }: { campanhaId: string }) {
           </div>
         )}
         {!classe && <p>Sem classe — escolha uma classe para consultar seus benefícios.</p>}
+        {classe && legados.length > 1 && <label>Legado
+          <select name="Legado escolhido" value={legados.includes(legado) ? legado : legados[0]} onChange={evento => definirLegado(evento.target.value)}>
+            {legados.map(nome => <option key={nome}>{nome}</option>)}
+          </select>
+        </label>}
         </>}/> 
       </div>
       <div className={styles.etapa} data-etapa={6} hidden={etapa !== 6}>

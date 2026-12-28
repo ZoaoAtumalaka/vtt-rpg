@@ -24,7 +24,7 @@ export default function Recurso({ campanhaId, personagemId, nome, atual, maximo,
     if (!aberto && el?.open) el.close();
   }, [aberto]);
   const semLimite = nome !== "Vida" && nome !== "Brasa";
-  const tipo = nome === "Vida" ? "pv" : nome === "Brasa" ? "brasa" : nome === "Fator de motivação" ? "motivacao" : "desespero";
+  const tipo = nome === "Vida" ? "pv" : nome === "Brasa" ? "brasa" : nome === "Fator de motivação" ? "motivacao" : nome === "Zelo" ? "zelo" : "desespero";
   const valor = Number(atual || maximo || 0);
   const limite = Number(maximo || 0);
   const proporcao = limite ? Math.max(0, Math.min(100, 100 * valor / limite)) : 0;

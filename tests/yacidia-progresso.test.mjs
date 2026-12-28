@@ -56,7 +56,7 @@ test("Comprovantes de atributo vinculam jogador, campanha, posição e dados", a
 test("Vida inicial inclui raça, função, Resiliência e classe; preserva campos não definidos",()=>{
   const f=ficha(); const r=inicializarStatus(f,()=>3); assert.equal(r.ganho,14);assert.equal(f["Vida máxima"],"14");assert.equal(f["Vida atual"],"14");assert.equal(f["Brasa atual"],"6400");assert.equal(f.Movimento,undefined);
 });
-test("Elfo negro tem dados raciais dobrados",()=>{const f={...ficha(),Raça:"Elfo negro"};assert.equal(rolarVida(f,()=>2).dados.length,5);assert.equal(ranqueBrasa(f).bonus,0);});
+test("Elfo negro tem dados raciais dobrados",()=>{const f={...ficha(),Raça:"Elfo negro"};assert.equal(rolarVida(f,()=>2).dados.length,4);assert.equal(ranqueBrasa(f).bonus,0);});
 test("Catálogo de progressão tem 11 classes e tabelas de feitos",()=>{assert.equal(Object.keys(habilidadesClasse).length,11);assert.ok(Object.keys(tabelasLegado).length>=12);for(const t of Object.values(tabelasLegado)){assert.equal(t.length,24);assert.ok(t.every(f=>[1,2,3].includes(f.peso)));}});
 test("Progressão depende de meta, sessão e maestrias",()=>{
   const f=ficha();inicializarStatus(f,()=>3);assert.equal(podeSubir(f),false);
@@ -120,8 +120,8 @@ test("Fatores exclusivos de quem não possui técnica de assinatura", async () =
   const f=ficha();
   assert.equal(usaFatores(f),false);
   inicializarStatus(f,()=>2);
-  assert.equal(f["Fator de motivação"],undefined);
-  assert.equal(f["Fator de desespero"],undefined);
+  assert.equal(f["Fator de motivação"],"0");
+  assert.equal(f["Fator de desespero"],"0");
   for (const tipo of ["Sem técnica","Item encantado"]) {
     const g={...f,"Tipo de técnica":tipo};
     assert.equal(usaFatores(g),true);
@@ -254,4 +254,43 @@ test("Jujutsu preserva a leitura de rolagens e o vínculo de perícias", async (
   assert.equal(sugerirAtributo("Atletismo"),"vigor");
   assert.equal(sugerirAtributo("Furtividade"),"agilidade");
   assert.equal(sugerirAtributo("Vontade"),"emocao");
+});
+
+const {fichaDaTrilha,alterarMissao,ganhosProximoNivel}=await carregar("progressao");
+const {niveisDeClasse,textoClasses}=await carregar("multiclasse");
+const completar=(f,trilha)=>{ // cumpre feitos suficientes, abrindo sessões novas quando preciso
+  for(let s=0;s<30&&!podeSubir(f,trilha);s++){
+    const p=lerProgresso(f);f["Progresso de legado"]=JSON.stringify({...p,sessao:p.sessao+1,meta:true,bloqueadosSessao:[]});if(f["Progresso do segundo legado"])f["Progresso do segundo legado"]=JSON.stringify({...JSON.parse(f["Progresso do segundo legado"]),bloqueadosSessao:[]});
+    for(let i=0;i<24;i++)try{alterarMissao(f,"feito",i,niveisDeClasse(f).nivel2?trilha:1);}catch{}
+  }
+};
+const mastery=["Mira","Atletismo","Carisma","Alquimia"];
+test("Multiclasse no nível 3: cada classe tem legado próprio e para no 5",()=>{
+  let f={...ficha(),Nível:"3","Vida máxima":"30"};
+  completar(f,1);
+  const escolha={trilha:2,novaClasse:"Bardo",novoLegado:"Ambicioso"};
+  assert.throws(()=>subirNivel(f,mastery.slice(0,2),mastery,"",()=>1,{...escolha,novaClasse:"Guerreiro"}));
+  f=subirNivel(f,mastery.slice(0,2),mastery,"",()=>1,escolha);
+  assert.equal(textoClasses(f),"Guerreiro 3 · Bardo 1");assert.equal(f.Nível,"4");
+  assert.equal(f.Performance,"4");assert.equal(fichaDaTrilha(f,2).Legado,"Ambicioso");
+  for(const trilha of [1,1,2,2,2,2]){
+    completar(f,trilha);
+    const nova=niveisDeClasse(f)[trilha===1?"nivel1":"nivel2"]+1;
+    const attr=nova===4?(trilha===1?"Poder":"Charme"):"";
+    if(trilha===2&&nova===2) assert.ok(ganhosProximoNivel(f,{trilha}).some(g=>g.nome==="Função aprimorada"));
+    f=subirNivel(f,mastery.filter(n=>Number(f[n]||0)<12).slice(0,2),mastery,attr,()=>1,{trilha});
+  }
+  assert.equal(textoClasses(f),"Guerreiro 5 · Bardo 5");assert.equal(f.Nível,"10");
+});
+test("Criação com vários antecedentes soma perícias e itens, até cinco",async()=>{
+  const {dadosDoFormulario,lerFichaYacidia}=await carregar("dados");
+  const {iniciarInventario}=await carregar("inventario");
+  const criar=(extras)=>{const form=new FormData();
+    for(const [k,v] of Object.entries({Nome:"Teste",Raça:"Humano",Classe:"Guerreiro",Função:"Tanque",Nível:"1","Racial · Atributo com bônus":"Poder",Antecedente:"Pescador / Marinheiro","Tipo de técnica":"Sem técnica",História:"x",rolagens:JSON.stringify(Array.from({length:5},()=>[3,4])),distribuicao:"[0,1,2,3,4]"}))form.set(k,v);
+    for(const e of extras)form.append("antecedenteExtra",e);form.append("maestriaInicial","Mira");form.append("maestriaInicial","Atletismo");return dadosDoFormulario(form,true);};
+  const r=criar(["Viajante","Nobre / Rico"]);
+  assert.equal(r.erro,undefined);assert.equal(r.ficha.Sagacidade,"10");assert.equal(r.ficha.Legado,"A paz das águas");
+  iniciarInventario(r.ficha,{},()=>"id");assert.equal(r.ficha.Patacas,"1500");assert.match(r.ficha["Itens estruturados"],/Mapas locais/);
+  assert.ok(criar(["Viajante","Mago","Crente","Bruxo","Médico"]).erro);
+  assert.equal(lerFichaYacidia({yacidia:{Acrobacia:"6","Versão atributos":"2"}}).Destreza,"6");
 });

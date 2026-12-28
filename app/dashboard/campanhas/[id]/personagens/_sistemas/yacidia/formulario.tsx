@@ -8,10 +8,9 @@ import CamposTecnica from "./campos-tecnica";
 import CamposFuncao from "./campos-funcao";
 import { MaestriaEditavel } from "./pericia";
 import {
-  atributos, camposCombate, camposRecursos, classes,
+  atributos, camposCombate, camposRecursos, classes, fatoresSemLimite,
   pericias, racas, recursosComLimite,
 } from "./dados";
-import { usaFatores } from "./status";
 import styles from "./yacidia.module.css";
 
 type Props = {
@@ -34,8 +33,6 @@ export default function FormularioYacidia({
   const [valores, definirValores] = useState<Record<string, string>>(ficha);
   const [raca, definirRaca] = useState(ficha["Raça"] ?? "");
   const [funcao, definirFuncao] = useState(ficha["Função"] ?? "");
-  const [tipo, definirTipo] = useState(ficha["Tipo de técnica"] ?? "");
-  const fatores = usaFatores({ Raça: raca, "Tipo de técnica": tipo });
   const elfoNegro = raca === "Elfo negro";
 
   function enviar(evento: FormEvent<HTMLFormElement>) {
@@ -60,7 +57,7 @@ export default function FormularioYacidia({
     <form action={salvar} onSubmit={enviar} aria-describedby={erro ? id : undefined}>
       <input type="hidden" name="versao" value={versao} />
       {abaRetorno && <input type="hidden" name="abaRetorno" value={abaRetorno} />}
-      {abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} aoAlterarTipo={definirTipo} />}
+      {abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} />}
       <fieldset className={styles.campos} disabled={pendente}>
         <legend>Identidade</legend>
         <div className={styles.grade}>
@@ -103,7 +100,7 @@ export default function FormularioYacidia({
         <legend>Recursos e combate</legend>
         <p>Dano e movimento são ajustáveis. Armadura e resistência abaixo são valores base, sem os bônus dos itens equipados.</p>
         <div className={styles.gradeNumeros}>
-          {camposRecursos.filter(campo => fatores || !campo.startsWith("Fator")).map(campo => (
+          {camposRecursos.map(campo => (
             <label key={campo}>
               {campo}
               {campo === "Brasa máxima" ? (
@@ -111,8 +108,8 @@ export default function FormularioYacidia({
                   value={elfoNegro ? "0" : valores[campo] ?? ""}
                   onChange={evento => definirValores({ ...valores, [campo]: evento.target.value })} />
               ) : (
-                <input type="number" name={campo} min={campo === "Vida máxima" ? 1 : 0} max={campo.startsWith("Fator") ? Number.MAX_SAFE_INTEGER : 999999}
-                  defaultValue={ficha[campo] ?? (campo.startsWith("Fator") ? "0" : "")} />
+                <input type="number" name={campo} min={campo === "Vida máxima" ? 1 : 0} max={fatoresSemLimite.some(f => f === campo) ? Number.MAX_SAFE_INTEGER : 999999}
+                  defaultValue={ficha[campo] ?? (fatoresSemLimite.some(f => f === campo) ? "0" : "")} />
               )}
             </label>
           ))}
@@ -154,7 +151,7 @@ export default function FormularioYacidia({
         <small>Coloque um item por linha, com a quantidade ao lado do nome.</small>
       </label>}
       {ficha["Itens estruturados"]!==undefined && <input type="hidden" name="Inventário" value={ficha.Inventário||""}/>}
-      {!abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} aoAlterarTipo={definirTipo} />}
+      {!abaTecnica && <CamposTecnica ficha={ficha} elfoNegro={elfoNegro} />}
 
       {erro && <p id={id} role="alert" className={styles.erro}>{erro}</p>}
       <button type="submit" disabled={pendente}>

@@ -34,10 +34,11 @@ test("Fatores acumulam pontos sem teto de jogo e nunca ficam negativos", () => {
   assert.equal(ficha[motivacao], "1000009");
   assert.equal(ficha[desespero], "0");
 });
-test("Fatores permanecem restritos a quem não possui técnica", () => {
-  assert.throws(() => ajustarFatorSemLimite({Raça:"Humano","Tipo de técnica":"Técnica de assinatura"}, motivacao, 1), /exclusivos/);
-  assert.equal(ajustarFatorSemLimite({Raça:"Humano","Tipo de técnica":"Item encantado"}, motivacao, 2), 2);
-  assert.equal(ajustarFatorSemLimite({Raça:"Elfo negro"}, desespero, 4), 4);
+test("Motivação, desespero e Zelo valem com ou sem técnica", () => {
+  const ficha = {Raça:"Humano","Tipo de técnica":"Técnica de assinatura"};
+  assert.equal(ajustarFatorSemLimite(ficha, motivacao, 1), 1);
+  assert.equal(ajustarFatorSemLimite(ficha, desespero, 2), 2);
+  assert.equal(ajustarFatorSemLimite(ficha, "Zelo", 30), 30);
 });
 test("Ajuste de fator rejeita chaves falsas, valores fracionários e overflow", () => {
   const ficha = { Raça: "Humano", "Tipo de técnica": "Sem técnica", [motivacao]: String(Number.MAX_SAFE_INTEGER) };

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { subirNivelYacidia } from "./actions";
-import { pericias, atributos } from "./dados";
-import { baseProximoNivel, escolhasProximoNivel, ganhosProximoNivel, subirNivel, type RolagemVidaNivel } from "./progressao";
+import { pericias, atributos, classes } from "./dados";
+import { legadosDaClasse } from "./multiclasse";
+import { baseProximoNivel, escolhasProximoNivel, ganhosProximoNivel, subirNivel, type EscolhaSubida, type RolagemVidaNivel, type Trilha } from "./progressao";
 import SeletorMaestrias, { nomesElegiveis } from "./seletor-maestrias";
 import AnimacaoVida from "./animacao-vida";
 import SimboloYacidia from "./simbolo-yacidia";
@@ -20,35 +21,47 @@ function bonus(ficha: Record<string,string>, nova: Record<string,string>) {
   });
 }
 function textoDado(valor: string) { return Number(valor) ? "d"+valor : "Sem maestria"; }
-export default function DialogoNivel({campanhaId,personagemId,ficha,versao,fechar}:{
-  campanhaId:string;personagemId:string;ficha:Record<string,string>;versao:string;fechar:()=>void;
+export default function DialogoNivel({campanhaId,personagemId,ficha,versao,trilha,fechar}:{
+  campanhaId:string;personagemId:string;ficha:Record<string,string>;versao:string;trilha:Trilha;fechar:()=>void;
 }) {
   const ref=useRef<HTMLDialogElement>(null), enviando=useRef(false);
-  const e=escolhasProximoNivel(ficha), base=baseProximoNivel(ficha), elegiveis=nomesElegiveis(base);
+  const podeMulticlasse=Number(ficha.Nível)===3 && !ficha["Segunda classe"] && !!ficha.Classe;
+  const [caminho,definirCaminho]=useState<"continuar"|"nova">("continuar");
+  const [novaClasse,definirNovaClasse]=useState("");
+  const [novoLegado,definirNovoLegado]=useState("");
+  const nova=podeMulticlasse && caminho==="nova";
+  const legadosNovos=novaClasse?legadosDaClasse(ficha,novaClasse):[];
+  const legado2=legadosNovos.includes(novoLegado)?novoLegado:legadosNovos[0]||"";
+  const escolha:EscolhaSubida=nova?{trilha:2,novaClasse,novoLegado:legado2}:{trilha};
+  const faltaClasse=nova&&!novaClasse;
+  const e=escolhasProximoNivel(ficha,escolha), base=baseProximoNivel(ficha,escolha), elegiveis=nomesElegiveis(base);
   const limite=Math.min(e.pericias,elegiveis.length), nivel=Number(ficha.Nível)+1;
   const [escolhidas,definirEscolhidas]=useState<string[]>([]);
-  const [atributo,definirAtributo]=useState(e.atributosEscolha[0]||"");
+  const [atributoEscolhido,definirAtributo]=useState("");
+  const atributo=e.atributosEscolha.includes(atributoEscolhido)?atributoEscolhido:e.atributosEscolha[0]||"";
   const [pendente,definirPendente]=useState(false);
   const [salvo,definirSalvo]=useState<{ficha:Record<string,string>;vida:RolagemVidaNivel}|null>(null);
   const [fim,definirFim]=useState(false);
   const [erro,definirErro]=useState("");
-  const ganhos=ganhosProximoNivel(ficha);
+  const ganhos=faltaClasse?[]:ganhosProximoNivel(ficha,escolha);
   // Prévia não sorteia nada: usa 1 em cada dado, só para obter o plano e ganhos fixos.
   let previa: Record<string,string>|null = null;
   let plano: RolagemVidaNivel|null = null;
   try {
     const escolhas = [...escolhidas,...elegiveis.filter(n=>!escolhidas.includes(n))].slice(0,limite);
-    previa=subirNivel(ficha,escolhas,nomes,atributo,()=>1);
+    previa=subirNivel(ficha,escolhas,nomes,atributo,()=>1,escolha);
     plano=JSON.parse(previa["Rolagem de Vida"]);
   } catch {}
   const ganhosStatus=previa?bonus(ficha,previa):[];
   const mudancas=salvo?nomes.filter(n=>Number(salvo.ficha[n]||0)!==Number(ficha[n]||0)):[];
   useEffect(()=>{const el=ref.current;if(el&&!el.open)el.showModal();return()=>el?.close();},[]);
   async function confirmar(){
-    if(enviando.current||salvo||escolhidas.length!==limite||!plano)return;
+    if(enviando.current||salvo||escolhidas.length!==limite||!plano||faltaClasse)return;
     enviando.current=true;definirPendente(true);definirErro("");
     desbloquearSomRolagem();void prepararSomRolagem();
     const dados=new FormData();dados.set("versao",versao);dados.set("atributo",atributo);
+    dados.set("trilha",String(e.trilha));
+    if(nova){dados.set("segunda",novaClasse);dados.set("legado2",legado2);}
     escolhidas.forEach(n=>dados.append("maestria",n));
     try{
       const resultado=await subirNivelYacidia(campanhaId,personagemId,dados);
@@ -70,6 +83,17 @@ export default function DialogoNivel({campanhaId,personagemId,ficha,versao,fecha
         {!pendente&&<button type="button" className={styles.fecharNivel} onClick={fechar} aria-label="Fechar">×</button>}
       </header>
       {!salvo&&!pendente&&<>
+        {podeMulticlasse&&<div className={styles.uiForm}>
+          <label>Como subir<select value={caminho} onChange={ev=>{definirCaminho(ev.target.value==="nova"?"nova":"continuar");definirEscolhidas([]);}}>
+            <option value="continuar">Continuar em {ficha.Classe} (nível 4)</option>
+            <option value="nova">Nível 1 em outra classe (máximo 5 em cada)</option>
+          </select></label>
+          {nova&&<label>Segunda classe<select value={novaClasse} onChange={ev=>{definirNovaClasse(ev.target.value);definirNovoLegado("");definirEscolhidas([]);}}>
+            <option value="">Escolher classe</option>
+            {classes.filter(c=>c!==ficha.Classe&&(c!=="Mestre de feitiços"||ficha.Raça!=="Elfo negro")).map(c=><option key={c}>{c}</option>)}
+          </select></label>}
+          {nova&&!!novaClasse&&<label>Legado da segunda classe<select value={legado2} onChange={ev=>definirNovoLegado(ev.target.value)}>{legadosNovos.map(l=><option key={l}>{l}</option>)}</select></label>}
+        </div>}
         <section className={styles.recompensaNivel}>
           <h3>Recompensas do nível</h3>
           <div className={styles.ganhosNivel}>
@@ -83,7 +107,7 @@ export default function DialogoNivel({campanhaId,personagemId,ficha,versao,fecha
         {!!e.atributosEscolha.length&&<label className={styles.atributoNivel}>Atributo +2<select value={atributo} onChange={ev=>definirAtributo(ev.target.value)}>{e.atributosEscolha.map(n=><option key={n}>{n}</option>)}</select></label>}
         <SeletorMaestrias ficha={base} quantidade={e.pericias} escolhidas={escolhidas} aoEscolher={definirEscolhidas}/>
         {erro&&<p role="alert" className={styles.erro}>{erro}</p>}
-        <footer className={styles.rodapeNivel}><button type="button" className={styles.secundario} onClick={fechar}>Voltar</button><button type="button" className={styles.vidaRolar} onClick={confirmar} disabled={escolhidas.length!==limite||!plano}><SimboloYacidia nome="dado"/>Rolar Vida e subir de nível</button></footer>
+        <footer className={styles.rodapeNivel}><button type="button" className={styles.secundario} onClick={fechar}>Voltar</button><button type="button" className={styles.vidaRolar} onClick={confirmar} disabled={escolhidas.length!==limite||!plano||faltaClasse}><SimboloYacidia nome="dado"/>Rolar Vida e subir de nível</button></footer>
       </>}
       {pendente&&!salvo&&<p className={styles.esperaVida} role="status">Confirmando a progressão e preparando a rolagem…</p>}
       {salvo&&<>

@@ -8,6 +8,7 @@ import { antecedentes, legados, resumoMaestrias } from "./catalogo";
 import { classes, pericias } from "./dados";
 import { escolhasEquipamento } from "./inventario";
 import styles from "./yacidia.module.css";
+import { antecedentesExtras, maximoDeAntecedentes } from "./multiclasse";
 
 const personalizado = "personalizado";
 const escolhaAnterior = "anterior";
@@ -30,40 +31,58 @@ export default function CamposAntecedente({ ficha = {}, criacao = false }: { fic
   const atual = ficha.Antecedente ?? "";
   const [escolha, definir] = useState(ficha["Tipo de antecedente"] === personalizado ? personalizado :
     antecedentes.some(opcao => opcao.nome === atual) ? atual : atual ? escolhaAnterior : "");
-  const proprio = escolha === personalizado;
-  const pronto = antecedentes.find(opcao => opcao.nome === escolha);
+  // Criação: a ordem de seleção define o principal. O próprio, se houver, é sempre o principal.
+  const [marcados, definirMarcados] = useState<string[]>([]);
+  const [extrasSalvos, definirExtrasSalvos] = useState(() => antecedentesExtras(ficha));
+  const proprio = criacao ? marcados.includes(personalizado) : escolha === personalizado;
+  const prontosMarcados = marcados.filter(nome => nome !== personalizado);
+  const principal = criacao ? (proprio ? "" : prontosMarcados[0] ?? "") : escolha === escolhaAnterior ? atual : escolha;
+  const extras = criacao ? prontosMarcados.slice(proprio ? 0 : 1) : extrasSalvos.filter(nome => nome !== principal);
+  const escolhidos = antecedentes.filter(opcao => opcao.nome === principal && !proprio || extras.includes(opcao.nome));
+  const total = extras.length + Number(!!principal || proprio);
+  function marcar(nome: string) {
+    definirMarcados(lista => lista.includes(nome) ? lista.filter(n => n !== nome)
+      : lista.length < maximoDeAntecedentes ? [...lista, nome] : lista);
+  }
   return (
     <fieldset className={styles.campos}>
       <legend>Antecedente</legend>
       <CadernoEtapa ativo={criacao}>
-      <CadernoEscolhas>{criacao ? <div role="group" aria-label="Escolha um antecedente" className={styles.cartoesAntecedentes}>
-        {antecedentes.map(opcao=><CartaoAntecedente key={opcao.nome} nome={opcao.nome} ativo={escolha===opcao.nome} escolher={()=>definir(opcao.nome)}/>)}
-        <CartaoAntecedente nome="Criar meu antecedente" ativo={proprio} escolher={()=>definir(personalizado)} imagem={false}/>
-      </div> : <label>
-        Escolha um antecedente
+      <CadernoEscolhas>{criacao ? <><p>Escolha de 1 a {maximoDeAntecedentes} ({marcados.length} selecionados).</p><div role="group" aria-label="Escolha de um a cinco antecedentes" className={styles.cartoesAntecedentes}>
+        {antecedentes.map(opcao=><CartaoAntecedente key={opcao.nome} nome={opcao.nome} ativo={marcados.includes(opcao.nome)} escolher={()=>marcar(opcao.nome)}/>)}
+        <CartaoAntecedente nome="Criar meu antecedente" ativo={proprio} escolher={()=>marcar(personalizado)} imagem={false}/>
+      </div></> : <><label>
+        Antecedente principal
         <select value={escolha} onChange={evento => definir(evento.target.value)}>
           <option value="">Selecione uma opção</option>
           {atual && !antecedentes.some(opcao => opcao.nome === atual) && ficha["Tipo de antecedente"] !== personalizado && <option value={escolhaAnterior}>{atual}</option>}
           {antecedentes.map(opcao => <option key={opcao.nome}>{opcao.nome}</option>)}
           <option value={personalizado}>Criar meu antecedente</option>
         </select>
-      </label>}</CadernoEscolhas>
-      {!escolha && <p>Selecione um antecedente para ver seus benefícios.</p>}
-      {pronto && (
-        <div className={styles.beneficios}><h3>{pronto.nome}</h3>
+      </label>
+      <details><summary>Outros antecedentes ({extras.length}) · até {maximoDeAntecedentes} no total</summary>
+        {antecedentes.filter(opcao => opcao.nome !== principal).map(opcao => <label key={opcao.nome}>
+          <input type="checkbox" checked={extras.includes(opcao.nome)} disabled={!extras.includes(opcao.nome) && total >= maximoDeAntecedentes}
+            onChange={evento => definirExtrasSalvos(lista => evento.target.checked ? [...lista, opcao.nome] : lista.filter(n => n !== opcao.nome))}/> {opcao.nome}
+        </label>)}
+      </details></>}</CadernoEscolhas>
+      {extras.map(nome => <input key={nome} type="hidden" name="antecedenteExtra" value={nome} />)}
+      {!total && <p>Selecione um antecedente para ver seus benefícios.</p>}
+      {escolhidos.map(pronto => (
+        <div key={pronto.nome} className={styles.beneficios}><h3>{pronto.nome}</h3>
           {Object.keys(pronto.pericias).length > 0 && <p><strong>Perícias:</strong> {resumoMaestrias(pronto.pericias)}</p>}
           {pronto.classes.length > 0 && <p><strong>Classes compatíveis:</strong> {pronto.classes.join(", ")}</p>}
           {pronto.legado && <p><strong>Legado:</strong> {pronto.legado}</p>}
           {pronto.itens && <p><strong>Itens:</strong> {pronto.itens}</p>}
           {pronto.nota && <p>{pronto.nota}</p>}
         </div>
-      )}
-      {criacao && pronto && escolhasEquipamento[pronto.nome] && <label>Equipamento inicial
-        <select key={pronto.nome} name="Equipamento inicial" required>
+      ))}
+      {criacao && escolhidos.filter(pronto => escolhasEquipamento[pronto.nome]).map(pronto => <label key={pronto.nome}>Equipamento inicial · {pronto.nome}
+        <select name={`Equipamento inicial · ${pronto.nome}`} required>
           <option value="">Escolha o equipamento</option>
           {escolhasEquipamento[pronto.nome].map(item=><option key={item.nome} value={item.nome}>{item.quantidade ? item.quantidade+"× " : ""}{item.nome}</option>)}
         </select>
-      </label>}
+      </label>)}
       {proprio ? (
         <>
           <input type="hidden" name="Tipo de antecedente" value={personalizado} />
@@ -105,7 +124,7 @@ export default function CamposAntecedente({ ficha = {}, criacao = false }: { fic
         </>
       ) : (
         <>
-          <input type="hidden" name="Antecedente" value={escolha === escolhaAnterior ? atual : escolha} />
+          <input type="hidden" name="Antecedente" value={principal} />
           {!criacao && (
             <label>Legado<textarea name="Legado" maxLength={4000} rows={3} defaultValue={ficha.Legado} /></label>
           )}

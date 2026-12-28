@@ -1,8 +1,8 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { salvarFichaYacidia } from "./actions";
-import { classes } from "./dados";
-import { feitosDaFicha, feitosNecessarios, lerProgresso, metaFuncao, podeRegistrarFeito, podeSubir, pontosFeitos } from "./progressao";
+import { niveisDeClasse, textoClasses } from "./multiclasse";
+import { feitosDaFicha, feitosNecessarios, lerProgresso, metaFuncao, podeRegistrarFeito, podeSubir, pontosFeitos, fichaDaTrilha, trilhaPadrao, type Trilha } from "./progressao";
 import type { RolagemVida } from "./status";
 import type { RolagemVidaNivel } from "./progressao";
 import DialogoNivel from "./dialogo-nivel";
@@ -13,7 +13,8 @@ type Props = { campanhaId:string; personagemId:string; ficha:Record<string,strin
 const grupos = [{peso:3,nome:"Feitos lendários"},{peso:2,nome:"Feitos maiores"},{peso:1,nome:"Feitos menores"}] as const;
 
 export function BarraProgressao({ ficha }: { ficha: Record<string,string> }) {
-  const p = lerProgresso(ficha), nivel = Number(ficha.Nível || 1), meta = feitosNecessarios(ficha), pontos = pontosFeitos(ficha,p);
+  const visao = fichaDaTrilha(ficha, trilhaPadrao(ficha));
+  const p = lerProgresso(visao), nivel = Number(ficha.Nível || 1), meta = feitosNecessarios(visao), pontos = pontosFeitos(visao,p);
   const porcentagem = nivel>=10 || meta===0 ? 100 : Math.min(100,pontos/meta*100);
   return <div className={styles.xp}>
     <div className={styles.xpLegenda}><strong>{nivel>=10?"Nível máximo":`Rumo ao nível ${nivel+1}`}</strong><span>{nivel>=10?"10 / 10":meta===0?"Feitos dispensados":`${pontos} / ${meta} XP`}</span></div>
@@ -23,14 +24,17 @@ export function BarraProgressao({ ficha }: { ficha: Record<string,string> }) {
 
 export function MissoesFixadas({ campanhaId, personagemId, ficha, versao, editavel }: Omit<Props,"mestre">) {
   const [erro, acao, pendente] = useActionState(salvarFichaYacidia.bind(null,campanhaId,personagemId),null);
-  const p=lerProgresso(ficha), tabela=feitosDaFicha(ficha);
-  const fixados=p.fixados.filter(i=>podeRegistrarFeito(ficha,i,p));
+  const trilhas: Trilha[] = niveisDeClasse(ficha).nivel2 ? [1,2] : [1];
+  const fixados = trilhas.flatMap(trilha => {
+    const visao=fichaDaTrilha(ficha,trilha), p=lerProgresso(visao), tabela=feitosDaFicha(visao);
+    return p.fixados.filter(i=>podeRegistrarFeito(visao,i,p)).map(i=>({trilha,i,feito:tabela[i]}));
+  });
   if(!fixados.length)return null;
   return <section className={styles.missoesFixadas} aria-label="Missões fixadas">
-    <header><SimboloYacidia nome="pin"/><strong>Missões em andamento</strong><small>{fixados.length}/2</small></header>
-    {fixados.map(i=><div className={styles.missaoFixada} key={i}>
-      <span className={styles.pontosMissao} data-peso={tabela[i].peso}>+{tabela[i].peso} XP</span><p>{tabela[i].texto}</p>
-      {editavel&&<form action={acao} className={styles.acoesMissao}><input type="hidden" name="edicao" value="progressao"/><input type="hidden" name="versao" value={versao}/><input type="hidden" name="feito" value={i}/>
+    <header><SimboloYacidia nome="pin"/><strong>Missões em andamento</strong><small>{fixados.length}</small></header>
+    {fixados.map(({trilha,i,feito})=><div className={styles.missaoFixada} key={trilha+"-"+i}>
+      <span className={styles.pontosMissao} data-peso={feito.peso}>+{feito.peso} XP</span><p>{feito.texto}</p>
+      {editavel&&<form action={acao} className={styles.acoesMissao}><input type="hidden" name="edicao" value="progressao"/><input type="hidden" name="versao" value={versao}/><input type="hidden" name="feito" value={i}/><input type="hidden" name="trilha" value={trilha}/>
         <button className={styles.secundario} name="operacao" value="desfixar" disabled={pendente}>Desfixar</button>
         <button className={styles.primario} name="operacao" value="feito" disabled={pendente}>Concluir</button>
       </form>}
@@ -41,25 +45,21 @@ export function MissoesFixadas({ campanhaId, personagemId, ficha, versao, editav
 
 export default function PainelProgressao({ campanhaId, personagemId, ficha, versao, mestre, editavel }: Props) {
   const [erro, acao, pendente] = useActionState(salvarFichaYacidia.bind(null,campanhaId,personagemId),null);
-  const [modal,definirModal]=useState<{ficha:Record<string,string>;versao:string}|null>(null);
-  const [filtro, definirFiltro] = useState<"todos"|"pendentes"|"concluidos">("todos");
-  const p=lerProgresso(ficha), tabela=feitosDaFicha(ficha), meta=feitosNecessarios(ficha), pontos=pontosFeitos(ficha,p);
+  const [modal,definirModal]=useState<{ficha:Record<string,string>;versao:string;trilha:Trilha}|null>(null);
+  const p=lerProgresso(ficha);
   const nivel=Number(ficha.Nível || 1);
+  const {nivel1,nivel2}=niveisDeClasse(ficha);
+  const multiclasse=!!ficha["Segunda classe"];
   const campos=<><input type="hidden" name="edicao" value="progressao"/><input type="hidden" name="versao" value={versao}/></>;
-  const disponivel=(i:number)=>podeRegistrarFeito(ficha,i,p);
-  const concluido=(i:number)=>p.feitos.some(f=>f.indice===i);
-  const contagemPendentes=tabela.filter((_,i)=>disponivel(i)).length;
-  const contagemConcluidos=tabela.filter((_,i)=>concluido(i)).length;
-  const subir = podeSubir(ficha);
+  const trilhas: Trilha[] = multiclasse ? [1,2] : [1];
   let ultimaVida: (RolagemVida & Partial<RolagemVidaNivel>) | null = null;
   try { const registro = JSON.parse(ficha["Rolagem de Vida"] || "null"); if (registro && Array.isArray(registro.dados) && Number.isFinite(registro.ganho)) ultimaVida = registro; } catch {}
   return <section className={`vtt-ficha-painel ${styles.progressaoPainel}`}>
     <div className={styles.legadoHero}>
       <div className={styles.nivelSelo}><small>Nível</small><strong>{nivel}</strong></div>
-      <div><small>Legado</small><h2>{ficha.Legado || "Sem legado"}</h2><p>Sessão {p.sessao}{ficha["Segunda classe"] ? ` · ${ficha.Classe} ${Math.min(5,nivel)} / ${ficha["Segunda classe"]} ${Math.max(0,nivel-5)}` : ""}</p><BarraProgressao ficha={ficha}/></div>
+      <div><small>{textoClasses(ficha) || "Sem classe"}</small><h2>{ficha.Legado || "Sem legado"}</h2><p>Sessão {p.sessao}</p></div>
     </div>
     <div className={styles.requisitosProgressao}>
-      <article data-ok={pontos>=meta}><span>✓</span><div><small>Experiência do legado</small><strong>{meta===0?"Dispensada neste nível":`${pontos} / ${meta} XP`}</strong></div></article>
       <article data-ok={p.meta}><SimboloYacidia nome={ficha.Função}/><div><small>Meta · {ficha.Função || "Função"}</small><strong>{p.meta?"Cumprida":"Aguardando confirmação"}</strong><p>{metaFuncao(ficha)}</p></div></article>
     </div>
     {mestre && editavel && <form action={acao} className={styles.linhaAcoes}>{campos}
@@ -67,23 +67,39 @@ export default function PainelProgressao({ campanhaId, personagemId, ficha, vers
       <button name="operacao" value="meta" disabled={pendente||nivel>=10}>{p.meta?"Desmarcar meta":"Confirmar meta da função"}</button>
       <button name="operacao" value="sessao" disabled={pendente}>Iniciar próxima sessão</button>
     </form>}
-    {nivel>=10 ? <div className={styles.avisoNivel} data-pronto="true">Nível máximo atingido!</div> : subir && editavel ? <div className={styles.subidaNivel}>
-      <h3><SimboloYacidia nome="trofeu"/> Nível {nivel+1} desbloqueado!</h3>
-      <p>Resgate suas recompensas, melhore as maestrias e role os dados de Vida.</p>
-      <button type="button" className={styles.vidaRolar} disabled={pendente} onClick={()=>definirModal({ficha:{...ficha},versao})}>Subir de nível</button>
-    </div> : <div className={styles.avisoNivel} data-pronto={subir}>{p.ultimaSubida===p.sessao?"Você já subiu um nível nesta sessão.":subir?"Nível desbloqueado.":!Number(ficha["Vida máxima"])?"Aguardando a Vida inicial.":"Complete a experiência e a meta da função para subir de nível."}</div>}
-    {modal&&<DialogoNivel campanhaId={campanhaId} personagemId={personagemId} ficha={modal.ficha} versao={modal.versao} fechar={()=>definirModal(null)}/>}
-    {mestre && editavel && nivel===3 && !ficha["Segunda classe"] && ficha.Classe && <form action={acao} className={styles.painelInterno}>{campos}
-      <label>Multiclasse (opcional; 5 níveis por classe)
-        <select name="segunda" required><option value="">Escolher classe</option>{classes.filter(c=>c!==ficha.Classe && (c!=="Mestre de feitiços"||ficha.Raça!=="Elfo negro")).map(c=><option key={c}>{c}</option>)}</select>
-      </label>
-      <button name="operacao" value="multiclasse" disabled={pendente}>Confirmar segunda classe</button>
-    </form>}
+    {nivel>=10 ? <div className={styles.avisoNivel} data-pronto="true">Nível máximo atingido!</div> : p.ultimaSubida===p.sessao && <div className={styles.avisoNivel}>Você já subiu um nível nesta sessão.</div>}
+    {nivel===3 && !multiclasse && ficha.Classe && <p className={styles.notaMagia}>No nível 3, ao subir de nível você escolhe entre continuar em {ficha.Classe} ou começar uma segunda classe (máximo de 5 níveis em cada).</p>}
+    {modal&&<DialogoNivel campanhaId={campanhaId} personagemId={personagemId} ficha={modal.ficha} versao={modal.versao} trilha={modal.trilha} fechar={()=>definirModal(null)}/>}
     {ultimaVida && <details className={styles.painelInterno}><summary>Última rolagem de Vida · +{ultimaVida.ganho}</summary>
       <p className={styles.notaMagia}>{[...ultimaVida.dados,...(ultimaVida.dadosExtras||[])].map(d => `d${d.faces}: ${d.valor}`).join(" · ")} · Resiliência {ultimaVida.resiliencia >= 0 ? "+" : ""}{ultimaVida.resiliencia} · Classe +{ultimaVida.classe}{!!ultimaVida.extra && <> · Extra fixo +{ultimaVida.extra-(ultimaVida.dadosExtras||[]).reduce((n,d)=>n+d.valor,0)}</>}</p>
     </details>}
     {erro && <p className={styles.erro} role="alert">{erro}</p>}
-    <header className={styles.missoesCabecalho}><h2>Missões do legado</h2><small>Fixe até 2 missões para acompanhá-las na ficha.</small></header>
+    {trilhas.map(trilha => {
+      const classe = trilha===2 ? ficha["Segunda classe"] : ficha.Classe;
+      const nivelClasse = trilha===2 ? nivel2 : nivel1;
+      return <Missoes key={trilha} trilha={trilha} ficha={ficha} titulo={multiclasse ? `Legado de ${classe} · Nível ${nivelClasse} / 5` : "Missões do legado"}
+        acao={acao} pendente={pendente} campos={campos} editavel={editavel}
+        subir={editavel && podeSubir(ficha,trilha) ? ()=>definirModal({ficha:{...ficha},versao,trilha}) : undefined}/>;
+    })}
+  </section>;
+}
+
+function Missoes({ trilha, ficha, titulo, acao, pendente, campos, editavel, subir }: {
+  trilha: Trilha; ficha: Record<string,string>; titulo: string; acao: (dados: FormData) => void; pendente: boolean;
+  campos: ReactNode; editavel: boolean; subir?: () => void;
+}) {
+  const [filtro, definirFiltro] = useState<"todos"|"pendentes"|"concluidos">("todos");
+  // Antes de começar a segunda classe, a trilha 2 ainda não existe: mostramos o que já está salvo.
+  const visao=fichaDaTrilha(ficha,trilha);
+  const p=lerProgresso(visao), tabela=feitosDaFicha(visao), meta=feitosNecessarios(visao), pontos=pontosFeitos(visao,p);
+  const ativa = trilha===1 || niveisDeClasse(ficha).nivel2 > 0;
+  const disponivel=(i:number)=>ativa && podeRegistrarFeito(visao,i,p);
+  const concluido=(i:number)=>p.feitos.some(f=>f.indice===i);
+  const contagemPendentes=tabela.filter((_,i)=>disponivel(i)).length;
+  const contagemConcluidos=tabela.filter((_,i)=>concluido(i)).length;
+  return <>
+    <header className={styles.missoesCabecalho}><h2>{titulo}</h2><small>{visao.Legado || "Sem legado"} · {meta===0?"Feitos dispensados neste nível":`${pontos} / ${meta} XP`}</small></header>
+    {subir && <button type="button" className={styles.vidaRolar} disabled={pendente} onClick={subir}>Subir de nível</button>}
     {tabela.length ? <>
       <div className={styles.filtrosMissao} role="group" aria-label="Filtrar missões">
         {([{id:"todos",label:"Todas",n:tabela.length},{id:"pendentes",label:"Disponíveis",n:contagemPendentes},{id:"concluidos",label:"Concluídas",n:contagemConcluidos}] as const).map(f=><button key={f.id} type="button" aria-pressed={filtro===f.id} onClick={()=>definirFiltro(f.id)}>{f.label} <span>{f.n}</span></button>)}
@@ -97,7 +113,7 @@ export default function PainelProgressao({ campanhaId, personagemId, ficha, vers
             return <article key={i} className={styles.missaoCard} data-peso={peso} data-concluida={!livre&&feita} data-fixada={fixada} data-disponivel={livre}>
               <div className={styles.missaoIcone}><SimboloYacidia nome={!livre&&feita?"concluido":peso===3?"trofeu":peso===2?"recompensa":"missao"}/><strong>+{peso}<small> XP</small></strong></div>
               <div className={styles.missaoTexto}><p>{feito.texto}</p><div><small>{fixada?"Fixada":livre?"Disponível":feita?"Concluída":"Indisponível nesta sessão"}{realizados.length>0&&` · ${realizados.length}× realizada`}</small></div></div>
-              {editavel&&<form action={acao} className={styles.acoesMissao}>{campos}<input type="hidden" name="feito" value={i}/>
+              {editavel&&<form action={acao} className={styles.acoesMissao}>{campos}<input type="hidden" name="feito" value={i}/><input type="hidden" name="trilha" value={trilha}/>
                 {livre&&<><button className={styles.secundario} name="operacao" value={fixada?"desfixar":"fixar"} disabled={pendente||!fixada&&p.fixados.length>=2}>{fixada?"Desfixar":"Fixar"}</button><button className={styles.primario} name="operacao" value="feito" disabled={pendente}>Concluir</button></>}
                 {realizados.some(f=>f.sessao===p.sessao)&&<button className={styles.secundario} name="operacao" value="desfazer" disabled={pendente}>Desfazer</button>}
               </form>}
@@ -107,5 +123,5 @@ export default function PainelProgressao({ campanhaId, personagemId, ficha, vers
       })}
       {(filtro==="pendentes"&&!contagemPendentes||filtro==="concluidos"&&!contagemConcluidos)&&<p className={styles.magiaVazio}>Nenhuma missão nesta categoria.</p>}
     </> : <p className={styles.magiaVazio}>Este legado ainda não possui missões cadastradas.</p>}
-  </section>;
+  </>;
 }

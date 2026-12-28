@@ -1,3 +1,4 @@
+import { antecedentesDaFicha, niveisDeClasse } from "./multiclasse";
 import { proficienciasClasse } from "./progressao-catalogo";
 import type { FichaStatus } from "./status";
 
@@ -215,16 +216,23 @@ export const escolhasEquipamento: Record<string, ModeloItem[]> = {
 export function criarItem(item:ModeloItem,id:string):Item {
   return {id,nome:item.nome,categoria:item.categoria,quantidade:item.quantidade??1,descricao:item.descricao??"",dano:item.dano??"",armadura:item.armadura??0,resistencia:item.resistencia??0,danoFisico:item.danoFisico??0,danoMagico:item.danoMagico??0,durabilidade:item.durabilidade??0,durabilidadeMax:item.durabilidadeMax??0,equipado:false};
 }
-export function iniciarInventario(ficha:FichaStatus, escolha:string, id:()=>string) {
-  const modelos:ModeloItem[]=ficha["Tipo de antecedente"]==="personalizado"
+export function iniciarInventario(ficha:FichaStatus, escolha:string|Record<string,string>, id:()=>string) {
+  const proprio=ficha["Tipo de antecedente"]==="personalizado";
+  const escolhas=typeof escolha==="string" ? {[ficha.Antecedente]:escolha} : escolha;
+  const modelos:ModeloItem[]=proprio
     ? ficha.Inventário.split("\n").filter(Boolean).map(nome=>({nome,categoria:"Equipamento"}))
-    : [...(iniciais[ficha.Antecedente]||[])];
-  const opcoes=escolhasEquipamento[ficha.Antecedente];
-  const escolhido=opcoes?.find(m=>m.nome===escolha);
-  if(opcoes && !escolhido && ficha["Tipo de antecedente"]!=="personalizado") throw new Error("Escolha o equipamento do antecedente.");
-  if(escolhido) modelos.push(escolhido);
+    : [];
+  const nomes=antecedentesDaFicha(ficha).filter(nome=>!proprio||nome!==ficha.Antecedente);
+  for(const nome of nomes) {
+    modelos.push(...(iniciais[nome]||[]));
+    const opcoes=escolhasEquipamento[nome];
+    if(!opcoes) continue;
+    const escolhido=opcoes.find(m=>m.nome===escolhas[nome]);
+    if(!escolhido) throw new Error("Escolha o equipamento do antecedente "+nome+".");
+    modelos.push(escolhido);
+  }
   ficha["Itens estruturados"]=JSON.stringify(modelos.map(m=>criarItem(m,id())));
-  ficha.Patacas=ficha.Antecedente==="Nobre / Rico"?"1500":"0";
+  ficha.Patacas=nomes.includes("Nobre / Rico")?"1500":"0";
 }
 export function lerInventario(ficha:FichaStatus):Item[] {
   if(ficha["Itens estruturados"] !== undefined) {
@@ -240,7 +248,8 @@ export function bonusEquipamentos(ficha:FichaStatus) {
   const total={Armadura:0,"Resistência mágica":0,"Dano físico":0,"Dano mágico":0};
   for(const item of lerInventario(ficha)) {
     if(!item.equipado || item.durabilidadeMax>0 && item.durabilidade===0) continue;
-    const guerreiro=ficha.Classe==="Guerreiro" && Number(ficha.Nível)>=4 || ficha["Segunda classe"]==="Guerreiro" && Number(ficha.Nível)>=9;
+    const {nivel1,nivel2}=niveisDeClasse(ficha);
+    const guerreiro=ficha.Classe==="Guerreiro" && nivel1>=4 || ficha["Segunda classe"]==="Guerreiro" && nivel2>=4;
     const fator=guerreiro&&item.categoria==="Armadura"?1.25:1;
     total.Armadura+=Math.floor(item.armadura*fator);
     total["Resistência mágica"]+=Math.floor(item.resistencia*fator)+(item.nome==="Óculos escuros"?Math.floor(Number(ficha.Nível)*1.5):0);

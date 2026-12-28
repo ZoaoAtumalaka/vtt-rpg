@@ -3,6 +3,8 @@ import { ranqueBrasa, usaFatores } from "./status";
 import { bonusEquipamentos, proficiencias } from "./inventario";
 import { habilidadesClasse } from "./progressao-catalogo";
 import PainelTestes from "./painel-testes";
+import PainelFatores from "./painel-fatores";
+import { antecedentesDaFicha, niveisDeClasse, textoClasses } from "./multiclasse";
 import PainelProgressao, { BarraProgressao, MissoesFixadas } from "./painel-progressao";
 import SimboloYacidia from "./simbolo-yacidia";
 import { bonusConjuracao } from "./magia";
@@ -134,11 +136,11 @@ function Detalhes({ ficha, campanhaId, personagemId, versao, editavel }: {
 }
 
 function Consulta({ ficha, caminhoEdicao, campanhaId, personagemId, versao }: { ficha: DadosFicha; caminhoEdicao?: string; campanhaId:string; personagemId:string; versao:string }) {
-  const antecedente = ficha["Tipo de antecedente"] !== "personalizado" ? antecedentes.find(opcao => opcao.nome === ficha.Antecedente) : undefined;
+  const itensPrevistos = antecedentesDaFicha(ficha).flatMap(nome => antecedentes.find(a => a.nome === nome)?.itens ?? []).join(" ");
   return <aside className="vtt-ficha-consulta" aria-label="Inventário">
     <PainelRecolhivel titulo="Inventário" className="vtt-ficha-inventario">
       <PainelInventario campanhaId={campanhaId} personagemId={personagemId} ficha={ficha} versao={versao} editavel={!!caminhoEdicao}/>
-      {!ficha["Itens estruturados"] && antecedente?.itens && <p>Equipamento previsto no antecedente: {antecedente.itens}</p>}
+      {!ficha["Itens estruturados"] && itensPrevistos && <p>Equipamento previsto nos antecedentes: {itensPrevistos}</p>}
     </PainelRecolhivel>
   </aside>;
 }
@@ -153,10 +155,10 @@ function Habilidades({ficha}:{ficha:DadosFicha}) {
   const funcao = funcoes.find(opcao => opcao === ficha.Função);
   const classe = classes.find(opcao => opcao === ficha.Classe);
   const raca = racas.find(opcao => opcao === ficha.Raça);
-  const antecedente = ficha["Tipo de antecedente"] !== "personalizado" ? antecedentes.find(opcao => opcao.nome===ficha.Antecedente) : undefined;
+  const beneficios = antecedentesDaFicha(ficha).flatMap(nome => antecedentes.find(a => a.nome === nome && a.nota) ?? []);
   const nivelAtual=Number(ficha.Nível)||1, segunda=classes.find(c=>c===ficha["Segunda classe"]);
-  const nivelPrincipal=segunda?Math.min(nivelAtual,5):nivelAtual, nivelSecundario=segunda?Math.max(0,nivelAtual-5):0;
-  const habilidadesDaFuncao=funcao?dadosFuncoes[funcao].habilidades.filter(h=>h.nivel<=nivelPrincipal):[];
+  const {nivel1:nivelPrincipal, nivel2:nivelSecundario}=niveisDeClasse(ficha);
+  const habilidadesDaFuncao=funcao?dadosFuncoes[funcao].habilidades.filter(h=>h.nivel<=(segunda?Math.min(nivelAtual,5):nivelAtual)):[];
   const melhoradas:Record<string,string>={Combatente:"Os efeitos de Ímpeto sanguinário agora duram duas rodadas.",Tanque:"Quatro reações extras de bloqueio por rodada.",Suporte:"O bônus de Adrenalina do salvador pode acumular."};
   const tracos=raca?(camposPorRaca[raca]??[]).filter(campo=>ficha[prefixoRacial+campo.nome]):[];
   const prof=proficiencias(ficha);
@@ -169,9 +171,9 @@ function Habilidades({ficha}:{ficha:DadosFicha}) {
     {segunda&&nivelSecundario>=2&&funcao&&<HabilidadeCard tipo="funcao" simbolo={funcao} titulo="Função aprimorada" origem={funcao}><p>{melhoradas[funcao]}</p></HabilidadeCard>}
     {funcao==="Tanque"&&<HabilidadeCard tipo="funcao" simbolo={funcao} titulo="Vida adicional" origem={funcao}><p>+1d12 de Vida máxima por nível.</p></HabilidadeCard>}
     {habilidadesDaFuncao.map(h=><HabilidadeCard key={h.nome} tipo="funcao" simbolo={funcao} titulo={h.nome} origem={`${funcao} · Nível ${h.nivel}`}><p>{h.efeito}</p></HabilidadeCard>)}
-    {antecedente?.nota&&<HabilidadeCard tipo="antecedente" titulo={antecedente.nome} origem="Benefício"><p>{antecedente.nota}</p></HabilidadeCard>}
+    {beneficios.map(a=><HabilidadeCard key={a.nome} tipo="antecedente" titulo={a.nome} origem="Benefício"><p>{a.nota}</p></HabilidadeCard>)}
     {prof&&<HabilidadeCard tipo="proficiencia" titulo="Proficiências" origem="Classe"><p>{prof}</p></HabilidadeCard>}
-    {!raca&&!classe&&!funcao&&!antecedente&&!prof&&<p>Nenhuma habilidade registrada.</p>}
+    {!raca&&!classe&&!funcao&&!beneficios.length&&!prof&&<p>Nenhuma habilidade registrada.</p>}
   </div></section>;
 }
 
@@ -237,11 +239,11 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
                   {campanha.encerradaEm && <p>Campanha encerrada</p>}
                 </div>
                 <dl className="vtt-ficha-identidade">
-                  {["Raça", "Classe", "Função", "Antecedente", "Nível"].map(campo => (
-                    <div key={campo}><dt>{campo}</dt><dd>{ficha[campo] || "—"}</dd></div>
+                  {[["Raça", ficha.Raça], [ficha["Segunda classe"] ? "Classes" : "Classe", textoClasses(ficha)], ["Função", ficha.Função],
+                    ["Antecedentes", antecedentesDaFicha(ficha).join(" · ")], ["Nível", ficha.Nível]].map(([rotulo, valor]) => (
+                    <div key={rotulo}><dt>{rotulo}</dt><dd>{valor || "—"}</dd></div>
                   ))}
                 </dl>
-                {ficha["Segunda classe"] && <p>Multiclasse: {ficha["Segunda classe"]}</p>}
                 <Link className={styles.xpResumo} href={urlDaAba("progressao")}><BarraProgressao ficha={ficha}/></Link>
               </header>
             </div>
@@ -252,7 +254,7 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
                   <Recurso key={nome} campanhaId={campanhaId} personagemId={personagem.id}
                     nome={nome} atual={ficha[atual]} maximo={ficha[maximo]} editavel={!!linkEdicaoGeral} />
                 ))}
-                {usaFatores(ficha) && fatoresSemLimite.map(nome => (
+                {fatoresSemLimite.map(nome => (
                   <Recurso key={nome} campanhaId={campanhaId} personagemId={personagem.id}
                     nome={nome} atual={ficha[nome] || "0"} editavel={!!linkEdicaoGeral} />
                 ))}
@@ -272,7 +274,7 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
               ))}
             </nav>
             {aba === "tecnica" ? <><Tecnica ficha={ficha}/><PainelMagia campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} editavel={!!linkEdicaoGeral}/></> : aba === "detalhes" ? <Detalhes ficha={ficha} campanhaId={campanhaId} personagemId={personagem.id} versao={versao} editavel={!!linkEdicaoGeral}/> : aba === "habilidades" ? <Habilidades ficha={ficha}/> : aba === "progressao" ? <PainelProgressao campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} mestre={mestre} editavel={!!linkEdicaoGeral}/>
-              : <><AtributosECombate ficha={ficha} linkEditar={linkEdicaoGeral ? `${linkEdicaoGeral}#recursos` : undefined} />{podeRolar&&<PainelTestes campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} mestre={mestre}/>}</>}
+              : <><AtributosECombate ficha={ficha} linkEditar={linkEdicaoGeral ? `${linkEdicaoGeral}#recursos` : undefined} />{usaFatores(ficha)&&<PainelFatores campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} editavel={!!linkEdicaoGeral}/>}{podeRolar&&<PainelTestes campanhaId={campanhaId} personagemId={personagem.id} ficha={ficha} versao={versao} mestre={mestre}/>}</>}
           </div>
           <Consulta ficha={ficha} caminhoEdicao={linkEdicaoGeral} campanhaId={campanhaId} personagemId={personagem.id} versao={versao} />
         </div>

@@ -22,7 +22,7 @@ export const antecedentes: readonly Antecedente[] = [
   { nome: "Pescador / Marinheiro", pericias: { Conhecimento: 1, Sagacidade: 2 }, classes: ["Guerreiro", "Eremita"], legado: "A paz das águas" },
   { nome: "Bruxo", pericias: { Arcanismo: 1, Espiritualidade: 1, Carisma: 1 }, classes: ["Santo", "Alquimista", "Mestre de feitiços"], legado: "As correntes do arcano" },
   { nome: "Amaldiçoado / Mutante", pericias: {}, classes: ["Tropeiro", "Exorcista"], legado: "O sacrilégio do atormentado", nota: "As perícias, habilidades e fraquezas dependem da maldição ou mutação. Combine com o mestre." },
-  { nome: "Herói do povo / Vigilante", pericias: { Performance: 1, Acrobacia: 1 }, classes: ["Tropeiro", "Larápio"], legado: "A suprema responsabilidade" },
+  { nome: "Herói do povo / Vigilante", pericias: { Performance: 1, Destreza: 1 }, classes: ["Tropeiro", "Larápio"], legado: "A suprema responsabilidade" },
   { nome: "Cientista / Pesquisador", pericias: { Conhecimento: 2 }, classes: ["Inventor", "Alquimista"], legado: "Glória e talento" },
   { nome: "Artista / Celebridade", pericias: { Performance: 1, Carisma: 1 }, classes: ["Bardo", "Mestre de feitiços"], legado: "Glória e talento" },
   { nome: "Apostador", pericias: {}, classes: [], nota: "Gambito do apostador. Recebe uma moeda do gambito por dia." },
@@ -35,11 +35,11 @@ export const legados = [
 ];
 
 export const dadosClasses = {
-  Atirador: { vida: 1, pericias: { Mira: 1, Acrobacia: 1 }, descricao: "Treinado para eliminar alvos à distância. Especializa-se em combate com armas de fogo e na precisão de seus disparos." },
+  Atirador: { vida: 1, pericias: { Mira: 1, Destreza: 1 }, descricao: "Treinado para eliminar alvos à distância. Especializa-se em combate com armas de fogo e na precisão de seus disparos." },
   Inventor: { vida: 3, pericias: { Performance: 1, Sagacidade: 1 }, descricao: "Cria e aprimora artefatos, da forja tradicional à tecnologia a vapor e à eletricidade. Traz versatilidade e apoio ao grupo e recebe +2 de Mente base." },
   Larápio: { vida: 2, pericias: { Furtividade: 1, Carisma: 1 }, descricao: "Usa agilidade e furtividade para surpreender e eliminar alvos com rapidez. Sua especialidade são as emboscadas." },
   Guerreiro: { vida: 3, pericias: { Atletismo: 1, Intimidação: 1 }, descricao: "Mestre do combate, especialmente corpo a corpo. Sua capacidade física e suas técnicas de defesa ajudam a sustentar a linha de frente da equipe." },
-  Tropeiro: { vida: 2, pericias: { Acrobacia: 1, Sobrevivência: 1, Sagacidade: 1, Conhecimento: 2 }, descricao: "Tem experiência em explorar a natureza e lidar com criaturas. Seu treinamento variado permite ajudar o grupo em diferentes situações." },
+  Tropeiro: { vida: 2, pericias: { Destreza: 1, Sobrevivência: 1, Sagacidade: 1, Conhecimento: 2 }, descricao: "Tem experiência em explorar a natureza e lidar com criaturas. Seu treinamento variado permite ajudar o grupo em diferentes situações." },
   Eremita: { vida: 3, pericias: { Sagacidade: 1, Atletismo: 1 }, descricao: "Treina corpo, mente e espírito em busca de iluminação. É especialmente preparado para duelos e combate desarmado." },
   Santo: { vida: 1, pericias: { Sobrevivência: 1, Espiritualidade: 1 }, descricao: "Manifesta poderes divinos pela força de sua fé. Ampara os aliados e usa essa mesma conexão para punir inimigos." },
   Exorcista: { vida: 3, pericias: { Sagacidade: 2, Espiritualidade: 1 }, descricao: "Caça demônios, fantasmas e outras entidades, seja por convicção ou vingança. Usa o conhecimento sobre os inimigos para lutar de forma estratégica." },

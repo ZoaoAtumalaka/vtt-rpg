@@ -857,6 +857,7 @@ button.vidaRolar:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; }
 
 /* Fatores são contadores de pontos (sem proporção ou preenchimento de máximo). */
 .recursos [data-recurso="motivacao"] { --tom-recurso:#a7edd0; --fundo-barra:#194c3b; --recurso-luz:#25866c; }
+.recursos [data-recurso="zelo"] { --tom-recurso:#bfe3ff; --fundo-barra:#1d3f5c; --recurso-luz:#3a78a8; }
 .recursos [data-recurso="desespero"] { --tom-recurso:#e0baf9; --fundo-barra:#43264d; --recurso-luz:#854979; }
 .recursos [data-sem-limite="true"] :global(.vtt-ficha-recurso-controles) {
   border-color:color-mix(in srgb,var(--tom-recurso) 38%,transparent);
@@ -885,3 +886,8 @@ button.vidaRolar:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; }
 @media(width < 54rem) {
   .pagina:global(.vtt-ficha-ampla) > :global(.vtt-ficha-conteudo) { padding-inline:clamp(.55rem,2.5vw,.95rem); }
 }
+
+.fatoresMortais { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .5rem; margin-top: .5rem }
+.fatoresMortais form { display: grid; grid-template-rows: auto 1fr auto; gap: .35rem; padding: .6rem; border: 1px solid #665139; border-radius: .65rem }
+.fatoresMortais header, .fatoresMortais form > div { display: flex; justify-content: space-between; gap: .35rem }
+.fatoresMortais p { font-size: .75rem; line-height: 1.35 }
