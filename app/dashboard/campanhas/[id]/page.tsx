@@ -14,6 +14,9 @@ import ResumoPersonagensMestre from "./resumo-personagens-mestre";
 import MundoCampanha from "./mundo-campanha";
 import { IdentidadeCampanha, NpcsCampanha } from "./identidade-ui";
 import PainelMestre from "./painel-mestre";
+import Combate from "./combate";
+import Iniciativa from "./iniciativa";
+import { lerListaIniciativa } from "./iniciativa-dados";
 import { formatoUuid } from "./edicao-campanha";
 import "./personagens/_compartilhado/rolagens-visual.css";
 import "./campanha-visual.css";
@@ -69,7 +72,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
   if (!publicado && !souMestre) notFound();
   const encerrada = campanha.encerradaEm !== null;
   const consulta = await searchParams;
-  const aba = consulta.aba === "npcs" && souMestre ? "npcs" : consulta.aba === "mundo" || consulta.aba === "historico" ? consulta.aba : "personagens";
+  const aba = consulta.aba === "combate" || consulta.aba === "npcs" ? "combate" : consulta.aba === "mundo" || consulta.aba === "historico" ? consulta.aba : "personagens";
   const caminho = `/dashboard/campanhas/${id}`;
   const capaUrl=campanha.capaId?`${caminho}/arte?tipo=capa&v=${campanha.capaId}`:campanha.capaUrl;
   const fundoUrl=campanha.fundoId?`${caminho}/arte?tipo=fundo&v=${campanha.fundoId}`:campanha.fundoUrl;
@@ -77,9 +80,11 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
     { id: "personagens", nome: souMestre ? "Personagens da campanha" : "Seus personagens" },
     { id: "mundo", nome: "Mundo" },
     { id: "historico", nome: "Histórico de testes" },
-    ...(souMestre ? [{id:"npcs",nome:"NPCs e inimigos"}] : []),
+    { id: "combate", nome: "Combate" },
   ];
-  const npcs = souMestre && aba === "npcs" ? await prisma.npcCampanha.findMany({where:{campanhaId:id},orderBy:[{tipo:"asc"},{nome:"asc"}]}) : [];
+  const iniciativa = aba === "combate" ? await lerListaIniciativa(id, souMestre) : [];
+  // NPCs e inimigos nunca são enviados a jogadores.
+  const npcs = souMestre && aba === "combate" ? await prisma.npcCampanha.findMany({where:{campanhaId:id},orderBy:[{tipo:"asc"},{nome:"asc"}]}) : [];
   const fichas = souMestre || aba !== "personagens"
     ? []
     : await prisma.personagem.findMany({
@@ -100,10 +105,12 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
           </p>
           <h1>{campanha.nome}</h1>
           {campanha.sinopse && <p className="vtt-campanha-sinopse">{campanha.sinopse}</p>}
-          {souMestre && !encerrada && publicado && campanha.codigoConvite && (
-            <p className="vtt-campanha-convite">Código de convite <code>{campanha.codigoConvite}</code></p>
-          )}
-          {souMestre && !encerrada && <IdentidadeCampanha id={id} capa={campanha.capaUrl} fundo={campanha.fundoUrl} capaId={campanha.capaId} fundoId={campanha.fundoId}/>}
+          {souMestre && !encerrada && <div className="vtt-campanha-ferramentas">
+            {publicado && campanha.codigoConvite && (
+              <p className="vtt-campanha-convite">Código de convite <code>{campanha.codigoConvite}</code></p>
+            )}
+            <IdentidadeCampanha id={id} capa={campanha.capaUrl} fundo={campanha.fundoUrl} capaId={campanha.capaId} fundoId={campanha.fundoId}/>
+          </div>}
           {generico && souMestre && !encerrada && <div className="mt-4 flex flex-wrap items-center gap-3">
             <Link href={caminho + "/modelo"} className="vtt-campanha-primario">{publicado ? "Editar modelo de ficha" : "Construir modelo de ficha"}</Link>
             {!publicado && <p>Convites bloqueados até publicar o modelo.</p>}
@@ -123,7 +130,11 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
             ))}
           </nav>
 
-          {aba === "npcs" && souMestre ? <NpcsCampanha campanhaId={id} npcs={npcs} encerrada={encerrada}/> : aba === "historico" ? <HistoricoTestes />
+          {aba === "combate" ? (() => {
+            const lista = <Iniciativa key={id} campanhaId={id} inicial={iniciativa} editavel={souMestre && !encerrada}
+              npcs={npcs.map(npc => ({ id: npc.id, nome: npc.nome, tipo: npc.tipo }))}/>;
+            return souMestre ? <Combate iniciativa={lista} npcs={<NpcsCampanha campanhaId={id} npcs={npcs} encerrada={encerrada}/>}/> : lista;
+          })() : aba === "historico" ? <HistoricoTestes />
             : aba === "mundo" ? (
               <MundoCampanha campanhaId={id} usuarioId={usuarioId} podeEditar={souMestre && !encerrada} escolhida={consulta.pagina}
                 nova={consulta.novo === "1"} editar={consulta.editar === "1"} />
@@ -138,7 +149,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
                   </Link>}
                 </div>
                 {!meusPersonagens.length ? <p>Você ainda não tem personagens ativos nesta campanha.</p> : (
-                  <ul className={estilosCartao.grade}>
+                  <ul className={`${estilosCartao.grade} vtt-grade-compacta`}>
                     {meusPersonagens.map(personagem => {
                       const resumo = campanha.sistema === "Jujutsu" ? resumirFicha(personagem.dados) : undefined;
                       return (

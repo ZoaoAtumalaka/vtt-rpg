@@ -1,0 +1,13 @@
+.vtt-iniciativa-ficha .vtt-rolagens-registros { width: min(19rem, calc(100% - 1rem)) !important; max-height: min(24rem, 70dvh); overflow-y: auto }
+.vtt-iniciativa-ficha .vtt-iniciativa-ordem { display: grid; gap: .3rem; max-height: none; margin: 0; padding: 0; list-style: none }
+.vtt-iniciativa-ficha .vtt-iniciativa-ordem li { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .3rem 0 }
+.vtt-iniciativa-foto { position: relative; display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; overflow: hidden; border-radius: .4rem; background: #4a3222; color: #f2c183; font-weight: 700 }
+.vtt-iniciativa-foto img { object-fit: cover; object-position: center 32% }
+.vtt-iniciativa-ficha .vtt-iniciativa-ordem b { flex: 1; min-width: 0; font-size: .85rem; overflow-wrap: anywhere }
+.vtt-iniciativa-ficha output { flex: none; min-width: 2rem; text-align: center; font-weight: 750 }
+@media (width < 36rem) {
+  .vtt-ficha-barra-nova.vtt-ficha-barra-nova { gap: 0 }
+  .vtt-ficha-barra-nova.vtt-ficha-barra-nova :is(button, a:not(.vtt-ficha-logo)) { padding-inline: .28rem; gap: .2rem; font-size: .66rem }
+  .vtt-ficha-barra-nova.vtt-ficha-barra-nova .vtt-rolagens-controles { gap: 0 }
+  .vtt-ficha-barra-nova .vtt-rolagens-botao-historico svg { display: none }
+}

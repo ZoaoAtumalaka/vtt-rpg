@@ -1,5 +1,6 @@
 "use client";
 
+import IniciativaFicha from "./iniciativa-ficha";
 import { createBrowserClient } from "@supabase/ssr";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { atributosJujutsu } from "../_sistemas/jujutsu/criacao/atributos-jujutsu";
@@ -186,6 +187,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
   const [secreta, setSecreta] = useState(false);
   const [lista, atualizar] = useState<Rolagem[]>([]);
   const [aberto, abrir] = useState(false);
+  const [iniciativaAberta, abrirIniciativa] = useState(false);
   const [status, avisar] = useState("Conectando…");
   const [dados, atualizarDados] = useState<DadoAtivo[]>([]);
   const ativos = useRef<DadoAtivo[]>([]);
@@ -445,7 +447,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
   ) : (
     <div className="vtt-rolagens-controles">
       <aside aria-label="Histórico da campanha" className="vtt-rolagens-historico">
-        <button type="button" className="vtt-rolagens-botao-historico" aria-expanded={aberto} onClick={() => abrir(!aberto)}>
+        <button type="button" className="vtt-rolagens-botao-historico" aria-expanded={aberto} onClick={() => { abrirIniciativa(false); abrir(!aberto); }}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
             <path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7m2-5v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -456,6 +458,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
         </button>
         {aberto && <div className="vtt-rolagens-registros">{registros}</div>}
       </aside>
+      <IniciativaFicha campanhaId={campanhaId} aberta={iniciativaAberta} alternar={() => { abrir(false); abrirIniciativa(!iniciativaAberta); }} />
       {!dadosFlutuantes && <MenuDados />}
     </div>
   );

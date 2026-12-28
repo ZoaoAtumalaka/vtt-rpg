@@ -83,8 +83,10 @@ export default async function ResumoPersonagensMestre({ campanhaId }: { campanha
 
   return (
     <section aria-labelledby="personagens-da-campanha">
-      <h2 id="personagens-da-campanha" className="text-xl font-bold">Jogadores e personagens</h2>
-      {!campanha.encerradaEm&&<ImportarFicha campanhaId={campanhaId} mestreId={usuarioId} jogadores={jogadores.map(j=>({usuarioId:j.usuarioId,nome:j.nome}))}/>}
+      <div className="vtt-campanha-secao-topo">
+        <h2 id="personagens-da-campanha">Jogadores e personagens</h2>
+        {!campanha.encerradaEm&&<ImportarFicha campanhaId={campanhaId} mestreId={usuarioId} jogadores={jogadores.map(j=>({usuarioId:j.usuarioId,nome:j.nome}))}/>}
+      </div>
       {jogadores.length === 0 ? <p className="mt-2">Ainda não há jogadores nesta campanha.</p>
         : aoVivo ? <SincronizarRecursosMestre key={campanhaId} campanhaId={campanhaId}>{lista}</SincronizarRecursosMestre>
           : lista}

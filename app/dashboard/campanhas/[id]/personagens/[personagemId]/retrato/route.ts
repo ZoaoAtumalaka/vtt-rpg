@@ -30,6 +30,8 @@ export async function GET(request: Request, { params }: Contexto) {
       OR: [
         { usuarioId },
         { participacao: { is: { campanha: { is: { mestreId: usuarioId } } } } },
+        // Os colegas de mesa veem o retrato na aba de iniciativa.
+        { participacao: { is: { campanha: { is: { participacoes: { some: { usuarioId } } } } } } },
       ],
     },
     select: { dados: true },

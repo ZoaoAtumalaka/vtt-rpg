@@ -242,3 +242,36 @@
 .vtt-npc-notas { white-space:pre-wrap; overflow-wrap:anywhere; color:#d8c7b4; font-size:.9rem; }
 .vtt-npc-numeros { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem; }
 .vtt-identidade-form input[type=checkbox] { width:auto; accent-color:#e9ba75; margin-right:.25rem; }
+
+/* Visual compacto da página da campanha */
+.vtt-campanha-aberta { width: min(100%, 76rem); padding-bottom: 1.5rem }
+.vtt-campanha-aberta .vtt-campanha-capa { min-height: 0; padding: .85rem clamp(.85rem, 2vw, 1.4rem) 1rem }
+.vtt-campanha-aberta .vtt-campanha-capa-texto { margin-top: .7rem }
+.vtt-campanha-aberta .vtt-campanha-capa h1 { margin-top: .4rem; font-size: clamp(1.5rem, 2.6vw, 2.15rem) }
+.vtt-campanha-aberta .vtt-campanha-sinopse { margin-top: .4rem; max-width: 90ch; font-size: .85rem }
+.vtt-campanha-ferramentas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem 1rem; margin-top: .65rem }
+.vtt-campanha-ferramentas .vtt-campanha-convite { margin-top: .5rem }
+.vtt-campanha-ferramentas .vtt-identidade { margin-top: 0 }
+.vtt-campanha-aberta :is(.vtt-campanha-voltar, .vtt-campanha-acao, .vtt-campanha-primario) { min-height: 2.1rem; font-size: .78rem }
+.vtt-campanha-aberta .vtt-campanha-corpo { margin-top: .65rem; padding: clamp(.6rem, 1.3vw, 1rem) }
+.vtt-campanha-aberta .vtt-campanha-abas { margin-bottom: .75rem; padding: .25rem }
+.vtt-campanha-aberta .vtt-campanha-abas a { min-height: 2.15rem; font-size: .8rem }
+.vtt-campanha-aberta .vtt-campanha-secao-topo { margin-bottom: .55rem }
+.vtt-campanha-aberta .vtt-campanha-secao-topo h2 { font-size: 1rem }
+.vtt-campanha-aberta .vtt-campanha-secao-topo .vtt-identidade { margin-top: 0 }
+.vtt-campanha-aberta :is(.vtt-grade-compacta, .vtt-mestre-grupos) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); gap: .6rem;
+}
+.vtt-campanha-aberta :is(.vtt-grade-compacta, .vtt-mestre-grupos) :is(h2, h3, h4) { font-size: .9rem }
+.vtt-campanha-aberta .vtt-painel-mestre { gap: .65rem; margin-top: .65rem }
+.vtt-campanha-aberta .vtt-painel-mestre-cartao { padding: clamp(.7rem, 1.3vw, 1rem) }
+.vtt-campanha-aberta .vtt-painel-mestre-cartao h2 { font-size: 1rem }
+.vtt-combate-abas { display: flex; justify-content: center; gap: .3rem; margin-bottom: .75rem }
+.vtt-combate-abas button {
+  min-height: 2rem; padding: .25rem 1rem; border: 1px solid #e8c89a35; border-radius: 2rem;
+  color: #e1c9ad; font: 650 .8rem system-ui, sans-serif; cursor: pointer;
+}
+.vtt-combate-abas button[aria-pressed="true"] { background: #513a27; color: #ffe7bf; border-color: #e9ba7580 }
+@media (width < 36rem) {
+  .vtt-campanha-aberta :is(.vtt-grade-compacta, .vtt-mestre-grupos) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}

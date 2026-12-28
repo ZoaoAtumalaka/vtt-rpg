@@ -33,6 +33,7 @@ model Campanha {
   capaId String? @db.Uuid
   fundoId String? @db.Uuid
   npcs NpcCampanha[]
+  iniciativa IniciativaEntrada[]
 
   @@index([mestreId])
 }
@@ -54,6 +55,7 @@ model Personagem {
   campanhaId   String       @db.Uuid
   usuarioId    String       @db.Uuid
   participacao Participacao @relation(fields: [campanhaId, usuarioId], references: [campanhaId, usuarioId])
+  iniciativa   IniciativaEntrada[]
 
   @@index([campanhaId, usuarioId])
   @@index([usuarioId])
@@ -121,4 +123,18 @@ model ModeloCompartilhado {
   publicadoEm  DateTime @default(now()) @db.Timestamptz(3)
   @@index([publicadoEm])
   @@index([autorId])
+}
+
+model IniciativaEntrada {
+  id           String      @id @default(uuid()) @db.Uuid
+  campanhaId   String      @db.Uuid
+  campanha     Campanha    @relation(fields: [campanhaId], references: [id], onDelete: Cascade)
+  personagemId String?     @db.Uuid
+  personagem   Personagem? @relation(fields: [personagemId], references: [id], onDelete: Cascade)
+  nome         String?
+  tipo         String?
+  valor        Int?
+  ordem        Int         @default(0)
+
+  @@unique([campanhaId, personagemId])
 }

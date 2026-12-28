@@ -51,7 +51,7 @@ function Registro({campanhaId,npc,encerrada}:{campanhaId:string;npc?:Npc;encerra
   </article>;
 }
 export function NpcsCampanha({campanhaId,npcs,encerrada}:{campanhaId:string;npcs:Npc[];encerrada:boolean}){
-  return <section><div className="vtt-campanha-secao-topo"><h2>NPCs e inimigos</h2><span>🔒 Visível somente ao mestre</span></div>
+  return <section><div className="vtt-campanha-secao-topo"><h2>NPCs e aliados</h2><span>🔒 Visível somente ao mestre</span></div>
     <div className="vtt-npc-grid">{npcs.map(npc=><Registro key={npc.id} campanhaId={campanhaId} npc={npc} encerrada={encerrada}/>)}{!encerrada&&<Registro campanhaId={campanhaId} encerrada={false}/>}</div>
     {encerrada&&!npcs.length&&<p>Nenhum registro.</p>}
   </section>;
