@@ -82,9 +82,12 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
     { id: "historico", nome: "Histórico de testes" },
     { id: "combate", nome: "Combate" },
   ];
-  const iniciativa = aba === "combate" ? await lerListaIniciativa(id, souMestre) : [];
-  // NPCs e inimigos nunca são enviados a jogadores.
-  const npcs = souMestre && aba === "combate" ? await prisma.npcCampanha.findMany({where:{campanhaId:id},orderBy:[{tipo:"asc"},{nome:"asc"}]}) : [];
+  const [iniciativa, npcs] = await Promise.all([
+    aba === "combate" ? lerListaIniciativa(id, souMestre) : [],
+    souMestre && aba === "combate"
+      ? prisma.npcCampanha.findMany({ where: { campanhaId: id }, orderBy: [{ tipo: "asc" }, { nome: "asc" }] })
+      : [],
+  ]);
   const fichas = souMestre || aba !== "personagens"
     ? []
     : await prisma.personagem.findMany({

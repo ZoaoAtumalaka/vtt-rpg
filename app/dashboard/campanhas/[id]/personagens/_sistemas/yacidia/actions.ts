@@ -17,7 +17,7 @@ import { ajustarFatorSemLimite } from "./recursos-dados";
 import { alterarMagia } from "./magia";
 import { alterarInventario, iniciarInventario } from "./inventario";
 import { inicializarStatus, limiteAtributo, rolarVida, descansar, type RolagemVida } from "./status";
-import { atributos, classes, pericias } from "./dados";
+import { atributos, pericias } from "./dados";
 import { alterarFatorMortal } from "./fatores-mortais";
 import { antecedentesDaFicha } from "./multiclasse";
 import { alterarMissao, fichaDaTrilha, lerProgresso, subirNivel, type RolagemVidaNivel } from "./progressao";
@@ -206,7 +206,9 @@ async function salvarFichaInterno(
       if (!personagem || (personagem.usuarioId !== usuarioId && campanha.mestreId !== usuarioId)) return null;
 
       const existentes = objetoSalvo(personagem.dados) as Prisma.JsonObject;
-      if (!alterarRecurso && !alterarMortais && (existentes.yacidiaVersao ?? "") !== formulario.get("versao")) return { conflito: true };
+      // Movimentos consecutivos usam a sequência de IDs como versão, mantendo os demais campos do banco.
+      const ordenarItens = alterarItens && formulario.get("operacao") === "ordenar";
+      if (!ordenarItens && !alterarRecurso && !alterarMortais && (existentes.yacidiaVersao ?? "") !== formulario.get("versao")) return { conflito: true };
       const ficha = lerFichaYacidia(personagem.dados);
       let subida: SubidaSalva | undefined;
       if (recurso) {

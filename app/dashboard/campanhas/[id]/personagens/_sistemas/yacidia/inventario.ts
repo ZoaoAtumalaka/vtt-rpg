@@ -273,6 +273,17 @@ export function alterarInventario(ficha:FichaStatus, form:FormData, id:()=>strin
     ficha.Patacas=String(numero("patacas"));
     return;
   }
+  if (operacao === "ordenar") {
+    if (form.get("anterior") !== JSON.stringify(itens.map(i=>i.id))) {
+      throw new Error("A ordem do inventário mudou. Reabra a ficha para atualizar.");
+    }
+    const ordem: unknown = JSON.parse(String(form.get("ordem") || "null"));
+    const porId = new Map(itens.map(i=>[i.id, i]));
+    if (!Array.isArray(ordem) || ordem.length !== itens.length || new Set(ordem).size !== itens.length ||
+        !ordem.every(id => typeof id === "string" && porId.has(id))) throw new Error("Ordem inválida.");
+    ficha["Itens estruturados"] = JSON.stringify(ordem.map(id=>porId.get(id)));
+    return;
+  }
   if(operacao==="catalogo") {
     const modelo=modelosItens.find(m=>m.nome===form.get("modelo"));
     if(!modelo||itens.length>=120) throw new Error("Item indisponível ou inventário cheio.");

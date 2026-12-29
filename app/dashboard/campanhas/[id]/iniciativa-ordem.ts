@@ -8,6 +8,12 @@ export type ItemIniciativa = {
   tipo: string | null; // só é enviado ao mestre
 };
 
+// Inclui cards ainda sem registro e corrige lacunas deixadas por remoções.
+export function posicoesAlteradas(lista: ItemIniciativa[], posicoes: Map<string, number>, editar?: string) {
+  return lista.flatMap((item, ordem) =>
+    item.chave === editar || posicoes.get(item.chave) !== ordem ? [{ item, ordem }] : []);
+}
+
 export function moverItem<T>(lista: T[], de: number, para: number) {
   const nova = [...lista];
   const [item] = nova.splice(de, 1);

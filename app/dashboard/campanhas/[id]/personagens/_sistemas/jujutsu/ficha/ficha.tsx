@@ -318,7 +318,7 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
         dadosLivres={!modoEdicao && !campanha.encerradaEm}
         personagemId={!modoEdicao && !campanha.encerradaEm ? personagemId : undefined}>
       <header className="vtt-ficha-barra-nova">
-        <Link href={caminhoCampanha} className="vtt-ficha-logo" aria-label="Voltar à campanha"><img src="/icon.png" alt="VTTETAS"/></Link>
+        <Link href={caminhoCampanha} className="vtt-ficha-logo" aria-label="Voltar à campanha"><Image width={32} height={32} src="/icon.png" alt="VTTETAS"/></Link>
         <HistoricoTestes />
         <TemaFicha personagemId={personagem.id}>
           {!campanha.encerradaEm && (

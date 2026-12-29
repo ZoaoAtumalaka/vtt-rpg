@@ -276,7 +276,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
       fila.current.shift();
     }
   }, [lancar, parar]);
-  const receber = useCallback((r: Rolagem, origem: "historico" | "ao-vivo") => {
+  const receber = useCallback((r: Rolagem, origem: "historico" | "ao-vivo", lote?: Rolagem[]) => {
     if (r?.campanhaId !== campanhaId || !r.id || recebidos.current.has(r.id)) return;
     // Antes da migração, o broadcast sem autor pode chegar antes da resposta do jogador.
     if (filtrarPor.current && !r.autor) return;
@@ -285,7 +285,8 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     recebidos.current.add(r.id);
     if (recebidos.current.size > 250) recebidos.current.delete([...recebidos.current][0]);
     if ((filtrarPor.current && r.autor !== filtrarPor.current) || (origem === "historico" && idadeMs >= duracaoLancamentoMs)) {
-      atualizar(antes => juntar(antes, [r]));
+      if (lote) lote.push(r);
+      else atualizar(antes => juntar(antes, [r]));
       return;
     }
     if (estatico(r)) {
@@ -356,7 +357,10 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
         }
         if (completa) ultimaCompleta=Date.now();
         if (data?.length) cursor = data[0].criadaEm;
-        for (const r of (data as Rolagem[]).slice().reverse()) receber(r, "historico");
+        // Ordenar uma vez por consulta, preservando os lançamentos ainda em animação.
+        const lote: Rolagem[] = [];
+        for (const r of (data as Rolagem[]).slice().reverse()) receber(r, "historico", lote);
+        if (lote.length) atualizar(antes => juntar(antes, lote));
       } catch {
         if (ativo && !conectado) avisar("Histórico indisponível");
       } finally {

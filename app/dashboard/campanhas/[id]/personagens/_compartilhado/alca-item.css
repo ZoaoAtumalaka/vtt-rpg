@@ -1,0 +1,53 @@
+[data-card-item] { position:relative; min-width:0; }
+[data-card-item]:has(.vtt-alca-item) > :is(summary,.vtt-inventario-resumo) { padding-right:2.5rem }
+[data-card-item] button.vtt-alca-item.vtt-alca-item {
+  position:absolute; right:0; top:0; width:2.4rem; min-height:2.6rem; padding:0;
+  display:grid; place-items:center; cursor:grab; touch-action:none; user-select:none;
+  color:inherit; opacity:.72; border:none; background:transparent; box-shadow:none;
+}
+[data-card-item] button.vtt-alca-item:is(:hover,:focus-visible) { opacity:1; background:#d9b77822 }
+[data-card-item][data-movendo] { z-index:5; box-shadow:0 6px 20px #0007; outline:1px solid #daaf70 }
+[data-card-item][data-movendo] button.vtt-alca-item { cursor:grabbing }
+@media (prefers-reduced-motion:no-preference) {
+  :has(> [data-movendo]) > [data-card-item]:not([data-movendo]) { transition:transform .12s ease-out }
+}
+
+/* A cor acompanha a categoria. O papel é uma camada independente. */
+[data-categoria-item="Arma"]        { --cor-item:#ef494d }
+[data-categoria-item="Armadura"]    { --cor-item:#378fff }
+[data-categoria-item="Escudo"]      { --cor-item:#20b9c9 }
+[data-categoria-item="Consumível"]  { --cor-item:#40be7c }
+[data-categoria-item="Munição"]     { --cor-item:#f68a2b }
+[data-categoria-item="Artefato"]    { --cor-item:#b766f5 }
+[data-categoria-item="Equipamento"] { --cor-item:#d5ab4f }
+[data-categoria-item="Outro"]       { --cor-item:#94a1b6 }
+
+[data-card-item][data-categoria-item] {
+  --tinta-item:var(--cor-item,#94a1b6);
+  --icone-item:color-mix(in srgb,var(--tinta-item) 64%,white);
+  --base-item:var(--ficha-elevado,var(--elevado,#241f29));
+  isolation:isolate;
+  background-color:var(--base-item);
+  background-image:linear-gradient(105deg,
+    color-mix(in srgb,var(--tinta-item) 32%,transparent),
+    color-mix(in srgb,var(--tinta-item) 12%,transparent) 72%);
+  border-color:color-mix(in srgb,var(--tinta-item) 60%,var(--base-item));
+}
+.vtt-ficha:has([data-tema="yacidia"][aria-pressed="true"]) [data-categoria-item] {
+  --icone-item:color-mix(in srgb,var(--tinta-item) 58%,black);
+}
+[data-card-item][data-categoria-item]::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:-1;
+  background:url("/imgs/papel-navbar.webp") center / 680px auto repeat;
+  filter:grayscale(1) brightness(3.3) contrast(3);
+  mix-blend-mode:soft-light;
+  opacity:.52;
+}
+[data-categoria-item]:nth-child(3n+1)::before { background-position:left top }
+[data-categoria-item]:nth-child(3n+2)::before { background-position:right bottom }
+.vtt-ficha:has([data-textura-itens="false"]) [data-categoria-item]::before { content:none }

@@ -6,3 +6,7 @@ export function lerResiliencia(valor: unknown) {
     ? Math.min(maximoDeResiliencia, Math.max(0, valor))
     : 0;
 }
+
+export function aplicarResiliencia(valor: number, ajustes: readonly number[]) {
+  return ajustes.reduce((atual, passo) => lerResiliencia(atual + passo), valor);
+}

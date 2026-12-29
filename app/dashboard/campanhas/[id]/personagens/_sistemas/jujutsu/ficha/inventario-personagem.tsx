@@ -1,4 +1,7 @@
 "use client";
+import SimboloItem from "../../../_compartilhado/simbolo-item";
+import AlcaItem from "../../../_compartilhado/alca-item";
+import { moverVisivel } from "../../../_compartilhado/ordem-itens";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
@@ -170,20 +173,22 @@ export default function InventarioPersonagem({
         <p className="mt-3">{linhas.length ? "Nenhum item encontrado." : "Nenhum item no inventário."}</p>
       ) : (
         <ul className="vtt-inventario-lista">
-          {visiveis.map(linha => {
+          {visiveis.map((linha, indice) => {
             const aberto = abertos.includes(linha.id);
             const emEdicao = editando === linha.id;
             const conteudoId = `${prefixo}-${linha.id}`;
             const nome = linha.nome.trim() || "Item sem nome";
             return (
-              <li key={linha.id} className="vtt-inventario-item" onBlur={evento => {
+              <li data-card-item data-categoria-item={linha.categoria || "Equipamento"} key={linha.id} className="vtt-inventario-item" onBlur={evento => {
                 if (!evento.currentTarget.contains(evento.relatedTarget)) void salvar();
               }}>
+                <AlcaItem nome={nome} indice={indice} total={visiveis.length}
+                  mover={(de, para) => setLinhas(moverVisivel(linhas, visiveis, de, para))}/>
                 <button type="button" className="vtt-inventario-resumo" aria-expanded={aberto}
                   aria-controls={conteudoId} onClick={() => alternarItem(linha.id)}>
                   <span aria-hidden="true" className="vtt-inventario-seta" />
                   <span>
-                    <strong>{nome}</strong>
+                    <strong><SimboloItem categoria={linha.categoria || "Equipamento"}/>{nome}</strong>
                     <small>{linha.quantidade || "—"} un. · {linha.espacos || "—"} espaços por unidade</small>
                   </span>
                 </button>

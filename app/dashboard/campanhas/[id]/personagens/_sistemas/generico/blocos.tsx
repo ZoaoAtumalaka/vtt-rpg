@@ -1,4 +1,8 @@
 "use client";
+import Image from "next/image";
+import SimboloItem from "../../_compartilhado/simbolo-item";
+import AlcaItem from "../../_compartilhado/alca-item";
+import { moverVisivel } from "../../_compartilhado/ordem-itens";
 import CampoImagem from "@/app/_compartilhado/recorte-imagem";
 
 import { useId, type ReactNode } from "react";
@@ -23,8 +27,11 @@ function Linhas({ campo, valor, editando, alterar }: {
     alterar(valor.map((linha, indice) => indice === i ? (lista && j >= 3 && linha.length === 3 ? [...linha, "", ""] : linha).map((antigo, coluna) => coluna === j ? v : antigo) : linha));
   }
   const linhas = valor.map((linha, i) => (
-    lista ? <details key={i} className={styles.item} open={editando || undefined}>
-      <summary>{linha[0] || "Novo item"}{linha[2] && <small> × {linha[2]}</small>}</summary>
+    lista ? <details data-card-item data-categoria-item={linha[3] || (campo.titulo === "Itens" ? "Equipamento" : undefined)} key={i} className={styles.item} open={editando || undefined}>
+      <summary>
+        {editando && <AlcaItem nome={linha[0] || "Item"} indice={i} total={valor.length}
+          mover={(de, para) => alterar(moverVisivel(valor, valor, de, para))}/>}
+        <span>{(linha[3] || campo.titulo === "Itens") && <SimboloItem categoria={linha[3] || "Equipamento"}/>}{linha[0] || "Novo item"}</span>{linha[2] && <small> × {linha[2]}</small>}</summary>
       {editando ? <div className={styles.camposLista}>
         {colunas.map((coluna, j) => <label key={coluna}>{coluna}
           {j === 1 ? <textarea maxLength={2000} value={linha[j]} onChange={e => mudar(i,j,e.target.value)}/>
@@ -66,7 +73,7 @@ function CampoVisual({ campo, props }: { campo: Campo; props: CamposProps }) {
   );
   if (campo.tipo === "retrato") return <div className={styles.retratoCampo}>
     <div className={styles.retrato}>
-      {retrato ? <img src={retrato} alt="Retrato do personagem"/> : <span>{previa ? "♙" : (Array.from(nome.trim())[0] || "♙")}</span>}
+      {retrato ? <Image fill unoptimized src={retrato} alt="Retrato do personagem"/> : <span>{previa ? "♙" : (Array.from(nome.trim())[0] || "♙")}</span>}
     </div>
     {editando && <><label className={styles.escolherFoto} htmlFor={uid}>
         {retrato ? "Trocar foto" : "Escolher foto"}

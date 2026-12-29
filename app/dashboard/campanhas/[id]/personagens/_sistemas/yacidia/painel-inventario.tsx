@@ -1,5 +1,8 @@
 "use client";
-import { useActionState, useEffect, useRef, useState } from "react";
+import SimboloItem from "../../_compartilhado/simbolo-item";
+import AlcaItem from "../../_compartilhado/alca-item";
+import { moverVisivel } from "../../_compartilhado/ordem-itens";
+import { startTransition, useOptimistic, useActionState, useEffect, useId, useRef, useState } from "react";
 import { CampoDano, RolarDano } from "../../_compartilhado/dano-arma";
 import { salvarFichaYacidia } from "./actions";
 import { ataquesArma, categoriasItens, lerInventario, modelosItens, type Item } from "./inventario";
@@ -39,9 +42,99 @@ function DialogoPatacas({campanhaId,personagemId,versao,saldo,fechar}:{campanhaI
     </form>
   </dialog>;
 }
+const abasItem = ["Do catálogo", "Personalizado"];
+
+function NovoItem({ campanhaId, personagemId, versao, fechar }: {
+  campanhaId: string; personagemId: string; versao: string; fechar: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const [aba, selecionar] = useState(0);
+  const [nome, escolher] = useState("");
+  const modelo = modelosItens.find(item => item.nome === nome);
+  const [erro, adicionar, pendente] = useActionState(async (_: string | null, dados: FormData) => {
+    const resultado = await salvarFichaYacidia(campanhaId, personagemId, null, dados);
+    if (!resultado) fechar();
+    return resultado;
+  }, null);
+
+  useEffect(() => {
+    const dialogo = ref.current!;
+    dialogo.showModal();
+    return () => dialogo.close();
+  }, []);
+
+  return <dialog ref={ref} className={styles.recursoDialogo+" "+styles.dialogoItem} aria-labelledby={id}
+    onCancel={e=>{ e.preventDefault(); if (!pendente) fechar(); }}>
+    <header className={styles.recursoDialogoTitulo}>
+      <h2 id={id}>Novo item</h2>
+      <button type="button" disabled={pendente} aria-label="Fechar" onClick={fechar}>×</button>
+    </header>
+    <div role="tablist" aria-label="Origem do item" className={styles.abasItem}>
+      {abasItem.map((titulo,i)=><button type="button" role="tab" key={titulo} id={id+"-aba"+i}
+        aria-controls={id+"-painel"+i} aria-selected={aba===i} tabIndex={aba===i ? 0 : -1}
+        disabled={pendente} onClick={()=>selecionar(i)}
+        onKeyDown={e=>{
+          if (!["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
+          e.preventDefault();
+          const proxima = e.key==="Home" ? 0 : e.key==="End" ? 1 : 1-i;
+          selecionar(proxima);
+          document.getElementById(id+"-aba"+proxima)?.focus();
+        }}>{titulo}</button>)}
+    </div>
+    <form action={adicionar}>
+      <input type="hidden" name="edicao" value="inventario"/>
+      <input type="hidden" name="versao" value={versao}/>
+      <input type="hidden" name="operacao" value={aba===0 ? "catalogo" : "adicionar"}/>
+      <fieldset role="tabpanel" id={id+"-painel0"} aria-labelledby={id+"-aba0"} hidden={aba!==0} disabled={aba!==0}>
+        <label>Item do catálogo
+          <select name="modelo" required value={nome} onChange={e=>escolher(e.target.value)}>
+            <option value="">Escolha um item</option>
+            {categoriasItens.map(categoria=>{
+              const opcoes = modelosItens.filter(item=>item.categoria===categoria);
+              return opcoes.length > 0 && <optgroup key={categoria} label={categoria}>
+                {opcoes.map(item=><option key={item.nome}>{item.nome}</option>)}
+              </optgroup>;
+            })}
+          </select>
+        </label>
+        {modelo && <div className={styles.previaItem}>
+          <strong><SimboloItem categoria={modelo.categoria}/>{modelo.nome}</strong>
+          {modelo.descricao && <p>{modelo.descricao}</p>}
+        </div>}
+      </fieldset>
+      <fieldset role="tabpanel" id={id+"-painel1"} aria-labelledby={id+"-aba1"} hidden={aba!==1} disabled={aba!==1}>
+        <CamposItem/>
+      </fieldset>
+      {erro && <p role="alert" className={styles.erro}>{erro}</p>}
+      <div className={styles.dialogoRodape}>
+        <button type="button" disabled={pendente} onClick={fechar}>Cancelar</button>
+        <button className={styles.primario} disabled={pendente || (aba===0 && !modelo)}>{pendente ? "Adicionando…" : "Adicionar"}</button>
+      </div>
+    </form>
+  </dialog>;
+}
+
 export default function PainelInventario({campanhaId,personagemId,ficha,versao,editavel}:{campanhaId:string;personagemId:string;ficha:Record<string,string>;versao:string;editavel:boolean}){
   const [erro,acao,pendente]=useActionState(salvarFichaYacidia.bind(null,campanhaId,personagemId),null);
-  const itens=lerInventario(ficha);
+  const [novoAberto, abrirNovo] = useState(false);
+  const [itens, ordenar] = useOptimistic(lerInventario(ficha), (atuais, ordem: string[]) => {
+    const posicao = new Map(ordem.map((id,i) => [id,i]));
+    return [...atuais].sort((a,b)=>(posicao.get(a.id) ?? Infinity) - (posicao.get(b.id) ?? Infinity));
+  });
+  function mover(de: number, para: number) {
+    const ordem = moverVisivel(itens, itens, de, para).map(item=>item.id);
+    const dados = new FormData();
+    dados.set("edicao", "inventario");
+    dados.set("operacao", "ordenar");
+    dados.set("versao", versao);
+    dados.set("anterior", JSON.stringify(itens.map(item=>item.id)));
+    dados.set("ordem", JSON.stringify(ordem));
+    startTransition(()=>{
+      ordenar(ordem);
+      acao(dados);
+    });
+  }
   const [saldoAberto,definirSaldoAberto]=useState<{versao:string;saldo:string}|null>(null);
   const campos=<><input type="hidden" name="edicao" value="inventario"/><input type="hidden" name="versao" value={versao}/></>;
   return <div className={styles.inventarioPainel}>
@@ -50,7 +143,9 @@ export default function PainelInventario({campanhaId,personagemId,ficha,versao,e
     </div>
     {saldoAberto&&editavel&&<DialogoPatacas campanhaId={campanhaId} personagemId={personagemId} versao={saldoAberto.versao} saldo={saldoAberto.saldo} fechar={()=>definirSaldoAberto(null)}/>}
     {!itens.length&&<p>Nenhum item registrado.</p>}
-    {itens.map(item=><details key={item.id} className={styles.painelInterno}><summary>{item.nome} × {item.quantidade}{item.equipado?" · Equipado":""}</summary>
+    {itens.map((item,indice)=><details data-card-item data-categoria-item={item.categoria} key={item.id} className={styles.painelInterno}><summary>
+      {editavel && <AlcaItem nome={item.nome} indice={indice} total={itens.length} mover={mover}/>}
+      <SimboloItem categoria={item.categoria}/>{item.nome} × {item.quantidade}{item.equipado?" · Equipado":""}</summary>
       <p>{item.categoria}{item.dano?" · "+item.dano:""}</p>
       {item.categoria==="Arma" && <RolarDano nome={item.nome} modos={ataquesArma(item)}/>}
       {item.descricao&&<p>{item.descricao}</p>}
@@ -65,8 +160,9 @@ export default function PainelInventario({campanhaId,personagemId,ficha,versao,e
       </>}
     </details>)}
     {editavel&&<>
-    <details className={styles.painelInterno}><summary>+ Catálogo</summary><form action={acao}>{campos}<label>Item<select name="modelo" required><option value="">Escolha um item</option>{modelosItens.map(m=><option key={m.nome}>{m.nome}</option>)}</select></label><button name="operacao" value="catalogo" disabled={pendente}>Adicionar</button></form></details>
-    <details className={styles.painelInterno}><summary>+ Item personalizado</summary><form action={acao} className={styles.painelInterno}>{campos}<CamposItem/><button name="operacao" value="adicionar" disabled={pendente}>Adicionar item</button></form></details>
+      <button type="button" className={styles.primario+" "+styles.novoItem} disabled={pendente}
+        aria-haspopup="dialog" onClick={()=>abrirNovo(true)}>+ Novo item</button>
+      {novoAberto && <NovoItem campanhaId={campanhaId} personagemId={personagemId} versao={versao} fechar={()=>abrirNovo(false)}/>}
     </>}
     {erro&&<p className={styles.erro} role="alert">{erro}</p>}
   </div>;

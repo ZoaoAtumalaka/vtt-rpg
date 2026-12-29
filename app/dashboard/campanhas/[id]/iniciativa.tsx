@@ -8,7 +8,7 @@ import { lerValor, moverItem, ordenarPorValor, type ItemIniciativa } from "./ini
 import styles from "./iniciativa.module.css";
 
 type Npc = { id: string; nome: string; tipo: string };
-type Arrasto = { chave: string; de: number; para: number; dy: number; soltando: boolean };
+type Arrasto = { chave: string; de: number; para: number; dy: number; vaga: number; soltando: boolean };
 
 export default function Iniciativa({ campanhaId, inicial, npcs, editavel }: {
   campanhaId: string; inicial: ItemIniciativa[]; npcs: Npc[]; editavel: boolean;
@@ -107,26 +107,34 @@ export default function Iniciativa({ campanhaId, inicial, npcs, editavel }: {
 
     const cartoes = [...lista.current!.children] as HTMLElement[];
     const medidas = cartoes.map(c => ({ topo: c.offsetTop, altura: c.offsetHeight }));
+    const vaga = medidas[de].altura + (parseFloat(getComputedStyle(lista.current!).rowGap) || 0);
     const chave = itens[de].chave, ponteiro = evento.pointerId;
     const inicio = evento.clientY + window.scrollY;
     let y = evento.clientY, para = de, quadro = 0;
     arrastando.current = true;
     versao.current++;
-    definirArrasto({ chave, de, para, dy: 0, soltando: false });
+    definirArrasto({ chave, de, para, vaga, dy: 0, soltando: false });
 
     const posicionar = () => {
       const dy = y + window.scrollY - inicio;
       const centro = medidas[de].topo + medidas[de].altura / 2 + dy;
       para = medidas.filter((m, i) => i !== de && m.topo + m.altura / 2 < centro).length;
-      definirArrasto({ chave, de, para, dy, soltando: false });
+      definirArrasto({ chave, de, para, vaga, dy, soltando: false });
     };
     // Rola a página quando o card chega perto da borda da tela.
     const rolar = () => {
       const passo = y < 70 ? -9 : y > window.innerHeight - 70 ? 9 : 0;
-      if (passo) { window.scrollBy(0, passo); posicionar(); }
-      quadro = requestAnimationFrame(rolar);
+      quadro = 0;
+      const antes = window.scrollY;
+      if (passo) window.scrollBy(0, passo);
+      posicionar();
+      if (antes !== window.scrollY) quadro = requestAnimationFrame(rolar);
     };
-    const mover = (e: PointerEvent) => { if (e.pointerId === ponteiro) { y = e.clientY; posicionar(); } };
+    const mover = (e: PointerEvent) => {
+      if (e.pointerId !== ponteiro) return;
+      y = e.clientY;
+      if (!quadro) quadro = requestAnimationFrame(rolar);
+    };
     const limpar = () => {
       cancelAnimationFrame(quadro);
       window.removeEventListener("pointermove", mover);
@@ -137,10 +145,12 @@ export default function Iniciativa({ campanhaId, inicial, npcs, editavel }: {
     const soltar = (e: PointerEvent) => {
       if (e.pointerId !== ponteiro) return;
       limpar();
+      y = e.clientY;
+      posicionar();
       // Desliza até a vaga e só então troca a ordem de verdade.
       const destino = medidas[para], origem = medidas[de];
       const dy = para > de ? destino.topo + destino.altura - origem.altura - origem.topo : destino.topo - origem.topo;
-      definirArrasto({ chave, de, para, dy, soltando: true });
+      definirArrasto({ chave, de, para, vaga, dy, soltando: true });
       const fim = setTimeout(() => {
         arrastando.current = false;
         definirArrasto(null);
@@ -159,8 +169,7 @@ export default function Iniciativa({ campanhaId, inicial, npcs, editavel }: {
   function deslocamento(indice: number) {
     if (!arrasto) return 0;
     if (indice === arrasto.de) return arrasto.dy;
-    const cartao = lista.current?.children[arrasto.de] as HTMLElement | undefined;
-    const vaga = (cartao?.offsetHeight ?? 0) + (lista.current ? parseFloat(getComputedStyle(lista.current).rowGap) || 0 : 0);
+    const { vaga } = arrasto;
     if (indice > arrasto.de && indice <= arrasto.para) return -vaga;
     if (indice < arrasto.de && indice >= arrasto.para) return vaga;
     return 0;

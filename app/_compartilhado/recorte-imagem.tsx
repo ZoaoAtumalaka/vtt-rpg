@@ -21,7 +21,6 @@ export default function CampoImagem({ id, name, required, disabled, className, p
   const aceita = useRef<File | null>(null);
   const arrasto = useRef<{ x:number; y:number; px:number; py:number } | null>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
-  const [url, setUrl] = useState("");
   const [dim, setDim] = useState({ w:0,h:0 });
   const [zoom, setZoom] = useState(1);
   const [x, setX] = useState(.5);
@@ -29,9 +28,9 @@ export default function CampoImagem({ id, name, required, disabled, className, p
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
-    if (!arquivo) return;
+    if (!arquivo || !imagem.current) return;
     const src = URL.createObjectURL(arquivo);
-    setUrl(src);
+    imagem.current.src = src;
     const d = dialogo.current;
     if (d && !d.open) d.showModal();
     return () => { URL.revokeObjectURL(src); if(d?.open) d.close(); };
@@ -45,7 +44,7 @@ export default function CampoImagem({ id, name, required, disabled, className, p
       input.current.files = dt.files;
     }
   }
-  function cancelar() { if(ocupado) return; setArquivo(null); setUrl(""); restaurar(); }
+  function cancelar() { if(ocupado) return; setArquivo(null); restaurar(); }
   function escolher(f?: File) {
     restaurar();
     if(!f) return;
@@ -80,7 +79,7 @@ export default function CampoImagem({ id, name, required, disabled, className, p
       const blob=await new Promise<Blob|null>(r=>canvas.toBlob(r,"image/webp",.94));
       if(!blob || blob.type!=="image/webp") throw Error("Não foi possível preparar a imagem.");
       const f=new File([blob],"imagem-recortada.webp",{type:blob.type});
-      aceita.current=f; restaurar(); onFile?.(f); setArquivo(null); setUrl("");
+      aceita.current=f; restaurar(); onFile?.(f); setArquivo(null);
     } catch(e) { setErro(e instanceof Error?e.message:"Erro no recorte."); }
     finally { setOcupado(false); }
   }
@@ -94,9 +93,10 @@ export default function CampoImagem({ id, name, required, disabled, className, p
       <div className="vtt-recorte-quadro" ref={quadro} style={{"--proporcao":proporcao} as CSSProperties}
         onPointerDown={e=>{if(!geo||ocupado)return;e.currentTarget.setPointerCapture(e.pointerId);arrasto.current={x,y,px:e.clientX,py:e.clientY};}}
         onPointerMove={mover} onPointerUp={()=>arrasto.current=null} onPointerCancel={()=>arrasto.current=null}>
-        {url && <img ref={imagem} src={url} alt="Prévia do enquadramento" draggable={false}
+        {/* A prévia usa um blob local como fonte do canvas, sem solicitar a imagem ao servidor. */}
+        <picture><img ref={imagem} alt="Prévia do enquadramento" draggable={false}
           onLoad={e=>setDim({w:e.currentTarget.naturalWidth,h:e.currentTarget.naturalHeight})} onError={()=>setErro("Não foi possível abrir a imagem.")}
-          style={geo?{width:`${dim.w/geo.largura*100}%`,height:`${dim.h/geo.altura*100}%`,left:`${-geo.x/geo.largura*100}%`,top:`${-geo.y/geo.altura*100}%`}:{visibility:"hidden"}}/>}
+          style={geo?{width:`${dim.w/geo.largura*100}%`,height:`${dim.h/geo.altura*100}%`,left:`${-geo.x/geo.largura*100}%`,top:`${-geo.y/geo.altura*100}%`}:{visibility:"hidden"}}/></picture>
       </div>
       <div className="vtt-recorte-controles">
         <label>Zoom <input type="range" min={1} max={4} step={.01} value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>

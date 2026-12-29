@@ -129,13 +129,18 @@ export default function TemaFicha({ children, personagemId, sistema = "jujutsu" 
   const dialogo = useRef<HTMLDialogElement>(null);
   const opcoesId = useId();
   const { chaveFiltro, ocultar } = useFiltroRolagens();
+  const chaveTextura = chave + ":textura-itens";
+  const textura = useSyncExternalStore(observarTema, () => {
+    try { return (preferenciasLocais.get(chaveTextura) ?? localStorage.getItem(chaveTextura)) !== "false"; }
+    catch { return preferenciasLocais.get(chaveTextura) !== "false"; }
+  }, () => true);
   const nomeAtual = opcoes.find(({ id }) => id === tema)?.nome;
   function salvar(chave: string, valor: string) {
     try { window.localStorage.setItem(chave, valor); preferenciasLocais.delete(chave); }
     catch { preferenciasLocais.set(chave, valor); }
     window.dispatchEvent(new Event(eventoTema));
   }
-  return <div className="vtt-ficha-temas" data-animado={animado}>
+  return <div className="vtt-ficha-temas" data-animado={animado} data-textura-itens={textura}>
     <button className="vtt-ficha-temas-toggle" type="button" data-tema={tema} title="Configurações da ficha" aria-haspopup="dialog" aria-controls={opcoesId}
       aria-label="Configurações da ficha" onClick={()=>dialogo.current?.showModal()}>
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -151,6 +156,10 @@ export default function TemaFicha({ children, personagemId, sistema = "jujutsu" 
       <label className="vtt-tema-animacao">
         <span><strong>Mostrar só minhas rolagens</strong><small>Oculta os dados e o histórico dos outros nas suas fichas neste navegador. A mesa continua vendo suas rolagens.</small></span>
         <input type="checkbox" checked={ocultar} onChange={e=>salvar(chaveFiltro,String(e.target.checked))}/>
+      </label>
+      <label className="vtt-tema-animacao">
+        <span><strong>Textura do inventário</strong><small>Desative para manter apenas as cores das categorias nesta ficha.</small></span>
+        <input type="checkbox" checked={textura} onChange={e=>salvar(chaveTextura,String(e.target.checked))}/>
       </label>
       <h3>Temas · {nomeAtual}</h3>
       <div className="vtt-temas-grade" role="group" aria-label="Tema da ficha">

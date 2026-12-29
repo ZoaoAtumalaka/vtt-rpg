@@ -38,18 +38,21 @@ export default async function ResumoPersonagensMestre({ campanhaId }: { campanha
       },
     },
   });
-  const jogadores = await carregarNomes(participacoes.filter(p => p.usuarioId !== usuarioId));
+  const kegare = campanha.sistema === "Jujutsu";
+  const [jogadores, condicoes] = await Promise.all([
+    carregarNomes(participacoes.filter(p => p.usuarioId !== usuarioId)),
+    lerCondicoesDosPersonagens(kegare ? participacoes.flatMap(p => p.personagens.map(f => f.id)) : []),
+  ]);
   const fichasDoMestre = participacoes.find(p => p.usuarioId === usuarioId);
   if (fichasDoMestre?.personagens.length) jogadores.push({ ...fichasDoMestre, nome: "Mestre" });
   const semFicha = jogadores.filter(jogador => !jogador.personagens.length);
   const fichas = jogadores.flatMap(({ nome, personagens }) =>
     personagens.map(personagem => ({ jogador: nome || "Jogador sem nome", personagem })),
   );
-  const kegare = campanha.sistema === "Jujutsu";
   const yacidia = campanha.sistema === "Yacidia";
   const modelo = campanha.sistema === "Generico" ? validarModelo(campanha.modeloGenerico) : null;
   const aoVivo = (kegare || yacidia || Boolean(modelo)) && !campanha.encerradaEm && fichas.length > 0;
-  const condicoes = kegare ? await lerCondicoesDosPersonagens(fichas.map(({ personagem }) => personagem.id)) : {};
+
 
   const lista = (
     <>

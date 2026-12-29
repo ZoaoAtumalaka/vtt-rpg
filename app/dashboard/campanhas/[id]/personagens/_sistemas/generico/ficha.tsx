@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -95,7 +96,7 @@ function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, m
   return <main className={`vtt-ficha vtt-ficha-ampla ${styles.pagina} ${!personagem?"vtt-caderno-criacao vtt-caderno-generico":""}`}>
     {personagem && <FundoFicha personagemId={personagem.id}/>}
     <header className={personagem?"vtt-ficha-barra-nova":styles.barraTopo}>
-      <Link href={caminho} className="vtt-ficha-logo" aria-label="Voltar à campanha"><img src="/icon.png" alt="VTTETAS"/></Link>
+      <Link href={caminho} className="vtt-ficha-logo" aria-label="Voltar à campanha"><Image width={32} height={32} src="/icon.png" alt="VTTETAS"/></Link>
       {personagem && <HistoricoTestes/>}
       {!encerrada && editando && <>
         {personagem && <button type="button" disabled={ocupado} onClick={cancelar}>Cancelar</button>}

@@ -200,7 +200,7 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
       <MesaTestes campanhaId={campanhaId} sistema="Yacidia" temaPersonagemId={personagem.id} dadosFlutuantes
         dadosLivres={podeRolar} personagemId={podeRolar ? personagem.id : undefined}>
       <header className="vtt-ficha-barra-nova">
-        <Link href={caminhoCampanha} className="vtt-ficha-logo" aria-label="Voltar à campanha"><img src="/icon.png" alt="VTTETAS"/></Link>
+        <Link href={caminhoCampanha} className="vtt-ficha-logo" aria-label="Voltar à campanha"><Image width={32} height={32} src="/icon.png" alt="VTTETAS"/></Link>
         <HistoricoTestes />
         <TemaFicha personagemId={personagem.id} sistema="yacidia">
           {!campanha.encerradaEm && (

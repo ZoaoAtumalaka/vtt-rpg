@@ -891,3 +891,24 @@ button.vidaRolar:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; }
 .fatoresMortais form { display: grid; grid-template-rows: auto 1fr auto; gap: .35rem; padding: .6rem; border: 1px solid #665139; border-radius: .65rem }
 .fatoresMortais header, .fatoresMortais form > div { display: flex; justify-content: space-between; gap: .35rem }
 .fatoresMortais p { font-size: .75rem; line-height: 1.35 }
+
+.inventarioPainel .novoItem.primario {
+  width:100%; min-height:2.8rem; font-size:.9rem; margin-top:.3rem;
+  background:var(--vtt-acento,#e9b53e); color:var(--ficha-cor-botao,#21170c);
+  box-shadow:inset 0 1px #ffffff40,0 3px 8px #0002;
+}
+.recursoDialogo.dialogoItem { width:min(31rem,calc(100% - 1.5rem)); --tom-recurso:var(--ficha-titulo,#f5d591); }
+.dialogoItem form, .dialogoItem fieldset:not([hidden]) { display:grid; gap:.85rem; min-width:0; }
+.dialogoItem fieldset { margin:0; padding:0; border:0; }
+.dialogoItem fieldset[hidden] { display:none; }
+.dialogoItem :is(input,select,textarea) { box-sizing:border-box; }
+.abasItem {
+  display:grid; grid-template-columns:1fr 1fr; padding:.25rem; gap:.25rem;
+  border:1px solid var(--ficha-borda); border-radius:.65rem; margin-bottom:1rem;
+}
+.abasItem button[role="tab"] { border:0; background:transparent; padding:.5rem .2rem; }
+.abasItem button[aria-selected="true"], .dialogoItem button.primario {
+  background:var(--vtt-acento,#e9b53e); color:var(--ficha-cor-botao,#21170c);
+}
+.previaItem { padding:.85rem; border-radius:.55rem; background:var(--ficha-elevado); overflow-wrap:anywhere; }
+.previaItem p { margin:.4rem 0 0; font-size:.82rem; line-height:1.45; }

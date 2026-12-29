@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../lib/supabase/server";
 import { formatoUuid } from "./edicao-campanha";
-import { lerListaIniciativa } from "./iniciativa-dados";
-import { lerValor, nomeSemRepetir, type ItemIniciativa } from "./iniciativa-ordem";
+import { lerEstadoIniciativa, lerListaIniciativa } from "./iniciativa-dados";
+import { posicoesAlteradas, lerValor, nomeSemRepetir, type ItemIniciativa } from "./iniciativa-ordem";
 
 type Resultado = { itens: ItemIniciativa[] } | { erro: string };
 export type MudancaIniciativa =
@@ -39,7 +39,7 @@ export async function alterarIniciativa(campanhaId: string, mudanca: MudancaInic
   if (!permitido?.mestre || permitido.encerrada) return { erro: "Somente o mestre pode alterar a iniciativa." };
 
   try {
-    const lista = await lerListaIniciativa(campanhaId, true);
+    const { lista, posicoes } = await lerEstadoIniciativa(campanhaId, true);
     const porChave = new Map(lista.map(item => [item.chave, item]));
 
     // Grava a posição (e, se informado, o valor) de um card que já está na lista.
@@ -55,12 +55,11 @@ export async function alterarIniciativa(campanhaId: string, mudanca: MudancaInic
       if (!Array.isArray(mudanca.chaves) || mudanca.chaves.length > 200) return { erro: "Ordem inválida." };
       const pedidos = [...new Set(mudanca.chaves)].flatMap(chave => porChave.get(chave) ?? []);
       const resto = lista.filter(item => !mudanca.chaves.includes(item.chave));
-      await prisma.$transaction([...pedidos, ...resto].map((item, ordem) => gravar(item, { ordem })));
+      await prisma.$transaction(posicoesAlteradas([...pedidos, ...resto], posicoes).map(({item, ordem}) => gravar(item, { ordem })));
     } else if (mudanca.tipo === "valor") {
       const item = porChave.get(mudanca.chave);
       if (!item || lerValor(mudanca.valor) === undefined) return { erro: "Valor inválido." };
-      // Grava todas as posições para que um card ainda não salvo não mude de lugar.
-      await prisma.$transaction(lista.map((outro, ordem) =>
+      await prisma.$transaction(posicoesAlteradas(lista, posicoes, item.chave).map(({item: outro, ordem}) =>
         gravar(outro, outro.chave === item.chave ? { ordem, valor: mudanca.valor } : { ordem })));
     } else if (mudanca.tipo === "remover") {
       if (!formatoUuid.test(mudanca.chave)) return { erro: "Card inválido." };
@@ -80,7 +79,7 @@ export async function alterarIniciativa(campanhaId: string, mudanca: MudancaInic
         valor = mudanca.valor;
       }
       await prisma.$transaction([
-        ...lista.map((item, ordem) => gravar(item, { ordem })),
+        ...posicoesAlteradas(lista, posicoes).map(({item, ordem}) => gravar(item, { ordem })),
         prisma.iniciativaEntrada.create({ data: { id: randomUUID(), campanhaId, nome, tipo, valor, ordem: lista.length } }),
       ]);
     }

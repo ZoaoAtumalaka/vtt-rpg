@@ -1,8 +1,9 @@
+import { simbolosItens } from "../../_compartilhado/simbolo-item";
 import type { ReactNode } from "react";
 
 const caminhos: Record<string, ReactNode> = {
-  Tanque: <><path d="M12 2 21 6v6c0 5-4 8-9 11-5-3-9-6-9-11V6Z"/><path d="m12 5 0 14M6 10h12"/></>,
-  Combatente: <><path d="M22 2 20 9 11 18 6 13 15 4Z" fill="currentColor" fillOpacity=".32"/><path d="m22 2-13.5 13.5M4 12l8 8" strokeWidth="2"/><path d="m7 16-4 4 1 1 4-4" fill="currentColor"/><circle cx="3" cy="21" r="1.5" fill="currentColor"/></>,
+  Tanque: simbolosItens.Armadura,
+  Combatente: simbolosItens.Arma,
   Suporte: <><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/><path d="M12 6v12M6 12h12"/></>,
   raca: <><circle cx="12" cy="6" r="3.3"/><path d="M4 22v-4a8 8 0 0 1 16 0v4M8 22v-4m8 4v-4"/></>,
   classe: <><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/><path d="M12 8v7m-3-3h6"/></>,
@@ -17,7 +18,7 @@ const caminhos: Record<string, ReactNode> = {
   "Corrupção mística": <><path d="m12 2 3 6 5-3-2 8 4 3-7 2-3 5-3-5-7-2 4-3-2-8 5 3Z"/><path d="m12 8-2 5 4 1-2 5"/></>,
   Ritual: <><circle cx="12" cy="12" r="10"/><path d="m12 4 8 13H4Zm0 0v15M5 10l14 0"/></>,
   "Magia feérica": <><path d="M12 12C3-2-4 8 9 14c-9 0-6 10 3 2 9 8 12-2 3-2 13-6 6-16-3-2ZM12 9v12"/></>,
-  Alquimia: <><path d="M9 2h6M10 2v7L4 19a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L14 9V2M7 15h10"/><circle cx="11" cy="18" r="1"/></>,
+  Alquimia: simbolosItens.Consumível,
   "Pacto / bênção": <><path d="m2 10 5-6 5 3 5-3 5 6-8 10a3 3 0 0 1-4 0Z"/><path d="m7 14 5-6 5 5"/></>,
   "Intervenção divina": <><path d="M12 2v3M3 6l3 3m15-3-3 3M1 13h4m14 0h4M6 19l-3 3m15-3 3 3"/><circle cx="12" cy="13" r="5"/></>,
   "Item encantado": <><path d="m12 2 9 6-3 11-6 3-6-3L3 8Z"/><path d="m3 8 9 5 9-5m-9 5v9"/></>,

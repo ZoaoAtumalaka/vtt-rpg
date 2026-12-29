@@ -188,6 +188,15 @@ export function capacidadeInventario(vigor: number, talentoInicialId: unknown) {
   return Math.max(6, 6 + vigor) + (talentoInicialId === "bem-equipado" ? 3 : 0);
 }
 
+function categoriaInicial(nome: string) {
+  const chave = nome.trim().toLowerCase().replace(/[()]/g, "");
+  if (/^armadura (leve|média|pesada)( física| amaldiçoada)?$/.test(chave)) return "Armadura";
+  if (/^arma (leve|média|pesada)( modificada| à distância)?$/.test(chave) || chave === "instrumento") return "Arma";
+  if (chave === "munição") return "Munição";
+  if (["comprimido", "pílula de foco", "droga", "seringa de adrenalina", "planta desidratada", "óleo purificador", "fumaça de névoa amaldiçoada", "cinzas"].includes(chave)) return "Consumível";
+  if (["cristal de ancoragem", "ferramenta amaldiçoada"].includes(chave)) return "Artefato";
+}
+
 export function validarItensInventario(valor: unknown): ItemInventario[] | null {
   if (!Array.isArray(valor)) return null;
   const ids = new Set<string>();
@@ -209,10 +218,11 @@ export function validarItensInventario(valor: unknown): ItemInventario[] | null 
     ) return null;
 
     ids.add(id);
-    const armaInicial = !categoria && /^Arma (leve|média|pesada)$/.test(nome) && notas.match(/^(1d(?:6|8|10))\./);
+    const tipo = categoria || categoriaInicial(nome);
+    const armaInicial = !categoria && tipo === "Arma" && notas.match(/^(?:Arma média de )?(1d(?:6|8|10))\./);
     itens.push({ id, nome: nome.trim(), quantidade, espacos, notas: notas.trim(),
       ...(armaInicial ? { categoria: "Arma", dano: armaInicial[1] } : {}),
-      ...(categoria ? { categoria } : {}), ...(dano !== undefined ? { dano } : {}),
+      ...(tipo ? { categoria: tipo } : {}), ...(dano !== undefined ? { dano } : {}),
     });
   }
 

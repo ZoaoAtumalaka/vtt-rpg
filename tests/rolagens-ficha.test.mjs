@@ -64,3 +64,11 @@ test("rolagem antes e depois da migração não repete INSERT nem lê coluna aus
   assert.deepEqual(chamadas[0].omit,{autor:true});
   assert.deepEqual(chamadas[1],{data});
 });
+
+test("categorias antigas do inventário de Jujutsu respeitam a escolha manual", () => {
+  const base = {id:"a",quantidade:1,espacos:1,notas:""};
+  for (const [nome,categoria] of [["Armadura pesada física","Armadura"],["Arma Média (MODIFICADA)","Arma"],["Comprimido","Consumível"],["Munição","Munição"]]) {
+    assert.equal(validarItensInventario([{...base,nome}])[0].categoria,categoria);
+    assert.equal(validarItensInventario([{...base,nome,categoria:"Outro"}])[0].categoria,"Outro");
+  }
+});

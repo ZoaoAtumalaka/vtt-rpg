@@ -227,7 +227,7 @@ test("Duas maestrias livres sempre respeitam o máximo e os bônus da classe", a
   assert.equal(base.Carisma,"6");assert.equal(base.Atletismo,"12");
 });
 test("Alquimista guarda individualmente os 8d4 extras no nível 8", async()=>{
-  const {feitosDaFicha,ganhosProximoNivel}=await carregar("progressao");
+  const {ganhosProximoNivel}=await carregar("progressao");
   const f={...ficha(),Classe:"Alquimista",Nível:"7",Legado:"","Vida máxima":"50","Vida atual":"40","Progresso de legado":JSON.stringify({sessao:2,ultimaSubida:1,meta:true,feitos:[]})};
   assert.ok(podeSubir(f));
   assert.ok(ganhosProximoNivel(f).length);
@@ -307,4 +307,15 @@ test("armas de Yacidia têm dano válido e modos condicionais sem alterar itens 
   assert.deepEqual(dados("Lança","1d8"),[[8]]);
   assert.deepEqual(dados("Escopetas","4d6"),[[6,6,6,6],[4,4]]);
   assert.deepEqual(dados("Escopetas","4d6 / 2d4"),[[6,6,6,6],[4,4]]);
+});
+
+test("reordenar mantém itens do banco, rejeita duplicados e ordem desatualizada",()=>{
+  const itens=[{id:"a",nome:"Lança",dano:"2d6"},{id:"b",nome:"Arco",equipado:true}];
+  const f={"Itens estruturados":JSON.stringify(itens)};
+  const mover=(ordem)=>alterarInventario(f, campos({operacao:"ordenar",anterior:'["a","b"]',ordem}));
+  assert.throws(()=>mover('["a","a"]'));
+  assert.throws(()=>mover('["a","x"]'));
+  mover('["b","a"]');
+  assert.deepEqual(lerInventario(f),[itens[1],itens[0]]);
+  assert.throws(()=>mover('["a","b"]'));
 });

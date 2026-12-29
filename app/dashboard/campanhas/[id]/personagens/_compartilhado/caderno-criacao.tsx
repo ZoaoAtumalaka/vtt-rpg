@@ -1,8 +1,9 @@
+import Image from "next/image";
 import { Children, isValidElement, type ReactNode, type ReactElement } from "react";
 
 export function MarcaCaderno({ sistema }: { sistema: "jujutsu" | "yacidia" | "generico" }) {
   return <div className="vtt-caderno-marca">
-    {sistema === "jujutsu" ? <img src="/imgs/vtt-sistemas/jujutsu-emblema.webp" alt="Símbolo de Jujutsu"/> : <img src="/icon.png" alt="VTTETAS"/>}
+    {sistema === "jujutsu" ? <Image width={192} height={192} style={{height:"auto"}} src="/imgs/vtt-sistemas/jujutsu-emblema.webp" alt="Símbolo de Jujutsu"/> : <Image width={192} height={192} style={{height:"auto"}} src="/icon.png" alt="VTTETAS"/>}
     <strong>{sistema === "jujutsu" ? "Jujutsu Kaisen · Kegare" : sistema === "yacidia" ? "Yacidia RPG" : "Sistema genérico"}</strong>
   </div>;
 }

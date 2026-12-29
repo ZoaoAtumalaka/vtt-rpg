@@ -12,7 +12,7 @@ export const atalhosDashboard = [
   {
     href: "/dashboard/sistemas", titulo: "Sistemas", chamada: "Escolha como jogar",
     descricao: "Veja os sistemas disponíveis no VTTETAS.",
-    banner: "banner-3", arte: "dice.png", tom: "verde", simbolo: "✧",
+    banner: "banner-3", arte: "dice.webp", tom: "verde", simbolo: "✧",
   },
 ] as const;
 

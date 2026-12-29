@@ -274,7 +274,7 @@
 }
 
 .atalho[data-tom="cobre"] .arteAtalho { top: -68%; }
-/* O PNG do dado inclui margens transparentes: amplie a área da arte. */
+/* A imagem do dado inclui margens transparentes: amplie a área da arte. */
 .atalho[data-tom="verde"] .arteAtalho {
   inset: -55% 5% -18% auto;
   width: 64%;
