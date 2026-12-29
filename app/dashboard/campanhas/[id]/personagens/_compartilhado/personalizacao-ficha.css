@@ -102,3 +102,13 @@ main.vtt-ficha.vtt-ficha:has(> .vtt-ficha-barra-nova) {
 @media(prefers-reduced-motion:reduce) {
   .vtt-fundo-ficha video,.vtt-fundo-ficha::after { display:none; }
 }
+
+.vtt-ficha-barra-nova .vtt-ficha-temas { margin-inline-start:auto; order:10 }
+.vtt-ficha-barra-nova .vtt-ficha-temas-toggle { display:grid; place-items:center; min-width:44px; min-height:44px }
+.vtt-config-acoes { display:flex; flex-wrap:wrap; gap:.6rem }
+.vtt-temas-dialogo .vtt-config-acoes :is(a,button) {
+  border:1px solid #947750; border-radius:.5rem; background:#352a21; color:#f7deae;
+  padding:.65rem 1rem; font:600 .9rem system-ui; cursor:pointer; text-decoration:none;
+}
+.vtt-temas-dialogo .vtt-config-acoes :is(a,button):hover { background:#58412d }
+.vtt-temas-dialogo h3 { margin:1.2rem 0 .7rem; font:600 1.15rem Georgia,serif; color:#f7deae }

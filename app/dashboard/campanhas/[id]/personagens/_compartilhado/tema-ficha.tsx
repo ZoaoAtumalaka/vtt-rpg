@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { createContext, useContext, type ReactNode, useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { conectarVideoFundo } from "./fundo-video";
 
 import "./personalizacao-ficha.css";
@@ -108,10 +108,27 @@ export function FundoFicha({ personagemId, sistema = "jujutsu" }: { personagemId
   </div>;
 }
 
-export default function TemaFicha({ personagemId, sistema = "jujutsu" }: { personagemId: string; sistema?: "jujutsu" | "yacidia" }) {
+const Jogador = createContext({ autor: "", conta: "" });
+
+export function PreferenciasJogador({ autor, conta, children }: { autor: string; conta: string; children: ReactNode }) {
+  return <Jogador.Provider value={{ autor, conta }}>{children}</Jogador.Provider>;
+}
+
+export function useFiltroRolagens() {
+  const { autor, conta } = useContext(Jogador);
+  const chaveFiltro = "vttetas:so-minhas:" + conta;
+  const ocultar = useSyncExternalStore(observarTema, () => {
+    try { return (preferenciasLocais.get(chaveFiltro) ?? localStorage.getItem(chaveFiltro)) === "true"; }
+    catch { return preferenciasLocais.get(chaveFiltro) === "true"; }
+  }, () => false);
+  return { chaveFiltro, ocultar: !!autor && ocultar, autor };
+}
+
+export default function TemaFicha({ children, personagemId, sistema = "jujutsu" }: { children?: ReactNode; personagemId: string; sistema?: "jujutsu" | "yacidia" }) {
   const { chave, opcoes, tema, animacaoChave, animado } = usePreferenciasFicha(personagemId, sistema);
   const dialogo = useRef<HTMLDialogElement>(null);
   const opcoesId = useId();
+  const { chaveFiltro, ocultar } = useFiltroRolagens();
   const nomeAtual = opcoes.find(({ id }) => id === tema)?.nome;
   function salvar(chave: string, valor: string) {
     try { window.localStorage.setItem(chave, valor); preferenciasLocais.delete(chave); }
@@ -119,14 +136,25 @@ export default function TemaFicha({ personagemId, sistema = "jujutsu" }: { perso
     window.dispatchEvent(new Event(eventoTema));
   }
   return <div className="vtt-ficha-temas" data-animado={animado}>
-    <button className="vtt-ficha-temas-toggle" type="button" data-tema={tema} aria-pressed="true" aria-haspopup="dialog" aria-controls={opcoesId}
-      aria-label={`Temas da ficha: ${nomeAtual}`} onClick={()=>dialogo.current?.showModal()}>
-      <span aria-hidden="true"/> Temas
+    <button className="vtt-ficha-temas-toggle" type="button" data-tema={tema} title="Configurações da ficha" aria-haspopup="dialog" aria-controls={opcoesId}
+      aria-label="Configurações da ficha" onClick={()=>dialogo.current?.showModal()}>
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.3"/>
+        {Array.from({length:8},(_,i)=><path key={i} transform={`rotate(${45*i} 12 12)`} d="M8.93 4.61 10 4.1 10.6 1.9H13.4L14 4.1 15.07 4.61"/>)}
+      </svg>
     </button>
     <dialog ref={dialogo} className="vtt-temas-dialogo" id={opcoesId} aria-labelledby={opcoesId+"-titulo"}>
-      <header><h2 id={opcoesId+"-titulo"}>Personalizar ficha</h2><button type="button" aria-label="Fechar temas" onClick={()=>dialogo.current?.close()}>×</button></header>
+      <header><h2 id={opcoesId+"-titulo"}>Configurações da ficha</h2><button type="button" aria-label="Fechar configurações" onClick={()=>dialogo.current?.close()}>×</button></header>
+      <div className="vtt-config-acoes" onClick={e => {
+        if ((e.target as HTMLElement).closest("a,button")) dialogo.current?.close();
+      }}>{children}</div>
+      <label className="vtt-tema-animacao">
+        <span><strong>Mostrar só minhas rolagens</strong><small>Oculta os dados e o histórico dos outros nas suas fichas neste navegador. A mesa continua vendo suas rolagens.</small></span>
+        <input type="checkbox" checked={ocultar} onChange={e=>salvar(chaveFiltro,String(e.target.checked))}/>
+      </label>
+      <h3>Temas · {nomeAtual}</h3>
       <div className="vtt-temas-grade" role="group" aria-label="Tema da ficha">
-        {opcoes.map(({id,nome})=><button key={id} type="button" data-tema-previa={id} aria-pressed={tema===id}
+        {opcoes.map(({id,nome})=><button key={id} type="button" data-tema={id} data-tema-previa={id} aria-pressed={tema===id}
           className="vtt-tema-cartao" onClick={()=>salvar(chave,id)}>
           <div className="vtt-tema-previa" aria-hidden="true" style={{backgroundImage: `url(${pastaFundos}/${fundoDoTema(id, sistema)}.webp)`}}/>
           <strong>{nome}</strong><small>{tema===id?"Selecionado":"Selecionar"}</small>

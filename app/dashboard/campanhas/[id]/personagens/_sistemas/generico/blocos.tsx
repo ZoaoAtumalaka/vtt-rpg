@@ -2,6 +2,7 @@
 import CampoImagem from "@/app/_compartilhado/recorte-imagem";
 
 import { useId, type ReactNode } from "react";
+import { CategoriaItem, CampoDano, RolarDano } from "../../_compartilhado/dano-arma";
 import { BotaoDado } from "../../_compartilhado/mesa-testes";
 import { recurso, valorInicial, type Bloco, type Campo, type Valor, type Valores } from "./modelo";
 import styles from "./generico.module.css";
@@ -19,7 +20,7 @@ function Linhas({ campo, valor, editando, alterar }: {
   const lista = campo.tipo === "lista";
   const colunas = lista ? ["Nome", "Descrição", "Quantidade"] : campo.opcoes;
   function mudar(i: number, j: number, v: string) {
-    alterar(valor.map((linha, indice) => indice === i ? linha.map((antigo, coluna) => coluna === j ? v : antigo) : linha));
+    alterar(valor.map((linha, indice) => indice === i ? (lista && j >= 3 && linha.length === 3 ? [...linha, "", ""] : linha).map((antigo, coluna) => coluna === j ? v : antigo) : linha));
   }
   const linhas = valor.map((linha, i) => (
     lista ? <details key={i} className={styles.item} open={editando || undefined}>
@@ -29,8 +30,15 @@ function Linhas({ campo, valor, editando, alterar }: {
           {j === 1 ? <textarea maxLength={2000} value={linha[j]} onChange={e => mudar(i,j,e.target.value)}/>
             : <input maxLength={2000} value={linha[j]} onChange={e => mudar(i,j,e.target.value)}/>}
         </label>)}
+        <details open={linha[3] ? true : undefined}>
+          <summary>Categoria e dano</summary>
+          <CategoriaItem valor={linha[3]} mudar={v=>mudar(i,3,v)}/>
+          {linha[3] === "Arma" && <CampoDano valor={linha[4] || ""} mudar={v=>mudar(i,4,v)}/>}
+        </details>
         <button type="button" onClick={() => alterar(valor.filter((_, n) => n !== i))}>Remover item</button>
-      </div> : <p className={styles.prosa}>{linha[1] || "Sem descrição."}</p>}
+      </div> : <><p className={styles.prosa}>{linha[1] || "Sem descrição."}</p>
+        {linha[3] && <small>{linha[3]}{linha[3] === "Arma" && linha[4] && " · "+linha[4]}</small>}
+        {linha[3] === "Arma" && <RolarDano nome={linha[0]} dano={linha[4]}/>}</>}
     </details> : null
   ));
   return <div className={styles.lista}>

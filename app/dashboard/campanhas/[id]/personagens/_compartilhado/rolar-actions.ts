@@ -1,12 +1,14 @@
 "use server";
 
+import { autorRolagem, salvarRolagem } from "./autor-rolagem";
+
 import { randomInt } from "node:crypto";
 import { prisma } from "../../../../../../lib/prisma";
 import { criarClienteSupabase } from "../../../../../../lib/supabase/server";
 import { nomeDaConta } from "../../../../../../lib/supabase/conta";
-import { eSelecaoDeDados } from "./tipos-de-dados";
+import { eSelecaoDeDados, lerDano, type DanoArma } from "./tipos-de-dados";
 import { personagemEstaMorto } from "../../../../../../lib/estado-personagem";
-import { filtroFichaJujutsu } from "../_sistemas/jujutsu/ficha/acesso-ficha-jujutsu";
+import { acessoFichaJujutsu } from "../_sistemas/jujutsu/ficha/acesso-ficha-jujutsu";
 import { capacidadeInventario, totalEspacos, validarItensInventario } from "../_sistemas/jujutsu/criacao/equipamentos-jujutsu";
 import { modoDaCondicao } from "../../condicoes-jujutsu";
 import { lerTurnoCondicoes } from "../../efeitos-condicoes";
@@ -17,8 +19,9 @@ import { modificadores, type MetadadosTeste, type Pedido } from "../_sistemas/ju
 
 export async function rolar(campanhaId: string, personagemId: string, pedido: Pedido) {
   if (typeof campanhaId !== "string" || typeof personagemId !== "string" || !pedido) return null;
-  const filtro = await filtroFichaJujutsu(campanhaId, personagemId);
-  if (!filtro) return null;
+  const acesso = await acessoFichaJujutsu(campanhaId, personagemId);
+  if (!acesso) return null;
+  const { filtro, usuarioId } = acesso;
   return prisma.$transaction(async (tx) => {
     const { contexto } = pedido;
     if (contexto && !["desviar", "ataque", "escapar"].includes(contexto)) return null;
@@ -47,8 +50,8 @@ export async function rolar(campanhaId: string, personagemId: string, pedido: Pe
     const valoresDados = Array.from({ length: modo === "normal" ? 1 : 2 }, () => randomInt(1, 21));
     const dado = modo === "desvantagem" ? Math.min(...valoresDados) : Math.max(...valoresDados);
     const meta: MetadadosTeste = { modo, dados: valoresDados.map(valor => ({ faces: 20, valor })) };
-    const registro = await tx.rolagem.create({
-      data: { campanhaId, personagem: ficha.nome, ...valores, dado,
+    const registro = await salvarRolagem(tx, {
+      data: { autor: autorRolagem(campanhaId, usuarioId), campanhaId, personagem: ficha.nome, ...valores, dado,
         ...(modo !== "normal" ? { dados: meta } : {}) },
     });
     return { ...registro, criadaEm: registro.criadaEm.toISOString() };
@@ -57,8 +60,11 @@ export async function rolar(campanhaId: string, personagemId: string, pedido: Pe
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export async function rolarDadosLivres(campanhaId: string, selecao: number[], personagemId?: string, secreta = false) {
+export async function rolarDadosLivres(campanhaId: string, selecao: number[], personagemId?: string, secreta = false, ataque?: DanoArma) {
   if (typeof campanhaId !== "string" || !uuid.test(campanhaId) || !eSelecaoDeDados(selecao) || typeof secreta !== "boolean") return null;
+  const dano = ataque && lerDano(ataque.formula);
+  if (ataque !== undefined && (!personagemId || !dano || typeof ataque.nome !== "string" ||
+    !ataque.nome.trim() || ataque.nome.length > 100 || dano.dados.join() !== selecao.join())) return null;
   if (personagemId !== undefined && (typeof personagemId !== "string" || !uuid.test(personagemId))) return null;
 
   const supabase = await criarClienteSupabase();
@@ -90,10 +96,16 @@ export async function rolarDadosLivres(campanhaId: string, selecao: number[], pe
     }
     const dados = selecao.map(faces => ({ faces, valor: randomInt(1, faces + 1) }));
     const primeiro = dados[0];
-    const registro = await tx.rolagem.create({
+    const registro = await salvarRolagem(tx, {
       data: {
-        campanhaId, personagem, faces: primeiro.faces, livre: true, secreta, dado: primeiro.valor, dados,
-        atributo: "Rolagem livre", bonus: 0, treino: 0,
+        autor: autorRolagem(campanhaId, usuarioId), campanhaId, personagem, faces: primeiro.faces,
+        secreta, dado: primeiro.valor, treino: 0,
+        // Reutiliza a fórmula de soma validada pelo banco e exibida no histórico.
+        ...(ataque && dano ? {
+          livre: false, atributo: "Dano · " + ataque.nome, bonus: dano.bonus,
+          dados: { sistema: "Generico", modo: "soma", alvo: 1, dados,
+            total: dados.reduce((total, d) => total + d.valor, dano.bonus) },
+        } : { livre: true, atributo: "Rolagem livre", bonus: 0, dados }),
       },
     });
     return { ...registro, criadaEm: registro.criadaEm.toISOString() };

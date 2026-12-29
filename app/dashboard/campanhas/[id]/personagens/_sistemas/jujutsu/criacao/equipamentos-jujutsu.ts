@@ -1,4 +1,6 @@
 export type ItemInventario = {
+  categoria?: string;
+  dano?: string;
   id: string;
   nome: string;
   quantidade: number;
@@ -193,7 +195,7 @@ export function validarItensInventario(valor: unknown): ItemInventario[] | null 
 
   for (const item of valor) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
-    const { id, nome, quantidade, espacos, notas } = item as Record<string, unknown>;
+    const { id, nome, quantidade, espacos, notas, categoria, dano } = item as Record<string, unknown>;
 
     if (
       typeof id !== "string" || !id || ids.has(id) ||
@@ -201,11 +203,17 @@ export function validarItensInventario(valor: unknown): ItemInventario[] | null 
       typeof quantidade !== "number" || !Number.isSafeInteger(quantidade) || quantidade < 1 ||
       typeof espacos !== "number" || !Number.isSafeInteger(espacos * 2) || espacos < 0 ||
       !Number.isSafeInteger(quantidade * espacos * 2) ||
+      (categoria !== undefined && (typeof categoria !== "string" || categoria.length > 30)) ||
+      (dano !== undefined && (typeof dano !== "string" || dano.length > 100)) ||
       typeof notas !== "string"
     ) return null;
 
     ids.add(id);
-    itens.push({ id, nome: nome.trim(), quantidade, espacos, notas: notas.trim() });
+    const armaInicial = !categoria && /^Arma (leve|média|pesada)$/.test(nome) && notas.match(/^(1d(?:6|8|10))\./);
+    itens.push({ id, nome: nome.trim(), quantidade, espacos, notas: notas.trim(),
+      ...(armaInicial ? { categoria: "Arma", dano: armaInicial[1] } : {}),
+      ...(categoria ? { categoria } : {}), ...(dano !== undefined ? { dano } : {}),
+    });
   }
 
   return Number.isSafeInteger(totalEspacos(itens) * 2) ? itens : null;

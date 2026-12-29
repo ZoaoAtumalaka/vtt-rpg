@@ -1,5 +1,7 @@
 "use server";
 
+import { autorRolagem, salvarRolagem } from "../../_compartilhado/autor-rolagem";
+
 import { randomInt, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -179,8 +181,8 @@ export async function rolarGenerico(campanhaId: string, personagemId: string, ca
     if (!campo || !f) return null;
     const dados = f.dados.map(faces => ({ faces, valor: randomInt(1, faces + 1) }));
     const { bonus, total } = calcularRolagem(f, dados, valoresFicha(modelo, ficha.dados));
-    const registro = await tx.rolagem.create({ data: {
-      campanhaId, personagem: ficha.nome, atributo: campo.titulo, bonus, treino: 0, livre: false,
+    const registro = await salvarRolagem(tx, { data: {
+      autor: autorRolagem(campanhaId, usuarioId), campanhaId, personagem: ficha.nome, atributo: campo.titulo, bonus, treino: 0, livre: false,
       faces: dados[0].faces, dado: dados[0].valor,
       dados: { sistema: "Generico", modo: f.modo, alvo: f.alvo, total, dados },
     } });

@@ -1,3 +1,5 @@
+import { autorRolagem } from "../_compartilhado/autor-rolagem";
+import { PreferenciasJogador } from "../_compartilhado/tema-ficha";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -65,8 +67,13 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
 
   const campanha = personagem.participacao.campanha;
   const consulta = await searchParams;
+  const comPreferencias = (ficha: React.ReactNode) => (
+    <PreferenciasJogador autor={autorRolagem(campanhaId, usuarioId)} conta={autorRolagem("preferencias", usuarioId)}>
+      {ficha}
+    </PreferenciasJogador>
+  );
   if (campanha.sistema === "Yacidia") {
-    return (
+    return comPreferencias(
       <FichaYacidia campanhaId={campanhaId} campanha={campanha} personagem={personagem}
         editar={consulta.editar === "1"} aba={consulta.aba === "tecnica" || consulta.aba === "detalhes" || consulta.aba === "habilidades" || consulta.aba === "progressao" ? consulta.aba : "ficha"} />
     );
@@ -75,10 +82,10 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
   if (campanha.sistema === "Generico") {
     const modelo = validarModelo(campanha.modeloGenerico);
     if (!modelo) notFound();
-    return <FichaGenerica campanhaId={campanhaId} campanhaNome={campanha.nome} modelo={modelo} personagem={personagem} encerrada={!!campanha.encerradaEm} mestre={campanha.mestreId===usuarioId} />;
+    return comPreferencias(<FichaGenerica campanhaId={campanhaId} campanhaNome={campanha.nome} modelo={modelo} personagem={personagem} encerrada={!!campanha.encerradaEm} mestre={campanha.mestreId===usuarioId} />);
   }
   if (campanha.sistema !== "Jujutsu") notFound();
-  return (
+  return comPreferencias(
     <FichaJujutsu campanhaId={campanhaId} campanha={campanha} personagem={personagem}
       usuarioId={usuarioId} consulta={consulta} />
   );

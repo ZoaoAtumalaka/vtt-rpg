@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { totalEspacos, validarItensInventario, type ItemInventario } from "../criacao/equipamentos-jujutsu";
 import { salvarInventarioPersonagem } from "./inventario-actions";
+import { CategoriaItem, CampoDano, RolarDano } from "../../../_compartilhado/dano-arma";
 import SaldoDinheiro from "./saldo-dinheiro";
 import PainelRecolhivel from "../../../_compartilhado/painel-recolhivel";
 
@@ -195,6 +196,8 @@ export default function InventarioPersonagem({
                             <input autoFocus className="vtt-inventario-campo" value={linha.nome}
                               onChange={evento => editarLinha(linha.id, "nome", evento.target.value)} />
                           </label>
+                          <CategoriaItem valor={linha.categoria} mudar={v=>editarLinha(linha.id, "categoria", v)}/>
+                          {linha.categoria === "Arma" && <CampoDano valor={linha.dano || ""} mudar={v=>editarLinha(linha.id, "dano", v)}/>}
                           <label>Quantidade
                             <input className="vtt-inventario-campo" inputMode="numeric" value={linha.quantidade}
                               onChange={evento => editarLinha(linha.id, "quantidade", evento.target.value)} />
@@ -209,6 +212,8 @@ export default function InventarioPersonagem({
                           </label>
                         </div>
                       ) : <p className="vtt-inventario-notas">{linha.notas.trim() || "Sem notas."}</p>}
+                      {!emEdicao && <small>{linha.categoria || "Equipamento"}{linha.categoria === "Arma" && linha.dano && " · "+linha.dano}</small>}
+                      {!emEdicao && linha.categoria === "Arma" && <RolarDano nome={nome} dano={linha.dano}/>}
                       <div className="vtt-inventario-acoes">
                         <button type="button" aria-label={`Remover ${nome}`} className="text-rose-300"
                           onClick={() => removerItem(linha.id)}>Remover</button>

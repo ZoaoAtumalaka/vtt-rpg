@@ -325,3 +325,26 @@ export function alterarInventario(ficha:FichaStatus, form:FormData, id:()=>strin
   }
   ficha["Itens estruturados"]=JSON.stringify(itens);
 }
+
+// Só complementar o dano padrão. Fórmulas personalizadas têm prioridade.
+const modosDeArma: Record<string, [string, string]> = {
+  "Lança": ["2d6", "Arremesso ou duas mãos"],
+  "Adagas": ["2d4", "Arremesso"],
+  "Machados de mão": ["1d6", "Arremesso"],
+  "Martelo de combate menor": ["2d4", "Duas mãos"],
+  "Espada": ["1d6 + 1d4", "Duas mãos"],
+  "Machado de combate": ["2d6", "Duas mãos"],
+};
+
+export function ataquesArma(item: Pick<Item, "nome" | "dano">) {
+  const dano = item.dano?.trim() || "";
+  const compacto = dano.replace(/\s/g, "").toLowerCase();
+  if (item.nome === "Escopetas" && ["4d6","4d6/2d4"].includes(compacto)) {
+    return [{ rotulo: "Até 9 m", formula: "4d6" }, { rotulo: "Acima de 9 até 15 m", formula: "2d4" }];
+  }
+  const modo = Object.hasOwn(modosDeArma, item.nome) && modosDeArma[item.nome];
+  if (modo && compacto === modo[0].replace(/\s/g, "")) {
+    return [{ rotulo: "Normal", formula: dano }, { rotulo: modo[1], formula: dano + " + 1d4" }];
+  }
+  return dano.split("/").map(formula => ({ rotulo: "", formula: formula.trim() }));
+}

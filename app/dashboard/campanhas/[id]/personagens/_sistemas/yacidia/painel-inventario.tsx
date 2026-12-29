@@ -1,17 +1,21 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { CampoDano, RolarDano } from "../../_compartilhado/dano-arma";
 import { salvarFichaYacidia } from "./actions";
-import { categoriasItens, lerInventario, modelosItens, type Item } from "./inventario";
+import { ataquesArma, categoriasItens, lerInventario, modelosItens, type Item } from "./inventario";
 import SimboloYacidia from "./simbolo-yacidia";
 import styles from "./yacidia.module.css";
 
 function CamposItem({item}:{item?:Item}) {
+  const [categoria, escolher] = useState<string>(item?.categoria || "Equipamento");
+  const [dano, mudar] = useState(item?.dano || "");
   return <>
     <label>Nome<input name="nome" required maxLength={100} defaultValue={item?.nome}/></label>
-    <label>Categoria<select name="categoria" defaultValue={item?.categoria||"Equipamento"}>{categoriasItens.map(c=><option key={c}>{c}</option>)}</select></label>
+    <label>Categoria<select name="categoria" value={categoria} onChange={e=>escolher(e.target.value)}>{categoriasItens.map(c=><option key={c}>{c}</option>)}</select></label>
     <label>Quantidade<input name="quantidade" type="number" min={1} max={9999} defaultValue={item?.quantidade||1}/></label>
     <label>Descrição<textarea name="descricao" rows={2} maxLength={1000} defaultValue={item?.descricao}/></label>
-    <label>Dano / dado<input name="dado" maxLength={100} placeholder="2d6 + 2" defaultValue={item?.dano}/></label>
+    {categoria === "Arma" ? <CampoDano valor={dano} mudar={mudar}/> :
+      <label>Dano / dado<input name="dado" maxLength={100} value={dano} onChange={e=>mudar(e.target.value)}/></label>}
     <div className={styles.grade}>
     {([["armadura","Armadura"],["resistencia","Res. mágica"],["danoFisico","Bônus físico"],["danoMagico","Bônus mágico"],["durabilidade","Durabilidade"],["durabilidadeMax","Durabilidade máx."]] as const).map(([k,l])=><label key={k}>{l}<input name={k} type="number" min={0} max={k.startsWith("durabilidade")?999:9999} defaultValue={item?.[k]||0}/></label>)}
     </div>
@@ -48,6 +52,7 @@ export default function PainelInventario({campanhaId,personagemId,ficha,versao,e
     {!itens.length&&<p>Nenhum item registrado.</p>}
     {itens.map(item=><details key={item.id} className={styles.painelInterno}><summary>{item.nome} × {item.quantidade}{item.equipado?" · Equipado":""}</summary>
       <p>{item.categoria}{item.dano?" · "+item.dano:""}</p>
+      {item.categoria==="Arma" && <RolarDano nome={item.nome} modos={ataquesArma(item)}/>}
       {item.descricao&&<p>{item.descricao}</p>}
       {item.durabilidadeMax>0&&<p>Durabilidade {item.durabilidade} / {item.durabilidadeMax}</p>}
       {editavel&&<>

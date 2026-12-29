@@ -23,7 +23,7 @@ function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, m
   const [editando, setEditando] = useState(!personagem);
   const [nome, setNome] = useState(personagem?.nome ?? "");
   const [valores, setValores] = useState(() => valoresFicha(modelo, personagem?.dados));
-  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arquivo, guardarArquivo] = useState<File | null>(null);
   const [remover, setRemover] = useState(false);
   const [previa, setPrevia] = useState<string | null>(null);
   const [erro, setErro] = useState("");
@@ -33,12 +33,13 @@ function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, m
   const retrato = previa ?? (!remover && retratoId && personagem ? urlRetrato(campanhaId, personagem.id, retratoId) : null);
   const temNome = todosCampos(modelo).some(c => c.tipo === "nome");
 
-  useEffect(() => {
-    if (!arquivo) return;
-    const url = URL.createObjectURL(arquivo);
-    setPrevia(url);
-    return () => { URL.revokeObjectURL(url); setPrevia(null); };
-  }, [arquivo]);
+  function setArquivo(proximo: File | null) {
+    guardarArquivo(proximo);
+    setPrevia(proximo ? URL.createObjectURL(proximo) : null);
+  }
+  useEffect(() => () => {
+    if (previa) URL.revokeObjectURL(previa);
+  }, [previa]);
 
   function exportar() {
     const arquivo=new Blob([JSON.stringify({formato:"vttetas-ficha-generica",versao:1,nome,modelo,valores:calcularCampos(modelo,valores)},null,2)],{type:"application/json"});
@@ -95,18 +96,22 @@ function CorpoFicha({ campanhaId, campanhaNome, modelo, personagem, encerrada, m
     {personagem && <FundoFicha personagemId={personagem.id}/>}
     <header className={personagem?"vtt-ficha-barra-nova":styles.barraTopo}>
       <Link href={caminho} className="vtt-ficha-logo" aria-label="Voltar à campanha"><img src="/icon.png" alt="VTTETAS"/></Link>
-      {personagem && <><HistoricoTestes/><TemaFicha personagemId={personagem.id}/></>}
-      {!encerrada && (editando ? <>
+      {personagem && <HistoricoTestes/>}
+      {!encerrada && editando && <>
         {personagem && <button type="button" disabled={ocupado} onClick={cancelar}>Cancelar</button>}
         <button type="button" className={styles.primario} disabled={ocupado} onClick={salvar}>{ocupado ? "Salvando…" : "Salvar ficha"}</button>
-      </> : <button type="button" disabled={ocupado} onClick={() => setEditando(true)}>Editar</button>)}
-      {personagem&&<a className="vtt-ficha-exportar" href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} download>Exportar</a>}
+      </>}
+      {personagem && <TemaFicha personagemId={personagem.id}>
+        {!encerrada && !editando && <button type="button" disabled={ocupado} onClick={() => setEditando(true)}>Editar ficha</button>}
+        <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} download>Exportar ficha</a>
+        <button type="button" onClick={exportar}>Exportar valores</button>
+      </TemaFicha>}
     </header>
     <div className={personagem ? "vtt-ficha-conteudo" : undefined}>
     <div className="vtt-ficha-acoes-secundarias">
       <div className={styles.tituloFicha}><strong>{nome || "Criar personagem"}</strong><small>{campanhaNome} · Sistema Genérico</small></div>
       {modelo.link && <a className={styles.botao} href={modelo.link} target="_blank" rel="noopener noreferrer">Livro do sistema ↗</a>}
-      {personagem&&<button type="button" className={styles.botao} onClick={exportar}>Exportar valores</button>}
+
       {!encerrada&&editando&&<label className={styles.botao}>Importar ficha<input type="file" accept=".json,application/json" className="sr-only" onChange={e=>{const f=e.currentTarget.files?.[0];e.currentTarget.value="";if(f)void importar(f);}}/></label>}
     </div>
     {erro && <p role="alert" className={styles.erro}>{erro}</p>}

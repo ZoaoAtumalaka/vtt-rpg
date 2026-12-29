@@ -294,3 +294,17 @@ test("Criação com vários antecedentes soma perícias e itens, até cinco",asy
   assert.ok(criar(["Viajante","Mago","Crente","Bruxo","Médico"]).erro);
   assert.equal(lerFichaYacidia({yacidia:{Acrobacia:"6","Versão atributos":"2"}}).Destreza,"6");
 });
+
+test("armas de Yacidia têm dano válido e modos condicionais sem alterar itens personalizados", async () => {
+  const { ataquesArma, modelosItens, escolhasEquipamento } = await carregar("inventario");
+  const { lerDano } = await carregar("../../_compartilhado/tipos-de-dados");
+  for (const item of [...modelosItens, ...Object.values(escolhasEquipamento).flat()]) {
+    if (item.categoria !== "Arma") continue;
+    for (const modo of ataquesArma(item)) assert.ok(lerDano(modo.formula), item.nome);
+  }
+  const dados = (nome,dano) => ataquesArma({nome,dano}).map(m=>lerDano(m.formula).dados);
+  assert.deepEqual(dados("Lança","2d6"),[[6,6],[6,6,4]]);
+  assert.deepEqual(dados("Lança","1d8"),[[8]]);
+  assert.deepEqual(dados("Escopetas","4d6"),[[6,6,6,6],[4,4]]);
+  assert.deepEqual(dados("Escopetas","4d6 / 2d4"),[[6,6,6,6],[4,4]]);
+});

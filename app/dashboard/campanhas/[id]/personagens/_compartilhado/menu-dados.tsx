@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { projetarDado } from "./dados-geometria";
-import { limiteDadosPorRolagem, tiposDeDados, type FacesDado } from "./tipos-de-dados";
+import { limiteDadosPorRolagem, tiposDeDados, type DanoArma, type FacesDado } from "./tipos-de-dados";
 
-export const RolagemLivre = createContext<null | ((selecao: FacesDado[]) => Promise<boolean>)>(null);
+export const RolagemLivre = createContext<null | ((selecao: FacesDado[], ataque?: DanoArma) => Promise<boolean>)>(null);
 
 function ImagemDado({ faces }: { faces: FacesDado }) {
   const percentual = faces === 100;

@@ -202,14 +202,15 @@ export default async function FichaYacidia({ campanhaId, campanha, personagem, e
       <header className="vtt-ficha-barra-nova">
         <Link href={caminhoCampanha} className="vtt-ficha-logo" aria-label="Voltar à campanha"><img src="/icon.png" alt="VTTETAS"/></Link>
         <HistoricoTestes />
-        <TemaFicha personagemId={personagem.id} sistema="yacidia" />
-        {!campanha.encerradaEm && aba !== "detalhes" && (
-          <Link className="vtt-inicio-botao vtt-ficha-acao-editar"
-            href={modoEdicao ? urlDaAba(aba) : `${urlEdicao}${aba === "tecnica" ? "#tecnica" : ""}`}>
-            {modoEdicao ? "Cancelar edição" : "Editar"}
-          </Link>
-        )}
-        <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-exportar" download>Exportar</a>
+        <TemaFicha personagemId={personagem.id} sistema="yacidia">
+          {!campanha.encerradaEm && (
+            <Link
+              href={modoEdicao ? urlDaAba(aba) : aba === "detalhes" ? caminhoFicha+"?editar=1" : `${urlEdicao}${aba === "tecnica" ? "#tecnica" : ""}`}>
+              {modoEdicao ? "Cancelar edição" : "Editar ficha"}
+            </Link>
+          )}
+          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} download>Exportar ficha</a>
+        </TemaFicha>
       </header>
       <div className="vtt-ficha-conteudo">
       {modoEdicao ? (

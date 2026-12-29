@@ -14,6 +14,7 @@ export function lerMetadadosTeste(dados: unknown): MetadadosTeste | null {
   return dados as MetadadosTeste;
 }
 export type Rolagem = {
+  autor?: string | null;
   id: string;
   campanhaId: string;
   criadaEm: string;

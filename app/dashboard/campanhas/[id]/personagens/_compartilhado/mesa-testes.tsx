@@ -11,11 +11,11 @@ import { rolarGenerico } from "../_sistemas/generico/actions";
 import { lerRolagemGenerica } from "../_sistemas/generico/modelo";
 import { rolarYacidia } from "../_sistemas/yacidia/rolar-actions";
 import { lerTesteYacidia, type OpcoesYacidia } from "../_sistemas/yacidia/testes";
-import { lerDadosRolagem, limiteDadosPorRolagem, type FacesDado, type ResultadoDado } from "./tipos-de-dados";
+import { lerDadosRolagem, type DanoArma, type FacesDado, type ResultadoDado } from "./tipos-de-dados";
 import { MenuDados, RolagemLivre } from "./menu-dados";
 import DadoD20, { duracaoLancamentoMs } from "./dado-d20";
 import { desbloquearSomRolagem, prepararSomRolagem } from "./som-rolagens";
-import { useTemaFicha } from "./tema-ficha";
+import { useFiltroRolagens, useTemaFicha } from "./tema-ficha";
 
 const Historico = createContext<ReactNode>(null);
 
@@ -179,11 +179,38 @@ type DadoAtivo = {
   chave: string; grupo: string; r: Rolagem; resultado: ResultadoDado; rever: boolean;
   posicao: number; inicioMs: number; primeiro: boolean; emLote: boolean; mostrar: boolean;
 };
-const limiteDados = limiteDadosPorRolagem;
+// A bandeja 3D possui cinco posições, independentemente do tamanho máximo do lote.
+const capacidadeBandeja = 5;
+function estatico(r: Rolagem) {
+  return lerDadosRolagem(r.dados, r.faces, r.dado).length >= 5;
+}
+
+function ResultadoFixo({ r, fechar }: { r: Rolagem; fechar: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(fechar, 6000);
+    return () => clearTimeout(timer);
+  }, [fechar]);
+  const dados = lerDadosRolagem(r.dados, r.faces, r.dado);
+  const formula = lerRolagemGenerica(r.dados);
+  return <article role="status">
+    <b>{r.personagem}{r.secreta && " · 🔒 Secreta"} · {r.atributo}</b>
+    <ul>{dados.map((d,i) => <li key={i}><small>d{d.faces}</small>{d.valor}</li>)}</ul>
+    {r.livre || formula ? <strong>Resultado: {formula?.total ?? dados.reduce((n,d)=>n+d.valor,0)}</strong> : <Conta r={r}/>}
+  </article>;
+}
 const maximoAdiantamentoMs = 250;
 
 export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, podeRolarSecreto = false, dadosLivres = false, dadosFlutuantes = false, sistema = "Jujutsu", children }: Props) {
   const tema = useTemaFicha(temaPersonagemId, sistema === "Yacidia" ? "yacidia" : "jujutsu");
+  const { ocultar, autor } = useFiltroRolagens();
+  // Alterar a preferência não deve reabrir o canal nem cancelar os timers da bandeja.
+  const filtrarPor = useRef(ocultar ? autor : "");
+  useEffect(() => { filtrarPor.current = ocultar ? autor : ""; }, [ocultar, autor]);
+  const [fixos, setFixos] = useState<{ chave: string; r: Rolagem; fechar: () => void }[]>([]);
+  const mostrarFixo = useCallback((r: Rolagem, chave: string) => {
+    const fechar = () => setFixos(antes => antes.filter(item => item.chave !== chave));
+    setFixos(antes => [{ r, chave, fechar }, ...antes.slice(0, 1)]);
+  }, []);
   const [secreta, setSecreta] = useState(false);
   const [lista, atualizar] = useState<Rolagem[]>([]);
   const [aberto, abrir] = useState(false);
@@ -201,7 +228,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
 
   const lancar = useCallback((r: Rolagem, rever: boolean, chave: string, inicioMs: number) => {
     const resultados = lerDadosRolagem(r.dados, r.faces, r.dado);
-    const lugares = Array.from({length: limiteDados}, (_, i) => i)
+    const lugares = Array.from({length: capacidadeBandeja}, (_, i) => i)
       .filter(i => !ativos.current.some(dado => dado.posicao === i));
     if (lugares.length < resultados.length) return false;
     const emLote = resultados.length > 1;
@@ -240,32 +267,44 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     atualizarDados(ativos.current);
     while (fila.current.length) {
       const proximo = fila.current[0];
+      if (filtrarPor.current && proximo.r.autor !== filtrarPor.current) {
+        parar(proximo.chave);
+        fila.current.shift();
+        continue;
+      }
       if (!lancar(proximo.r, false, proximo.chave, performance.now())) break;
       fila.current.shift();
     }
-  }, [lancar]);
+  }, [lancar, parar]);
   const receber = useCallback((r: Rolagem, origem: "historico" | "ao-vivo") => {
     if (r?.campanhaId !== campanhaId || !r.id || recebidos.current.has(r.id)) return;
+    // Antes da migração, o broadcast sem autor pode chegar antes da resposta do jogador.
+    if (filtrarPor.current && !r.autor) return;
     const idadeMs = Date.now() - Date.parse(r.criadaEm);
     if (!Number.isFinite(idadeMs)) return;
     recebidos.current.add(r.id);
     if (recebidos.current.size > 250) recebidos.current.delete([...recebidos.current][0]);
-    if (origem === "historico" && idadeMs >= duracaoLancamentoMs) {
+    if ((filtrarPor.current && r.autor !== filtrarPor.current) || (origem === "historico" && idadeMs >= duracaoLancamentoMs)) {
       atualizar(antes => juntar(antes, [r]));
+      return;
+    }
+    if (estatico(r)) {
+      atualizar(antes => juntar(antes, [r]));
+      mostrarFixo(r, r.id);
       return;
     }
     // Um evento ao vivo deve ter tempo para animar mesmo se a rede demorar ou os relógios divergirem.
     const atrasoMs = Math.min(maximoAdiantamentoMs, Math.max(0, idadeMs));
     aguardando.current.set(r.id, r);
     if (!lancar(r, false, r.id, performance.now() - atrasoMs)) {
-      if (fila.current.length < limiteDados) {
+      if (fila.current.length < capacidadeBandeja) {
         fila.current.push({ r, chave: r.id });
         return;
       }
       const timer = setTimeout(() => parar(r.id), duracaoLancamentoMs - atrasoMs);
       temporizadores.current.set(r.id, timer);
     }
-  }, [campanhaId, lancar, parar]);
+  }, [campanhaId, lancar, parar, mostrarFixo]);
 
   const [erro, falhar] = useState("");
   const [pendentes, aguardar] = useState(0);
@@ -371,7 +410,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
   }, [campanhaId, receber]);
 
   async function enviarRolagem(enviar: () => Promise<Rolagem | null>) {
-    if (pedidos.current >= limiteDados) return false;
+    if (pedidos.current >= capacidadeBandeja) return false;
     desbloquearSomRolagem();
     pedidos.current += 1;
     aguardar(pedidos.current);
@@ -402,8 +441,8 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
       : rolar(campanhaId, personagemId, { atributo, pericia, nucleo, ...opcoes }));
   }
 
-  function testarDado(selecao: FacesDado[]) {
-    return enviarRolagem(() => rolarDadosLivres(campanhaId, selecao, personagemId, podeRolarSecreto && secreta));
+  function testarDado(selecao: FacesDado[], ataque?: DanoArma) {
+    return enviarRolagem(() => rolarDadosLivres(campanhaId, selecao, personagemId, podeRolarSecreto && secreta, ataque));
   }
 
   if (!campanhaId) return children;
@@ -411,25 +450,27 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     const chave = `reprise-${++numeroReprise.current}`;
     abrir(false);
     desbloquearSomRolagem();
+    if (estatico(r)) return mostrarFixo(r, chave);
     lancar(r, true, chave, performance.now());
   }
 
+  const visiveis = ocultar ? lista.filter(r => r.autor === autor) : lista;
   const registros = (
     <>
       <small>{status} · Últimos 50</small>
       <ol aria-live="polite" tabIndex={0} aria-label="Resultados de testes">
-        {lista.map(r => (
+        {visiveis.map(r => (
           <li key={r.id}>
             <time dateTime={r.criadaEm}>{new Date(r.criadaEm).toLocaleTimeString("pt-BR")}</time>
             <b>{r.personagem}{r.secreta && " · 🔒 Secreta"}</b>
             <Conta r={r} />
-            <button type="button" disabled={dados.length + lerDadosRolagem(r.dados, r.faces, r.dado).length > limiteDados} onClick={() => rever(r)}>
+            <button type="button" disabled={!estatico(r) && dados.length + lerDadosRolagem(r.dados, r.faces, r.dado).length > capacidadeBandeja} onClick={() => rever(r)}>
               Rever lançamento
             </button>
           </li>
         ))}
       </ol>
-      {!lista.length && <p className="mt-2">Nenhum teste carregado.</p>}
+      {!visiveis.length && <p className="mt-2">Nenhum teste carregado.</p>}
     </>
   );
   const historico = painelMestre ? (
@@ -470,6 +511,10 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
           {dadosFlutuantes && <MenuDados flutuante />}
         </RolagemLivre.Provider>
       </Historico.Provider>
+      <div className="vtt-resultados-fixos">
+        {fixos.filter(item => !ocultar || item.r.autor === autor).map(item =>
+          <ResultadoFixo key={item.chave} r={item.r} fechar={item.fechar}/>)}
+      </div>
       {dados.map(({ chave, r, rever, posicao, inicioMs, resultado, primeiro, emLote, mostrar }) => (
         <DadoD20
           key={chave}

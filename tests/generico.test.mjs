@@ -14,7 +14,7 @@ execFileSync(process.execPath, [
   "app/dashboard/campanhas/[id]/personagens/_sistemas/generico/modelo.ts",
   "app/dashboard/campanhas/[id]/personagens/_sistemas/generico/catalogo.ts",
   "--target", "es2022", "--module", "commonjs", "--skipLibCheck", "--strict", "--outDir", pasta,
-]);
+], { stdio: "inherit" });
 const { validarModelo, modeloVazio, calcularRolagem, valoresFicha, separarValores, validarValores, lerRolagemGenerica } =
   require(join(pasta, "_sistemas", "generico", "modelo.js"));
 const { criarBloco } = require(join(pasta, "_sistemas", "generico", "catalogo.js"));
@@ -89,4 +89,13 @@ test("permissões de edição têm tipos válidos e referências calculadas exis
   m.blocos[0].campos[0].somenteMestre=true;
   m.blocos[0].campos[0].calculo={campos:["principal"],bonus:0};
   assert.equal(validarModelo(m),null);
+});
+
+test("inventário genérico admite itens antigos e armas com categoria e dano", () => {
+  const inventario = criarBloco("inventario", "principal");
+  const modeloItens = {...modeloVazio, blocos:[inventario]};
+  const id = inventario.campos[0].id;
+  const valores = {[id]:[["Mapa","","1"],["Espada","","1","Arma","2d6 + 1"]]};
+  assert.deepEqual(validarValores(modeloItens,valores),valores);
+  assert.equal(validarValores(modeloItens,{[id]:[["Espada","","1","Arma","x".repeat(101)]]}),null);
 });

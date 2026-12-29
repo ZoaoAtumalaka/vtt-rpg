@@ -320,16 +320,16 @@ export default async function FichaJujutsu({ campanhaId, personagem, campanha, u
       <header className="vtt-ficha-barra-nova">
         <Link href={caminhoCampanha} className="vtt-ficha-logo" aria-label="Voltar à campanha"><img src="/icon.png" alt="VTTETAS"/></Link>
         <HistoricoTestes />
-        {fichaJujutsu && <TemaFicha personagemId={personagem.id} />}
-        {(abaFeiticeiro || abaTecnica) && (
-          <Link
-            href={modoEdicao ? caminhoAba : caminhoEdicao}
-            className="vtt-inicio-botao vtt-ficha-acao-editar"
-          >
-            {modoEdicao ? "Cancelar edição" : "Editar"}
-          </Link>
-        )}
-        <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} className="vtt-ficha-exportar" download>Exportar</a>
+        <TemaFicha personagemId={personagem.id}>
+          {!campanha.encerradaEm && (
+            <Link
+              href={modoEdicao ? caminhoAba : caminhoEdicao}
+            >
+              {modoEdicao ? "Cancelar edição" : "Editar ficha"}
+            </Link>
+          )}
+          <a href={`/dashboard/campanhas/${campanhaId}/personagens/${personagem.id}/exportar`} download>Exportar ficha</a>
+        </TemaFicha>
       </header>
       <div className="vtt-ficha-conteudo">
       <div className={layoutEmPaineis ? "vtt-ficha-paineis" : undefined}>

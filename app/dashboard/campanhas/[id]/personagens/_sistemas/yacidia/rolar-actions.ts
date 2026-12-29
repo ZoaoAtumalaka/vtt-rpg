@@ -1,5 +1,7 @@
 "use server";
 
+import { autorRolagem, salvarRolagem } from "../../_compartilhado/autor-rolagem";
+
 import { randomInt, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "../../../../../../../generated/prisma/client";
@@ -58,7 +60,7 @@ export async function rolarYacidia(
       delete salva["Desespero próximo teste"];
       await tx.personagem.update({where:{id:personagemId},data:{dados:{...objetoSalvo(ficha.dados) as Prisma.JsonObject,yacidia:salva,yacidiaVersao:randomUUID()}}});
     }
-    const r=await tx.rolagem.create({data:{campanhaId,personagem:ficha.nome,...teste,bonus,dado,treino:0,dados:metadados}});
+    const r=await salvarRolagem(tx, {data:{autor: autorRolagem(campanhaId, usuarioId), campanhaId,personagem:ficha.nome,...teste,bonus,dado,treino:0,dados:metadados}});
     return {...r,criadaEm:r.criadaEm.toISOString()};
   });
   if(registro)revalidatePath(`/dashboard/campanhas/${campanhaId}/personagens/${personagemId}`);

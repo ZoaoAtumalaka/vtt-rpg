@@ -137,7 +137,7 @@ function validarValor(c: Campo, valor: unknown): Valor | null {
     case "lista": case "tabela": {
       const colunas = c.tipo === "lista" ? 3 : c.opcoes.length;
       if (!Array.isArray(valor) || valor.length > 80 || !valor.every(linha =>
-        Array.isArray(linha) && linha.length === colunas && linha.every(v => texto(v, 2000)))) return null;
+        Array.isArray(linha) && (linha.length === colunas || (c.tipo === "lista" && linha.length === 5 && texto(linha[3],30) && texto(linha[4],100))) && linha.every(v => texto(v, 2000)))) return null;
       return valor;
     }
     case "texto": return texto(valor, 500) ? valor : null;
