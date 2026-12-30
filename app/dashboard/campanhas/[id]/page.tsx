@@ -37,8 +37,8 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
   await connection();
 
   const supabase = await criarClienteSupabase();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  const usuarioId = user?.id;
+  const { data, error } = await supabase.auth.getClaims();
+  const usuarioId = data?.claims.sub;
 
   if (error || !usuarioId) {
     redirect("/login");
@@ -140,7 +140,9 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
               <MundoCampanha campanhaId={id} usuarioId={usuarioId} podeEditar={souMestre && !encerrada} escolhida={consulta.pagina}
                 nova={consulta.novo === "1"} editar={consulta.editar === "1"} />
             ) : souMestre ? (
-              <ResumoPersonagensMestre campanhaId={id} />
+              <Suspense key={id} fallback={<p role="status">Carregando personagens…</p>}>
+                <ResumoPersonagensMestre campanhaId={id} usuarioId={usuarioId} campanha={campanha} />
+              </Suspense>
             ) : (
               <section aria-labelledby="meus-personagens">
                 <div className="vtt-campanha-secao-topo">
@@ -172,7 +174,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
         <Link data-tour="voltar" href="/dashboard/campanhas" className="vtt-campanha-voltar">← Voltar às campanhas</Link>
         <div className="vtt-campanha-capa-texto">
           <p className="vtt-campanha-contexto">
-            <Tutorial campanha usuario={user.id} feito={user.user_metadata?.tour_site_v1 === true} />
+            <Tutorial campanha usuario={usuarioId} feito={data?.claims.user_metadata?.tour_site_v1 === true} />
             <span>{generico ? "Sistema Genérico" : campanha.sistema}</span><span>{souMestre ? "Mestre" : "Jogador"}</span>
             {encerrada && <span>Encerrada</span>}
           </p>
@@ -196,7 +198,11 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
       <MesaTestes key={id} campanhaId={id} painelMestre={aba === "historico"} podeRolarSecreto={souMestre} dadosLivres={!encerrada && publicado}>
         {corpo}
       </MesaTestes>}
-      {souMestre && <PainelMestre campanhaId={id} usuarioId={usuarioId} encerrada={encerrada} />}
+      {souMestre && (
+        <Suspense key={id} fallback={<p role="status">Carregando ferramentas do mestre…</p>}>
+          <PainelMestre campanhaId={id} usuarioId={usuarioId} encerrada={encerrada} />
+        </Suspense>
+      )}
       {souMestre && !encerrada && aba === "personagens" && <EncerrarCampanha campanhaId={id} nome={campanha.nome} />}
     </main>
   );

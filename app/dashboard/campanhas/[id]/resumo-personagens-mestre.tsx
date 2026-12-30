@@ -1,9 +1,7 @@
 import ImportarFicha from "./importar-ficha-ui";
 import { prisma } from "../../../../lib/prisma";
-import { criarClienteSupabase } from "../../../../lib/supabase/server";
 import CartaoPersonagem from "../../personagens/cartao-personagem";
 import styles from "../../personagens/cartao-personagem.module.css";
-import { formatoUuid } from "./edicao-campanha";
 import { carregarNomes } from "./jogadores-campanha";
 import { RecursosNoCartao, SincronizarRecursosMestre } from "./recursos-ao-vivo";
 import { recursosGenericos, validarModelo } from "./personagens/_sistemas/generico/modelo";
@@ -13,20 +11,12 @@ import condicoesStyles from "./condicoes.module.css";
 import { condicoesVazias } from "./condicoes-jujutsu";
 import { AvancarRodada, CondicoesNoCartao } from "./condicoes-ui";
 
-export default async function ResumoPersonagensMestre({ campanhaId }: { campanhaId: string }) {
-  if (!formatoUuid.test(campanhaId)) return null;
-
-  const supabase = await criarClienteSupabase();
-  const { data, error } = await supabase.auth.getClaims();
-  const usuarioId = data?.claims.sub;
-
-  if (error || !usuarioId) return null;
-
-  const campanha = await prisma.campanha.findFirst({
-    where: { id: campanhaId, mestreId: usuarioId },
-    select: { sistema: true, encerradaEm: true, modeloGenerico: true },
-  });
-  if (!campanha) return null;
+export default async function ResumoPersonagensMestre({ campanhaId, usuarioId, campanha }: {
+  campanhaId: string;
+  usuarioId: string;
+  campanha: { mestreId: string; sistema: string; encerradaEm: Date | null; modeloGenerico: unknown };
+}) {
+  if (campanha.mestreId !== usuarioId) return null;
 
   const participacoes = await prisma.participacao.findMany({
     where: { campanhaId, campanha: { mestreId: usuarioId } },
