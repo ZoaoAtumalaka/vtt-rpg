@@ -43,6 +43,12 @@ export function imagens(d?: Dados | null) {
   return ids;
 }
 
+// Só concilia movimentos independentes. A autorização e a névoa continuam em mover().
+export function mesmaOrigem(d: Dados, id: string, x: unknown, y: unknown) {
+  return typeof x === "string" && typeof y === "string" && x.trim() !== "" && y.trim() !== ""
+    && d.tokens.some(t => t.id === id && t.x === Number(x) && t.y === Number(y));
+}
+
 export function mover(d: Dados, usuario: string, id: string, x: number, y: number) {
   const t = d.tokens.find(t => t.id === id && t.dono === usuario);
   if (!t || t.secreto || coberto(d.nevoa, t.x, t.y) || coberto(d.nevoa, x, y) || !coordenada(x) || !coordenada(y)) return false;

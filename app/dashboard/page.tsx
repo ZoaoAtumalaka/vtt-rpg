@@ -1,3 +1,4 @@
+import Instalar from "./instalar";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AreaDashboard from "./area-dashboard";
@@ -18,7 +19,7 @@ async function InicioDashboard({ searchParams }: Props) {
       <CarrosselDashboard />
 
       <section className={styles.secao} aria-labelledby="atalhos">
-        <h2 id="atalhos">Atalhos</h2>
+        <div className={styles.tituloSecao}><h2 id="atalhos">Atalhos</h2><Instalar/></div>
         <ul className={styles.atalhos}>
           {atalhosDashboard.map(atalho => (
             <li key={atalho.href}>

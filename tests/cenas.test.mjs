@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { bytesImagens, limparCena, validar, mover, imagens, numeroValido } from "../app/dashboard/campanhas/[id]/mesa/dados.ts";
+import { bytesImagens, limparCena, validar, mesmaOrigem, mover, imagens, numeroValido } from "../app/dashboard/campanhas/[id]/mesa/dados.ts";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const outro = "00000000-0000-4000-8000-000000000002";
@@ -71,4 +71,16 @@ test("Postgres impede segunda cena ativa e quarta cena, remove imagens em cascat
     await db.exec('DELETE FROM "Campanha"');
     assert.equal((await db.query('SELECT * FROM "ImagemMesa"')).rows.length,0);
   } finally { await db.close(); }
+});
+
+test("Movimentos independentes preservam o outro token e rejeitam origem desatualizada", () => {
+  const cena = {tokens:[{id,dono:id,x:0,y:0},{id:outro,dono:outro,x:12,y:18}]};
+  assert.ok(mover(cena,id,id,21,32));
+  assert.ok(mesmaOrigem(cena,outro,"12","18"));
+  assert.equal(mesmaOrigem(cena,id,"0","0"),false);
+  assert.equal(mesmaOrigem(cena,id,null,"32"),false);
+  assert.equal(mesmaOrigem(cena,id,"21",""),false);
+  assert.equal(mover(cena,id,outro,7,4),false);
+  assert.ok(mover(cena,outro,outro,7,4));
+  assert.deepEqual(cena.tokens.map(t=>[t.x,t.y]),[[21,32],[7,4]]);
 });

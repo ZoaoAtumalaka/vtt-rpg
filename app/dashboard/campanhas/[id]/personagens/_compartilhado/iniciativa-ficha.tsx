@@ -42,12 +42,14 @@ export default function IniciativaFicha({ campanhaId, aberta, alternar }: {
     }).catch(() => undefined);
     const reserva = setInterval(() => { if (!ligado) agendar(); }, 10000);
     document.addEventListener("visibilitychange", agendar);
+    window.addEventListener("online", agendar);
     void atualizar();
     return () => {
       ativo = false;
       clearTimeout(espera);
       clearInterval(reserva);
       document.removeEventListener("visibilitychange", agendar);
+      window.removeEventListener("online", agendar);
       void cliente.removeChannel(canal);
     };
   }, [aberta, campanhaId]);

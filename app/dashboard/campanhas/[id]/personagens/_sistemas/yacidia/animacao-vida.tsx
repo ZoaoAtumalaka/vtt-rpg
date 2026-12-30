@@ -1,5 +1,6 @@
 "use client";
 
+import { useEstiloDados } from "../../_compartilhado/tema-ficha";
 import { useEffect, useRef, useState } from "react";
 import { desenharDadoLivre } from "../../_compartilhado/dados-geometria";
 import { tocarSomRolagem } from "../../_compartilhado/som-rolagens";
@@ -9,6 +10,7 @@ type Dado = { faces: number; valor: number };
 export const duracaoVida = 2350;
 
 function DadoVisual({ dado, animar, indice }: { dado: Dado; animar: boolean; indice: number }) {
+  const {acabamento:{cor,material}} = useEstiloDados();
   const tela = useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
     const el=tela.current, ctx=el?.getContext("2d");
@@ -30,12 +32,12 @@ function DadoVisual({ dado, animar, indice }: { dado: Dado; animar: boolean; ind
       sombra.addColorStop(0,"#000a");sombra.addColorStop(1,"#0000");
       ctx.fillStyle=sombra;ctx.fillRect(-70,-70,140,140);ctx.restore();
       ctx.translate(0,-57-salto*57);ctx.rotate(direcao*resto*10);
-      desenharDadoLivre(ctx,faces,dado.valor,65+salto*4,resto*28,direcao,43);
+      desenharDadoLivre(ctx,faces,dado.valor,65+salto*4,resto*28,direcao,43,{material,cor});
       if(t<1) frame=requestAnimationFrame(desenhar);
     };
     frame=requestAnimationFrame(desenhar);
     return ()=>cancelAnimationFrame(frame);
-  },[dado.faces,dado.valor,animar,indice]);
+  },[dado.faces,dado.valor,animar,indice,material,cor]);
   return <canvas ref={tela} width={220} height={190} aria-hidden="true"/>;
 }
 

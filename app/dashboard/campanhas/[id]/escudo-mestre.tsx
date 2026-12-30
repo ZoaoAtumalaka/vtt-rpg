@@ -31,8 +31,19 @@ export default function EscudoMestre({ sistema }: { sistema?: string }) {
       <h2 id="escudo-mestre-titulo">Escudo do Mestre</h2>
       <p className="vtt-painel-mestre-legenda">KEGARE v0.2 beta</p>
 
-      <Secao titulo="Testes e investigação">
-        <h3>Testes</h3>
+      {[...new Set(paginasKegare.map(p => p.grupo))].map(grupo => (
+        <Secao key={grupo} titulo={grupo}>
+          {paginasKegare.filter(p => p.grupo === grupo).map(p => (
+            <div key={p.titulo}>{p.titulo !== grupo && <h3>{p.titulo}</h3>}{p.conteudo}</div>
+          ))}
+        </Secao>
+      ))}
+    </section>
+  );
+}
+
+export const paginasKegare = [
+  { grupo: "Testes e investigação", titulo: "Testes", conteudo: <>
         <p><strong>1d20 + atributo + perícia ≥ DT.</strong> Padrão 12 · Difícil 16 · Severo 20 · Impossível 25.</p>
         <ul>
           <li><strong>Quando rolar.</strong> Quando houver chance de falhar e a falha tiver consequências.</li>
@@ -42,7 +53,8 @@ export default function EscudoMestre({ sistema }: { sistema?: string }) {
           <li><strong>Ajudar.</strong> Some 1d6 + atributo pertinente ao próximo teste do aliado. Some dados de itens e habilidades até o limite de 4 dados por teste.</li>
           <li>Arredonde para baixo. +1 dado transforma 1d8 em 2d8. Subir um degrau muda o tipo de dado, como passar de d8 para d10.</li>
         </ul>
-        <h3>Atributos e perícias</h3>
+        </> },
+  { grupo: "Testes e investigação", titulo: "Atributos e perícias", conteudo: <>
         <Tabela colunas={["Atributo", "Perícias"]} linhas={[
           ["Vigor", "Atletismo, Fortitude, Luta"],
           ["Agilidade", "Acrobacia, Furtividade, Pontaria, Reflexos, Roubo"],
@@ -50,25 +62,26 @@ export default function EscudoMestre({ sistema }: { sistema?: string }) {
           ["Emoção", "Performance, Diplomacia, Enganação, Vontade, Intimidação, Intuição"],
         ]} />
         <p>Sem treino +0 · Treinado +2 · Especialista +4 · Mestre +6 · Lendário +8.</p>
-        <h3>Cena de investigação</h3>
+        </> },
+  { grupo: "Testes e investigação", titulo: "Cena de investigação", conteudo: <>
         <ol>
           <li>Apresente os pontos de interesse. Cada personagem tem até 1 ação por rodada.</li>
           <li>O personagem pode interagir livremente com um ponto ou analisá-lo. Para analisar, justifique uma perícia treinada e alcance a DT definida pelo mestre.</li>
           <li>Repita até o grupo decidir parar ou a busca ser interrompida. Uma pista essencial pode aparecer na falha com um custo, como perder tempo ou atrair atenção.</li>
         </ol>
-        <h3>Relógios de progresso e perigo</h3>
+        </> },
+  { grupo: "Testes e investigação", titulo: "Relógios de progresso e perigo", conteudo: <>
         <p>4 fatias para 1 ou 2 cenas · 6 para uma sessão · 8 para várias sessões.</p>
         <ul>
           <li><strong>Progresso.</strong> Sucesso relevante +1, crítico +2. Uma boa ideia pode render fatia extra, mesmo sem rolar.</li>
           <li><strong>Perigo.</strong> Falha relevante +1, desastre +2. Tempo perdido também pode avançar o relógio.</li>
           <li>Defina o que acontece quando cada relógio fechar. Mostre o de Perigo à mesa. Os dois podem correr em paralelo.</li>
         </ul>
-        <h3>Aliados</h3>
+        </> },
+  { grupo: "Testes e investigação", titulo: "Aliados", conteudo: <>
         <p>Oferecem Apoio e Habilidade pelo feiticeiro, sem PV, PEA ou turno próprio. Na primeira exposição direta à Complicação na cena, role 1d6. Em 1–2, perde Apoio e Habilidade até o fim da cena. Em 3–6, segue disponível.</p>
-      </Secao>
-
-      <Secao titulo="Combate e ações">
-        <h3>Iniciativa e turno</h3>
+      </> },
+  { grupo: "Combate e ações", titulo: "Iniciativa e turno", conteudo: <>
         <p><strong>1d20 + Agilidade + Reflexos.</strong> O maior total age primeiro. Empates seguem a regra de testes opostos.</p>
         <p><strong>3 ações por turno e 1 reação por rodada.</strong> Talentos e habilidades marcados como Reação gastam esse limite quando respondem a um gatilho fora do turno. A reação volta no início do seu turno.</p>
         <Tabela colunas={["Ação", "Custo", "Resolução"]} linhas={[
@@ -83,13 +96,15 @@ export default function EscudoMestre({ sistema }: { sistema?: string }) {
           ["Ação simples", "0", "Falar brevemente ou largar um item."],
           ["Usar técnica", "Ficha", "Custo em ações ou reação e PEA da ficha. A 0 PEA, fica sem técnica."],
         ]} />
-        <h3>Ataque</h3>
+        </> },
+  { grupo: "Combate e ações", titulo: "Ataque", conteudo: <>
         <ul>
           <li><strong>Corpo a corpo.</strong> 1d20 + Vigor + Luta. Até 1,5 m.</li>
           <li><strong>À distância.</strong> 1d20 + Agilidade + Pontaria. Use o alcance da arma, ou 15 m se omitido. Técnicas usam o alcance da ficha.</li>
           <li><strong>Ataques no mesmo turno.</strong> 1º +0 · 2º −5 · 3º −10.</li>
         </ul>
-        <h3>Defesa e dano</h3>
+        </> },
+  { grupo: "Combate e ações", titulo: "Defesa e dano", conteudo: <>
         <p>Defender custa 0 ações, é ilimitado e preserva a reação. Compare o teste de defesa com o de ataque.</p>
         <ul>
           <li><strong>Desviar.</strong> Agilidade + Reflexos. Se vencer, evita o golpe.</li>
@@ -98,16 +113,15 @@ export default function EscudoMestre({ sistema }: { sistema?: string }) {
         </ul>
         <p><strong>Dano final = dano do golpe + Ataque − Defesa − redução do Bloqueio.</strong> Use Ataque e Defesa do tipo do golpe, Físico ou Amaldiçoado.</p>
         <p><strong>Flash Negro.</strong> Com 20 natural no ataque, aplique o dano máximo do golpe e recupere 1d20 em PV ou PEA, à escolha, com mínimo de 5.</p>
-        <h3>Cobertura e barreiras</h3>
+        </> },
+  { grupo: "Combate e ações", titulo: "Cobertura e barreiras", conteudo: <>
         <ul>
           <li><strong>Cobertura parcial.</strong> Desvantagem em Pontaria contra o alvo.</li>
           <li><strong>Cobertura total.</strong> Impede ataque à distância até ter linha de ataque ou usar habilidade que ignore a cobertura.</li>
           <li><strong>Choque de barreiras e domínios.</strong> Teste oposto de Barreira ou Anti-Domínio.</li>
         </ul>
-      </Secao>
-
-      <Secao titulo="Condições e Rasgos">
-        <h3>Condições</h3>
+      </> },
+  { grupo: "Condições e Rasgos", titulo: "Condições", conteudo: <>
         <Tabela colunas={["Condição", "Efeito"]} linhas={condicoesJujutsu.map(({ nome, efeito }) => [nome, efeito])} />
         <ul>
           <li><strong>Resistência.</strong> Fortitude para condições do corpo e Vontade para as da mente. Use a DT da habilidade, 10 + bônus do atributo escolhido.</li>
@@ -115,30 +129,31 @@ export default function EscudoMestre({ sistema }: { sistema?: string }) {
           <li><strong>Reaplicação.</strong> Vale a versão mais forte ou longa da mesma condição. Condições diferentes coexistem. Desvantagem repetida conta uma vez, inclusive com Rasgos.</li>
           <li><strong>Remoção.</strong> Descanso Relaxante remove todas. Ocupado remove uma com Medicina DT 10.</li>
         </ul>
-        <h3>Ao chegar a 0 PV</h3>
+        </> },
+  { grupo: "Condições e Rasgos", titulo: "Ao chegar a 0 PV", conteudo: <>
         <p>Role 1d4 para rasgar um atributo intacto. O feiticeiro fica de pé com 1 PV e tem desvantagem nos testes desse atributo.</p>
         <p>1 Vigor · 2 Agilidade · 3 Intelecto · 4 Emoção.</p>
         <ul>
           <li>Se o golpe causar dano igual ou maior que os PV máximos e levar a 0 PV, rasgue 2 atributos. Atributos de Técnica ficam fora da rolagem.</li>
           <li>O terceiro Rasgo causa morte definitiva. Enquanto vivo, qualquer cura remove 1 Rasgo. Descanso Relaxante remove todos. Ocupado remove 1 com Medicina DT 12.</li>
         </ul>
-        <h3>Pós-morte</h3>
+        </> },
+  { grupo: "Condições e Rasgos", titulo: "Pós-morte", conteudo: <>
         <p>No começo de cada rodada, o jogador do feiticeiro morto escolhe outro jogador e rola 1d6 para beneficiá-lo.</p>
         <Tabela colunas={["1d6", "Benefício"]} linhas={[
           ["1–2", "+5 no próximo teste."],
           ["3–4", "Recupera PV ou PEA. Role tantos d8 quanto o nível do feiticeiro morto."],
           ["5–6", "Encerra os efeitos negativos e ganha 1 ação extra no próximo turno."],
         ]} />
-      </Secao>
-
-      <Secao titulo="Descanso, inimigos e EXP">
-        <h3>Descanso</h3>
+      </> },
+  { grupo: "Descanso, inimigos e EXP", titulo: "Descanso", conteudo: <>
         <ul>
           <li><strong>Relaxante.</strong> Recupera 2/3 dos PV e PEA máximos e remove todas as condições e Rasgos.</li>
           <li><strong>Ocupado.</strong> Recupera 1/3 dos PV e PEA máximos e permite 1 tarefa. Medicina DT 10 remove uma condição. Medicina DT 12 remove um Rasgo.</li>
           <li><strong>Tarefas.</strong> Limpar a Mente dá +1 PD. Treinar dá PV temporários iguais a 1/3 dos máximos. Manufaturar melhora ou conserta um item. Na Base, aplique os defeitos e melhorias ativos (p. 23).</li>
         </ul>
-        <h3>Determinação</h3>
+        </> },
+  { grupo: "Descanso, inimigos e EXP", titulo: "Determinação", conteudo: <>
         <p>Após uma falha e antes da consequência, gaste 1 PD para rolar de novo e usar o melhor resultado. Impactos perturbadores tiram 1 PD, horríveis tiram 2 e traumáticos tiram 3. Recupere com Limpar a Mente ou em momentos significativos a critério do mestre. Máximo padrão de 10 PD.</p>
         <p><strong>Colapso.</strong> A 0 PD, role 1d4. Após o efeito, volte a 1 PD.</p>
         <Tabela colunas={["1d4", "Efeito"]} linhas={[
@@ -147,7 +162,8 @@ export default function EscudoMestre({ sistema }: { sistema?: string }) {
           ["3", "−8 PV máximos permanentes."],
           ["4", "−1 PD máximo permanente e consequência psicológica definida com o jogador."],
         ]} />
-        <h3>Inimigos</h3>
+        </> },
+  { grupo: "Descanso, inimigos e EXP", titulo: "Inimigos", conteudo: <>
         <p><strong>Normal.</strong> Ataque e Defesa fixos substituem suas rolagens. O atacante iguala ou supera a Defesa fixa. Jogadores ainda rolam para se defender. Tem 1 ou 2 habilidades. A 0 PV, quem o derrubou decide se morre ou é poupado, sem Rasgos.</p>
         <Tabela colunas={["Grau", "Def./Atq.", "Dano por acerto", "PV/PEA"]} linhas={[
           ["4", "12", "1d6 + 1", "8–15"],
@@ -157,13 +173,12 @@ export default function EscudoMestre({ sistema }: { sistema?: string }) {
           ["Especial", "28", "2d10 + 12", "120–150"],
         ]} />
         <p><strong>Vilão.</strong> Rola como um feiticeiro. Para vilões com fases, o livro sugere nova tática ou habilidade a 65% dos PV e a ameaça mais forte abaixo de 33%.</p>
-        <h3>Fim de sessão</h3>
+        </> },
+  { grupo: "Descanso, inimigos e EXP", titulo: "Fim de sessão", conteudo: <>
         <p>Some 1 EXP por “sim” na lista da p. 63. Respostas individuais valem para o respectivo feiticeiro. Coletivas valem para todos. A cada 10 EXP, suba 1 nível e zere a EXP.</p>
         <ul>
           <li><strong>Individuais.</strong> Entender a técnica ou a energia, usar emoção intensa para sobreviver ou reforçar um golpe, mudar a cena com um Voto, acertar Flash Negro, expandir domínio ou arriscar tudo, agir conforme a Origem ou o Estilo (cada um vale), ter problema por defeito, vício ou crença, ou passar por algo que mude o personagem.</li>
           <li><strong>Coletivos.</strong> Enfrentar uma ameaça maior, salvar alguém da morte com custo, lidar com alguém à beira da morte ou avançar de verdade na trama principal.</li>
         </ul>
-      </Secao>
-    </section>
-  );
-}
+      </> },
+];

@@ -172,3 +172,47 @@
   .jogo:has(.lateral:not([hidden])) { flex-direction:column; min-height:610px }
   .lateral { flex:0 0 310px; min-width:0 }
 }
+.recursos > div > span { display:flex; align-items:center; justify-content:space-between; gap:.18rem; margin-top:.28rem }
+.mesa .recursos button { padding:0; min-width:1.8rem; font-size:1rem; color:var(--ouro) }
+.recursos strong { font-size:.8rem; font-variant-numeric:tabular-nums }
+.armas { margin-bottom:.8rem; border:1px solid var(--linha); background:#38212366; padding:.65rem; border-radius:.6rem }
+.armas summary { cursor:pointer; color:#ffceab; font-weight:bold }
+.armas > div { margin-top:.65rem }
+.armas button { margin:.25rem .2rem 0 0 }
+.linhaTeste { display:flex; gap:.3rem; margin-top:.38rem }
+.linhaTeste .teste { margin:0; min-width:0 }
+.linhaTeste > button:first-child { color:var(--ouro); font-size:1rem; min-width:2rem; padding:0 }
+.conteudo > select { width:100%; margin-bottom:.75rem }
+@media (pointer:coarse) {
+  .mesa .lateral button { min-height:42px }
+  .mesa .lateral :is(input[type=search],select) { font-size:16px }
+  .lateral .conteudo { top:3.8rem }
+}
+@media (max-width:760px) {
+  .jogo:has(.lateral:not([hidden])) { min-height:clamp(640px,82dvh,850px) }
+  .lateral { flex-basis:52% }
+  .mesa .recursos { grid-template-columns:repeat(auto-fit,minmax(min(122px,100%),1fr)) }
+  .mesa .lateral nav { gap:.2rem; padding:.4rem }
+  .mesa .lateral nav button { padding-inline:.2rem }
+}
+
+.recursos > div[data-longo] { grid-column:1/-1 }
+.recursos > div[data-longo] strong { font-size:.91rem; word-break:normal }
+dialog.ajuste {
+  margin:auto; width:min(23rem,92vw); max-height:90dvh; overflow:auto;
+  border:1px solid #eac48466; border-radius:16px; padding:1.2rem;
+  color:var(--texto); background:linear-gradient(135deg,#33291e,#1d1918 65%);
+  box-shadow:0 20px 70px #000a; font-size:.92rem;
+}
+.ajuste::backdrop { background:#070608ba; backdrop-filter:blur(3px) }
+.ajuste h2 { font:700 1.4rem Georgia; color:var(--ouro); margin:.2rem 0 1rem }
+.previa,.rapidos,.ajuste footer { display:flex; gap:.55rem; align-items:center }
+.previa { text-align:center; color:#d4c4b3; font-size:.78rem }
+.previa span { flex:1; padding:.55rem; background:#ffffff08; border-radius:8px }
+.previa strong { display:block; font-size:1.15rem; color:#fff0d6 }
+.ajuste progress { width:100%; height:.55rem; margin-top:.6rem }
+.ajuste label { display:block; margin:.9rem 0 .55rem }
+.mesa .ajuste input[type=number] { display:block; width:100%; padding:.65rem; margin-top:.35rem; font-size:1rem; background:#121011 }
+.rapidos button { flex:1 }
+.ajuste footer { margin-top:1.15rem; justify-content:flex-end }
+.ajuste p { margin-top:.55rem; color:#ffcc9d }

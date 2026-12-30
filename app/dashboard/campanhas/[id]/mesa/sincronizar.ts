@@ -32,6 +32,7 @@ export class Sessao {
   private pendentes = 0;
   private fila = Promise.resolve();
   private falhou = false;
+  private reconciliar = false;
   private desatualizada = false;
   private url: string;
   private desconectar: () => void = () => {};
@@ -74,10 +75,12 @@ export class Sessao {
       });
     }).catch(() => undefined);
     const reserva = setInterval(() => { if (!conectado || this.desatualizada) agendar(); }, 8000);
+    window.addEventListener("online", agendar);
     document.addEventListener("visibilitychange", agendar);
     this.desconectar = () => {
       clearTimeout(timer);
       clearInterval(reserva);
+      window.removeEventListener("online", agendar);
       document.removeEventListener("visibilitychange", agendar);
       void cliente.removeChannel(canal);
     };
@@ -105,7 +108,7 @@ export class Sessao {
       const estado: Estado = await r.json();
       if (cancelado()) return;
       const troca = this.numero !== estado.numero || this.revisao < 0;
-      if (troca || forcar || estado.revisao !== this.revisao) {
+      if (troca || forcar || this.reconciliar || estado.revisao !== this.revisao) {
         if (troca) {
           this.carregar(true);
           await this.motor.carregar(inicial, true);
@@ -135,6 +138,7 @@ export class Sessao {
         await this.motor.carregar(cena, troca || (!mesmoMapa && cena.mapa !== this.motor.cena.mapa), cancelado);
         if (cancelado()) return;
         this.cache = cache;
+        this.reconciliar = false;
       }
       if (this.desatualizada) this.erro("");
       this.desatualizada = false;
@@ -219,7 +223,7 @@ export class Sessao {
     }
   }
 
-  gravar(cena?: Cena, token?: Token, publicar?: boolean) {
+  gravar(cena?: Cena, token?: Token, publicar?: boolean, origem?: {x:number; y:number}) {
     if (this.revisao < 0 || this.fechado) return;
     this.contador++;
     this.leitura?.abort();
@@ -249,12 +253,18 @@ export class Sessao {
       } else if (token) {
         f.set("acao", "mover");
         f.set("token", token.id);
+        if (origem) {
+          f.set("deX", String(origem.x));
+          f.set("deY", String(origem.y));
+        }
         f.set("x", String(token.x));
         f.set("y", String(token.y));
       } else return;
       const r = await fetch(this.url, {method: "POST", headers: {"x-mesa": "1"}, body: f});
       if (!r.ok) throw new Error(String(r.status));
-      this.revisao = (await r.json()).revisao;
+      const resposta = await r.json();
+      if (!this.mestre && resposta.revisao > this.revisao + 1) this.reconciliar = true;
+      this.revisao = resposta.revisao;
       if (publicar !== undefined) this.ativa = publicar ? this.numero : 0;
       else if (this.mestre) this.cache = cache;
       if (!this.fechado) this.mostrar({numero: this.numero, ativa: this.ativa, revisao: this.revisao, dados: null});
@@ -265,9 +275,9 @@ export class Sessao {
     }).finally(() => {
       if (--this.pendentes || this.fechado) return;
       this.salvando(false);
-      if (this.falhou) {
+      if (this.falhou || this.reconciliar) {
+        if (this.falhou) this.revisao = -1;
         this.falhou = false;
-        this.revisao = -1;
         this.carregar(true);
         void this.ler(this.numero, true);
       } else this.aviso("Salvo");

@@ -369,7 +369,7 @@
   transition: opacity 220ms ease-out;
 }
 .sistema:hover::after, .sistema:has(a:focus-visible)::after { opacity: 1; }
-.sistemaLink { display: block; height: 100%; }
+.sistemaLink { display: block; }
 .sistemaInfo a:hover { color: var(--dourado); }
 .capaSistema {
   aspect-ratio: 5 / 7;
@@ -416,3 +416,11 @@
   .personagemInfo { padding: .65rem; }
   .sistemas { grid-template-columns: repeat(2, minmax(0, 14rem)); }
 }
+
+.instalar button { color:#f6d796; padding:.45rem .75rem; border:1px solid var(--borda); border-radius:8px; background:#30271e; font:600 .86rem system-ui; cursor:pointer }
+.instalar button:hover { background:#4e3a25 }
+.instalar dialog { margin:auto; padding:1.4rem; max-width:min(92vw,27rem); border:1px solid #82603a; border-radius:1rem; background:#201b18; color:#f1e8dc }
+.instalar dialog::backdrop { background:#080609bc }
+.instalar p { margin:1rem 0; line-height:1.5 }
+.instalar strong { color:#edcd91 }
+@media (display-mode:standalone),(display-mode:fullscreen) { .instalar { display:none } }

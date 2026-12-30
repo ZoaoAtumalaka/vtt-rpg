@@ -52,12 +52,14 @@ export default function Iniciativa({ campanhaId, inicial, npcs, editavel }: {
     // Reserva: se o tempo real não conectar, consulta de tempos em tempos.
     const reserva = setInterval(() => { if (!ligado) agendar(); }, 10000);
     document.addEventListener("visibilitychange", agendar);
+    window.addEventListener("online", agendar);
     agendar();
     return () => {
       ativo = false;
       clearTimeout(espera);
       clearInterval(reserva);
       document.removeEventListener("visibilitychange", agendar);
+      window.removeEventListener("online", agendar);
       encerrarArrasto.current();
       void cliente.removeChannel(canal);
     };

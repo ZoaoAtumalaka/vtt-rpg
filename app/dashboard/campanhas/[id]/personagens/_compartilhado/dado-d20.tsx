@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
-import { desenharDadoLivre } from "./dados-geometria";
+import { acabamento, desenharDadoLivre, type Acabamento } from "./dados-geometria";
 import type { FacesDado } from "./tipos-de-dados";
 import { tocarSomRolagem } from "./som-rolagens";
 
@@ -79,6 +79,7 @@ function desenhar(
   angulo: number,
   direcao: number,
   matiz: number,
+  estilo: Acabamento,
 ) {
   const pontos = vertices.map((p) => {
     const [x, y, z] = girar(p, -Math.PI / 5 + angulo * direcao, inclinacao + angulo * 0.43);
@@ -99,23 +100,26 @@ function desenhar(
     luz.addColorStop(0, `hsl(${matiz} 88% ${Math.min(89, l + 18)}%)`);
     luz.addColorStop(1, `hsl(${matiz - 8} 72% ${l - 7}%)`);
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.lineTo(c[0], c[1]);
-    ctx.closePath();
-    ctx.fillStyle = luz;
-    ctx.fill();
+    const poligono = new Path2D();
+    poligono.moveTo(a[0], a[1]);
+    poligono.lineTo(b[0], b[1]);
+    poligono.lineTo(c[0], c[1]);
+    poligono.closePath();
+    const tinta=acabamento(ctx,poligono,luz,matiz,estilo,x,y,raio,Math.atan2(dy,dx),l/90,i);
     ctx.lineJoin = "round";
-    ctx.strokeStyle = `hsl(${matiz} 63% 40%)`;
+    ctx.strokeStyle = tinta.borda;
     ctx.lineWidth = 1.3;
-    ctx.stroke();
-    ctx.clip();
+    ctx.stroke(poligono);
+    ctx.clip(poligono);
     ctx.transform(-dx / 100, -dy / 100, ux / 86.6, uy / 86.6, x, y);
-    ctx.fillStyle = `hsl(${matiz} 68% 12%)`;
+    ctx.fillStyle = tinta.numero;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "bold 35px Arial";
+    if(tinta.contorno) {
+      ctx.strokeStyle="#180e12"; ctx.lineWidth=4;
+      ctx.strokeText(String(numeros[i]),0,4);
+    }
     ctx.fillText(String(numeros[i]), 0, 4);
     if ([6, 9].includes(numeros[i])) ctx.fillRect(-8, 19, 16, 2);
     ctx.restore();
@@ -144,7 +148,7 @@ export default function DadoD20({
   faces = 20,
   emLote = false,
   comSom = true,
-  tema,
+  tema, estilo,
   posicao,
   bandeja,
   inicioMs,
@@ -158,7 +162,7 @@ export default function DadoD20({
   faces?: FacesDado;
   emLote?: boolean;
   comSom?: boolean;
-  tema: TemaDado;
+  tema: TemaDado; estilo: Acabamento;
   posicao: number;
   bandeja?: RefObject<HTMLDivElement | null>;
   inicioMs: number;
@@ -170,10 +174,12 @@ export default function DadoD20({
   const tela = useRef<HTMLCanvasElement>(null);
   const camada = useRef<HTMLDivElement>(null);
   const soma = useRef<HTMLDivElement>(null);
+  const visual = useRef(estilo);
   const matiz = useRef(matizes[tema]);
   useEffect(() => {
+    visual.current = estilo;
     matiz.current = matizes[tema];
-  }, [tema]);
+  }, [tema, estilo]);
 
   useEffect(() => {
     const el = tela.current,
@@ -254,8 +260,8 @@ export default function DadoD20({
         ctx.rotate(sentido * (1 - avanco) * (reduzido ? .14 : volta));
         const raio = r * (1 + 0.075 * sal);
         const giro = (reduzido ? .9 : volta * 3) * (1 - avanco);
-        if (faces === 20) desenhar(ctx, numeros, raio, giro, sentido, matiz.current);
-        else desenharDadoLivre(ctx, faces, valor, raio, giro, sentido, matiz.current);
+        if (faces === 20) desenhar(ctx, numeros, raio, giro, sentido, matiz.current, visual.current);
+        else desenharDadoLivre(ctx, faces, valor, raio, giro, sentido, matiz.current, visual.current);
       }
       if (t === 1 && soma.current) {
         const folga = limites ? 4 : 10;
@@ -302,4 +308,17 @@ export default function DadoD20({
     </div>,
     document.fullscreenElement ?? document.body,
   );
+}
+
+export function AmostraDado({tema,material,cor}:{tema:TemaDado} & Acabamento) {
+  const tela=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    const ctx=tela.current?.getContext("2d");
+    if(!ctx) return;
+    ctx.resetTransform();
+    ctx.clearRect(0,0,180,180);
+    ctx.translate(90,90);
+    desenhar(ctx,numerar(20),82,0,1,matizes[tema],{material,cor});
+  },[tema,material,cor]);
+  return <canvas ref={tela} width="180" height="180" aria-hidden="true"/>;
 }

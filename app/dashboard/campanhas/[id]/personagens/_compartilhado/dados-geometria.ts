@@ -84,7 +84,7 @@ export function projetarDado(faces: Exclude<FacesDado,100>, resultado: number, g
 }
 
 export function desenharDadoLivre(ctx: CanvasRenderingContext2D, faces: Exclude<FacesDado,20>, valor: number,
-  raio: number, giro: number, direcao: number, matiz: number) {
+  raio: number, giro: number, direcao: number, matiz: number, estilo:Acabamento={material:"classico"}) {
   function pintar(lados: Exclude<FacesDado,100>, numero: number, escala: number, modo?: "dezena" | "unidade") {
     for (const face of projetarDado(lados, numero || 10, giro, direcao)) {
       const {x,y,luz,plano} = face;
@@ -92,22 +92,26 @@ export function desenharDadoLivre(ctx: CanvasRenderingContext2D, faces: Exclude<
       const grad = ctx.createLinearGradient((x-.4)*escala,(y-.4)*escala,(x+.4)*escala,(y+.4)*escala);
       grad.addColorStop(0,`hsl(${matiz} 85% ${claro}%)`);
       grad.addColorStop(1,`hsl(${matiz-8} 69% ${claro-23}%)`);
-      ctx.beginPath();
-      plano.forEach(([p,q],i) => i ? ctx.lineTo(p*escala,q*escala) : ctx.moveTo(p*escala,q*escala));
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.strokeStyle = `hsl(${matiz} 60% 35%)`;
-      ctx.stroke();
+      const contorno = new Path2D();
+      plano.forEach(([p,q],i) => i ? contorno.lineTo(p*escala,q*escala) : contorno.moveTo(p*escala,q*escala));
+      contorno.closePath();
+      const angulo = Math.atan2(plano[1][1]-plano[0][1],plano[1][0]-plano[0][0]);
+      const tinta=acabamento(ctx,contorno,grad,matiz,estilo,x*escala,y*escala,escala,angulo,luz,face.valor);
+      ctx.strokeStyle = tinta.borda;
+      ctx.stroke(contorno);
       if (luz < .25) continue;
       const numeroFace = modo ? face.valor%10 : face.valor;
       const texto = modo === "dezena" ? numeroFace+"0" : String(numeroFace);
       ctx.save();
-      ctx.clip();
+      ctx.clip(contorno);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = `bold ${escala*(modo ? .36 : .49)*(.6+.4*luz)}px Arial`;
-      ctx.fillStyle = `hsl(${matiz} 65% 11%)`;
+      if(tinta.contorno) {
+        ctx.strokeStyle="#180e12"; ctx.lineWidth=escala*.055; ctx.lineJoin="round";
+        ctx.strokeText(texto,x*escala,y*escala);
+      }
+      ctx.fillStyle = tinta.numero;
       ctx.fillText(texto,x*escala,y*escala);
       ctx.restore();
     }
@@ -124,4 +128,81 @@ export function desenharDadoLivre(ctx: CanvasRenderingContext2D, faces: Exclude<
   ctx.translate(raio*1.36,0);
   pintar(10,valor%10,raio*.68,"unidade");
   ctx.restore();
+}
+
+export const materiais = { classico:"Clássico", metal:"Metal", cristal:"Cristal", madeira:"Madeira", sangue:"Ensanguentado" };
+export type Material = keyof typeof materiais;
+export type Acabamento = { material:Material; cor?:string };
+
+// Mistura em RGB para conservar também a saturação e a luminosidade da cor escolhida.
+function tingir(hex:string, luz:number) {
+  const n = parseInt(hex.slice(1),16);
+  const canal = (c:number) => Math.round((c & 255)*(1-Math.abs(luz))+255*Math.max(0,luz));
+  return `rgb(${canal(n>>16)},${canal(n>>8)},${canal(n)})`;
+}
+
+// O contorno da face já está no contexto. O eixo da textura acompanha a aresta durante o giro.
+export function acabamento(ctx:CanvasRenderingContext2D, caminho:Path2D, base:CanvasGradient, matiz:number,
+  estilo:Acabamento, x:number, y:number, raio:number, angulo:number, luz:number, indice:number) {
+  const {material,cor} = estilo;
+  const tinta = cor ?? ({metal:"#96a4b7",cristal:"#329bec",madeira:"#ad602e",sangue:"#d6c4ab",classico:"#dec190"})[material];
+  const tom = (v:number) => tingir(tinta,Math.max(-.92,Math.min(.96,v+(luz-.7)*.5)));
+  ctx.save();
+  ctx.lineJoin="round";
+  let borda = cor ? tom(-.54) : `hsl(${matiz} 63% 38%)`;
+  let numero = `hsl(${matiz} 68% 11%)`;
+  if (material==="classico" && !cor) {
+    ctx.fillStyle=base;
+    ctx.fill(caminho);
+  } else {
+    ctx.save();
+    ctx.clip(caminho);
+    ctx.translate(x,y);
+    ctx.rotate(angulo + indice*.71);
+    ctx.scale(raio,raio);
+    const grad=ctx.createLinearGradient(-.65,-.5,.65,.5);
+    const faixas = material==="metal" ? [-.78,.19,.9,-.12,-.78,-.34,.64,-.43]
+      : material==="cristal" ? [.84,.04,-.68,-.14,.69] : [.48,.02,-.5];
+    faixas.forEach((v,i)=>grad.addColorStop(i/(faixas.length-1),tom(v)));
+    ctx.fillStyle=grad;
+    ctx.fillRect(-3,-3,6,6);
+    borda=tom(material==="cristal" ? .74 : -.65);
+    if (material==="madeira") {
+      ctx.lineWidth=.018;
+      for(let i=-8;i<=8;i++){
+        const h=i*.13;
+        ctx.strokeStyle=i%3 ? "#39170680" : "#ffd39788";
+        ctx.beginPath();
+        ctx.moveTo(-1.5,h);
+        ctx.bezierCurveTo(-.55,h+.32,.18,h-.32*Math.cos(i*.55),1.5,h+.05);
+        ctx.stroke();
+      }
+    } else if (material==="sangue") {
+      ctx.fillStyle="#760317";
+      ctx.beginPath();
+      ctx.moveTo(-1,-.33);
+      ctx.bezierCurveTo(-.2,.19,.2,-.8,1,-.17);
+      ctx.lineTo(1,-2); ctx.lineTo(-1,-2); ctx.fill();
+      for(let i=0;i<12;i++){
+        const u=Math.sin(indice*19+i*7)*.61,v=Math.cos(i*3+indice)*.58;
+        ctx.fillStyle=i%2 ? "#b3081e" : "#59000e";
+        ctx.beginPath();
+        ctx.ellipse(u,v,.016+i*.004,.026+(i%4)*.038,.24,0,Math.PI*2);
+        ctx.fill();
+      }
+    } else if(material==="cristal"){
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        ctx.fillStyle=i%2 ? "#eeffff46" : "#00194d3a";
+        ctx.beginPath(); ctx.moveTo(.16,-.15);
+        ctx.lineTo(2*Math.cos(a),2*Math.sin(a));
+        ctx.lineTo(2*Math.cos(a+1.05),2*Math.sin(a+1.05)); ctx.fill();
+      }
+    }
+    ctx.restore();
+    // A textura usa caminhos próprios. O chamador redesenha o polígono para a borda.
+    numero="#fff8e7";
+  }
+  ctx.restore();
+  return {borda,numero,contorno:material!=="classico" || !!cor};
 }

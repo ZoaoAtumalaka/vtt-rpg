@@ -3,7 +3,7 @@ import { criarClienteSupabase } from "@/lib/supabase/server";
 import { validarRetrato } from "@/lib/retratos-storage";
 import { formatoUuid } from "../edicao-campanha";
 import { mapaPublico } from "./mascara";
-import { coberto, paraJogador, coordenada, limparCena, imagens, mover, numeroValido, validar, type Dados } from "./dados";
+import { coberto, paraJogador, coordenada, limparCena, imagens, mesmaOrigem, mover, numeroValido, validar, type Dados } from "./dados";
 
 type Contexto = { params: Promise<{ id: string }> };
 const falha = (status = 404) => new Response(null, { status });
@@ -112,7 +112,11 @@ export async function POST(req: Request, ctx: Contexto) {
     if (!acessoAtual.length) return falha(403);
     const where = { campanhaId_numero: {campanhaId, numero} };
     const atual = await tx.cenaMesa.findUnique({where});
-    if ((atual?.revisao ?? 0) !== revisao) return falha(409);
+    const concorrente = (atual?.revisao ?? 0) !== revisao;
+    if (concorrente && (acao !== "mover" || !atual?.ativa || revisao < 1 || revisao > atual.revisao ||
+        !mesmaOrigem(atual.dados as Dados, String(form.get("token")), form.get("deX"), form.get("deY")))) {
+      return falha(409);
+    }
     if (acao === "limpar") {
       if (!atual || atual.ativa !== (form.get("ativa") === "1")) return falha(409);
       const vazia = limparCena(atual.dados as Dados);

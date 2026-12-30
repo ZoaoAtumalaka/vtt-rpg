@@ -1,6 +1,9 @@
 "use client";
 
-import { createContext, useContext, type ReactNode, useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { useState, createContext, useContext, type ReactNode, useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { Efeito, type Destaque } from "./efeito-dados";
+import { materiais, type Material } from "./dados-geometria";
+import { AmostraDado } from "./dado-d20";
 import { conectarVideoFundo } from "./fundo-video";
 
 import "./personalizacao-ficha.css";
@@ -124,11 +127,47 @@ export function useFiltroRolagens() {
   return { chaveFiltro, ocultar: !!autor && ocultar, autor };
 }
 
+const paleta = {dourado:"#ffc361",oceano:"#66aaff",ametista:"#cb86ff",esmeralda:"#46d49f",carmesim:"#ff6387"};
+export function useEstiloDados() {
+  const { conta } = useContext(Jogador);
+  const cor = "vtt:cor-dados:" + conta;
+  const efeitos = "vtt:efeito-dados:" + conta;
+  const chaveMaterial = "vtt:material-dados:" + conta;
+  const material = useSyncExternalStore(observarTema, () => {
+    try {
+      const id = preferenciasLocais.get(chaveMaterial) ?? localStorage.getItem(chaveMaterial);
+      return id && Object.hasOwn(materiais,id) ? id as Material : "classico";
+    } catch { return "classico" as const; }
+  },()=>"classico" as const);
+  const personalizada = useSyncExternalStore(observarTema, () => {
+    try {
+      const hex = preferenciasLocais.get(cor) ?? localStorage.getItem(cor);
+      return hex && /^#[a-f0-9]{6}$/i.test(hex) ? hex : undefined;
+    } catch { return undefined; }
+  },()=>undefined);
+  const tema = useSyncExternalStore(observarTema, () => {
+    try {
+      const valor = preferenciasLocais.get(cor) ?? localStorage.getItem(cor);
+      return temas.find(t=>t.id===valor)?.id;
+    } catch { return undefined; }
+  },()=>undefined);
+  const ativado = useSyncExternalStore(observarTema, () => {
+    try { return (preferenciasLocais.get(efeitos) ?? localStorage.getItem(efeitos)) !== "false"; }
+    catch { return true; }
+  },()=>true);
+  const acabamento = {material,cor:personalizada ?? (tema && material!=="classico" ? paleta[tema] : undefined)};
+  return {cor,efeitos,tema,ativado,chaveMaterial,acabamento,personalizada};
+}
+
 export default function TemaFicha({ children, personagemId, sistema = "jujutsu" }: { children?: ReactNode; personagemId: string; sistema?: "jujutsu" | "yacidia" }) {
   const { chave, opcoes, tema, animacaoChave, animado } = usePreferenciasFicha(personagemId, sistema);
   const dialogo = useRef<HTMLDialogElement>(null);
+  const [dialogoAberto, abrirDialogo] = useState(false);
   const opcoesId = useId();
   const { chaveFiltro, ocultar } = useFiltroRolagens();
+  const estilo = useEstiloDados();
+  const temaDado = useTemaFicha(personagemId, sistema);
+  const [previa, simular] = useState<(Destaque & {destino:Element|null})|null>(null);
   const chaveTextura = chave + ":textura-itens";
   const textura = useSyncExternalStore(observarTema, () => {
     try { return (preferenciasLocais.get(chaveTextura) ?? localStorage.getItem(chaveTextura)) !== "false"; }
@@ -142,13 +181,13 @@ export default function TemaFicha({ children, personagemId, sistema = "jujutsu" 
   }
   return <div className="vtt-ficha-temas" data-animado={animado} data-textura-itens={textura}>
     <button className="vtt-ficha-temas-toggle" type="button" data-tema={tema} title="Configurações da ficha" aria-haspopup="dialog" aria-controls={opcoesId}
-      aria-label="Configurações da ficha" onClick={()=>dialogo.current?.showModal()}>
+      aria-label="Configurações da ficha" onClick={()=>{abrirDialogo(true);dialogo.current?.showModal();}}>
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <circle cx="12" cy="12" r="3.3"/>
         {Array.from({length:8},(_,i)=><path key={i} transform={`rotate(${45*i} 12 12)`} d="M8.93 4.61 10 4.1 10.6 1.9H13.4L14 4.1 15.07 4.61"/>)}
       </svg>
     </button>
-    <dialog ref={dialogo} className="vtt-temas-dialogo" id={opcoesId} aria-labelledby={opcoesId+"-titulo"}>
+    <dialog onClose={()=>{abrirDialogo(false);simular(null);}} ref={dialogo} className="vtt-temas-dialogo" id={opcoesId} aria-labelledby={opcoesId+"-titulo"}>
       <header><h2 id={opcoesId+"-titulo"}>Configurações da ficha</h2><button type="button" aria-label="Fechar configurações" onClick={()=>dialogo.current?.close()}>×</button></header>
       <div className="vtt-config-acoes" onClick={e => {
         if ((e.target as HTMLElement).closest("a,button")) dialogo.current?.close();
@@ -161,6 +200,32 @@ export default function TemaFicha({ children, personagemId, sistema = "jujutsu" 
         <span><strong>Textura do inventário</strong><small>Desative para manter apenas as cores das categorias nesta ficha.</small></span>
         <input type="checkbox" checked={textura} onChange={e=>salvar(chaveTextura,String(e.target.checked))}/>
       </label>
+      <fieldset className="vtt-estilo-dados">
+        <legend>Personalizar dados</legend>
+        <div className="vtt-materiais" role="group" aria-label="Material dos dados">
+          {(Object.keys(materiais) as Material[]).map(id=><button key={id} type="button"
+            aria-pressed={estilo.acabamento.material===id} onClick={()=>salvar(estilo.chaveMaterial,id)}>
+            {dialogoAberto && <AmostraDado tema={estilo.tema ?? temaDado} material={id}
+              cor={estilo.personalizada ?? (estilo.tema && id!=="classico" ? paleta[estilo.tema] : undefined)}/>}
+            {materiais[id]}
+          </button>)}
+        </div>
+        <strong className="vtt-cor-dados">Cor de base</strong>
+        <button type="button" aria-pressed={!estilo.tema && !estilo.personalizada} onClick={()=>salvar(estilo.cor,"")}>{estilo.acabamento.material==="classico" ? "Seguir tema" : "Cor natural"}</button>
+        {temas.map(t=><button key={t.id} type="button" aria-pressed={estilo.tema===t.id} onClick={()=>salvar(estilo.cor,t.id)}>
+          <i style={{background:paleta[t.id]}}/>{t.nome}
+        </button>)}
+        <label className="vtt-cor-livre">
+          <input type="color" value={estilo.personalizada ?? "#dc8239"} onChange={e=>salvar(estilo.cor,e.target.value)}/>
+          {estilo.personalizada ?? "Personalizada"}
+        </label>
+        <label className="vtt-tema-animacao">
+          <span><strong>Crítico e desastre</strong><small>Efeito em tela cheia nas rolagens visíveis.</small></span>
+          <input type="checkbox" checked={estilo.ativado} onChange={e=>salvar(estilo.efeitos,String(e.target.checked))}/>
+        </label>
+        {(["Crítico","Desastre"] as const).map(tipo=><button type="button" key={tipo} onClick={()=>simular({tipo,nome:"Prévia",destino:dialogo.current})}>Ver {tipo.toLowerCase()}</button>)}
+        {previa && <Efeito key={previa.tipo} evento={previa} limpar={simular} destino={previa.destino}/>}
+      </fieldset>
       <h3>Temas · {nomeAtual}</h3>
       <div className="vtt-temas-grade" role="group" aria-label="Tema da ficha">
         {opcoes.map(({id,nome})=><button key={id} type="button" data-tema={id} data-tema-previa={id} aria-pressed={tema===id}

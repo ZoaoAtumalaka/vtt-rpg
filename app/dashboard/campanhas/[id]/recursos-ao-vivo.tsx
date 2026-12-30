@@ -106,10 +106,12 @@ export function SincronizarRecursosMestre({ campanhaId, children }: { campanhaId
 
     sincronizar();
     document.addEventListener("visibilitychange", sincronizar);
+    window.addEventListener("online", sincronizar);
     return () => {
       ativo = false;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", sincronizar);
+      window.removeEventListener("online", sincronizar);
       void cliente.removeChannel(canal);
     };
   }, [campanhaId, receber]);

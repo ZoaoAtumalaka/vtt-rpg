@@ -1,5 +1,6 @@
 "use client";
 
+import Compendio from "../../../../sistemas/compendio";
 import IniciativaFicha from "./iniciativa-ficha";
 import { createBrowserClient } from "@supabase/ssr";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -15,7 +16,9 @@ import { lerDadosRolagem, type DanoArma, type FacesDado, type ResultadoDado } fr
 import { MenuDados, RolagemLivre } from "./menu-dados";
 import DadoD20, { duracaoLancamentoMs } from "./dado-d20";
 import { desbloquearSomRolagem, prepararSomRolagem } from "./som-rolagens";
-import { useFiltroRolagens, useTemaFicha } from "./tema-ficha";
+import { impacto } from "./impacto";
+import { Efeito, type Destaque } from "./efeito-dados";
+import { useEstiloDados, useFiltroRolagens, useTemaFicha } from "./tema-ficha";
 
 const Historico = createContext<ReactNode>(null);
 
@@ -202,7 +205,11 @@ function ResultadoFixo({ r, fechar }: { r: Rolagem; fechar: () => void }) {
 const maximoAdiantamentoMs = 250;
 
 export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, compacto, painelMestre, podeRolarSecreto = false, dadosLivres = false, dadosFlutuantes = false, sistema = "Jujutsu", children }: Props) {
-  const tema = useTemaFicha(temaPersonagemId, sistema === "Yacidia" ? "yacidia" : "jujutsu");
+  const estilo = useEstiloDados();
+  const [evento, destacar] = useState<(Destaque & {id:string})|null>(null);
+  const vivos = useRef(new Set<string>());
+  const temaBase = useTemaFicha(temaPersonagemId, sistema === "Yacidia" ? "yacidia" : "jujutsu");
+  const tema = estilo.tema ?? temaBase;
   const { ocultar, autor } = useFiltroRolagens();
   // Alterar a preferência não deve reabrir o canal nem cancelar os timers da bandeja.
   const filtrarPor = useRef(ocultar ? autor : "");
@@ -244,6 +251,10 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     const r = aguardando.current.get(chave);
     if (!r) return;
     aguardando.current.delete(chave);
+    if (vivos.current.delete(chave) && (!filtrarPor.current || r.autor === filtrarPor.current)) {
+      const tipo = impacto(r);
+      if (tipo) destacar({id:r.id,tipo,nome:r.personagem});
+    }
     clearTimeout(temporizadores.current.get(chave));
     temporizadores.current.delete(chave);
     atualizar(antes => juntar(antes, [r]));
@@ -293,10 +304,13 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     if (estatico(r)) {
       atualizar(antes => juntar(antes, [r]));
       mostrarFixo(r, r.id);
+      const tipo = origem === "ao-vivo" && impacto(r);
+      if (tipo) destacar({id:r.id,tipo,nome:r.personagem});
       return;
     }
     // Um evento ao vivo deve ter tempo para animar mesmo se a rede demorar ou os relógios divergirem.
     const atrasoMs = Math.min(maximoAdiantamentoMs, Math.max(0, idadeMs));
+    if (origem === "ao-vivo") vivos.current.add(r.id);
     aguardando.current.set(r.id, r);
     if (!lancar(r, false, r.id, performance.now() - atrasoMs)) {
       if (fila.current.length < capacidadeBandeja) {
@@ -402,12 +416,14 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
     }, 20_000);
     const aoVoltar = () => { if (!document.hidden) void sincronizar(); };
     document.addEventListener("visibilitychange", aoVoltar);
+    window.addEventListener("online", aoVoltar);
     const timersAtivos = temporizadores.current;
     return () => {
       ativo = false;
       clearTimeout(esperaInicial);
       clearInterval(reserva);
       document.removeEventListener("visibilitychange", aoVoltar);
+      window.removeEventListener("online", aoVoltar);
       void cliente.removeChannel(canal);
       timersAtivos.forEach(clearTimeout);
       timersAtivos.clear();
@@ -460,7 +476,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
   }
 
   const visiveis = ocultar ? lista.filter(r => r.autor === autor) : lista;
-  const registros = (
+  const registros = (compacto ? compacto === "Histórico" : painelMestre || aberto) && (
     <>
       <small>{status} · Últimos 50</small>
       <ol aria-live="polite" tabIndex={0} aria-label="Resultados de testes">
@@ -511,6 +527,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
         {aberto && <div className="vtt-rolagens-registros">{registros}</div>}
       </aside>
       <IniciativaFicha campanhaId={campanhaId} aberta={iniciativaAberta} alternar={() => { abrir(false); abrirIniciativa(!iniciativaAberta); }} />
+      {temaPersonagemId && <Compendio sistema={sistema} ficha aoAbrir={() => { abrir(false); abrirIniciativa(false); }}/>}
       {!dadosFlutuantes && <MenuDados />}
     </div>
   );
@@ -522,6 +539,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
           {dadosFlutuantes && <MenuDados flutuante />}
         </RolagemLivre.Provider>
       </Historico.Provider>
+      {evento && <Efeito key={evento.id} evento={evento} limpar={destacar} oculto={!estilo.ativado}/>}
       <div className="vtt-resultados-fixos">
         {fixos.filter(item => !ocultar || item.r.autor === autor).map(item =>
           <ResultadoFixo key={item.chave} r={item.r} fechar={item.fechar}/>)}
@@ -534,7 +552,7 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
           faces={resultado.faces}
           emLote={emLote}
           comSom={primeiro}
-          tema={tema}
+          tema={tema} estilo={estilo.acabamento}
           posicao={posicao}
           bandeja={bandeja}
           inicioMs={inicioMs}

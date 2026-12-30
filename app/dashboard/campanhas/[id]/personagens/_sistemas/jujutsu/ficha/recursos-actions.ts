@@ -68,7 +68,7 @@ export async function ajustarRecursosEmLote(
 ): Promise<ResultadoRecursos> {
   if (!Array.isArray(movimentos) || !movimentos.length || movimentos.length > maximoDeAjustesPorEnvio ||
       !movimentos.every((ajuste) => ajuste && recursosJujutsu.some(({ id }) => id === ajuste.id) &&
-        (ajuste.delta === -1 || ajuste.delta === 1))) {
+        Number.isSafeInteger(ajuste.delta) && ajuste.delta !== 0)) {
     return { erro: "Escolha ajustes válidos." };
   }
 

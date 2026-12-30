@@ -1,4 +1,5 @@
 "use client";
+import Compendio from "../../../sistemas/compendio";
 
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { padraoNevoa } from "./nevoa";
@@ -45,7 +46,16 @@ export default function Tabuleiro(props: Props) {
 
 function Mapa({ fichas, publicado, sistema, chave, campanha, mestre, encerrada, controles, npcs }: Props) {
   const [aba, abrirAba] = useState<Aba|null>(null);
-  const [selecionado, trocar] = useState("");
+  const chaveFicha = "vtt:ficha-mesa:" + chave;
+  const [selecionado, selecionarFicha] = useState(() => {
+    try { return localStorage.getItem(chaveFicha) ?? ""; } catch { return ""; }
+  });
+  const [nucleo, mudarNucleo] = useState<1|2|3>(1);
+  function trocar(id:string) {
+    selecionarFicha(id);
+    mudarNucleo(1);
+    try { localStorage.setItem(chaveFicha,id); } catch {}
+  }
   const atual = fichas.find(f => f.id === selecionado) ?? fichas[0];
   const ativo = !encerrada && publicado;
   const armazenamento = "vtt:exibicao:" + chave;
@@ -105,8 +115,8 @@ function Mapa({ fichas, publicado, sistema, chave, campanha, mestre, encerrada, 
   const peso = useMemo(() => (bytesImagens(cena) / 1024 ** 2).toLocaleString("pt-BR", {maximumFractionDigits: 2}), [cena]);
 
   useEffect(() => {
-    const m = new Motor(tela.current!, editar, encerrada, (dados, alvo) => {
-      if (!encerrada) sessao.current?.gravar(dados, alvo);
+    const m = new Motor(tela.current!, editar, encerrada, (dados, alvo, origem) => {
+      if (!encerrada) sessao.current?.gravar(dados, alvo, undefined, origem);
     }, (dados, alvo) => {
       atualizar(dados);
       selecionar(alvo);
@@ -269,7 +279,7 @@ function Mapa({ fichas, publicado, sistema, chave, campanha, mestre, encerrada, 
   </>;
 
   return <div className={css.mesa} ref={painel} onKeyDown={teclado}>
-    <MesaTestes compacto={aba ?? "fechado"} campanhaId={campanha} sistema={sistema} personagemId={ativo ? atual?.id : undefined}
+    <MesaTestes nucleo={atual?.nucleos ? nucleo : 1} compacto={aba ?? "fechado"} campanhaId={campanha} sistema={sistema} personagemId={ativo ? atual?.id : undefined}
       temaPersonagemId={atual?.id} dadosLivres={ativo} podeRolarSecreto={mestre}>
     {guia && <Guia papel={guia} fechar={() => abrirGuia(null)}/>}
     <div className={css.cabecalho}>
@@ -296,6 +306,7 @@ function Mapa({ fichas, publicado, sistema, chave, campanha, mestre, encerrada, 
     <button className={css.destaque} aria-expanded={!!aba} onClick={()=>abrirAba(aba ? null : mestre ? "Dados" : "Ficha")}>
       {aba ? "Recolher painel" : mestre ? "Dados e histórico" : "Ficha e dados"}
     </button>
+    <Compendio sistema={sistema}/>
     <div className={css.guias}>
       <button onClick={() => abrirGuia("Jogador")}>Guia do jogador</button>
       <button onClick={() => abrirGuia("Mestre")}>Guia do mestre</button>
@@ -467,7 +478,7 @@ function Mapa({ fichas, publicado, sistema, chave, campanha, mestre, encerrada, 
         <button onClick={() => motor.current?.ajustar()}>Enquadrar</button>
       </fieldset>
     </div>
-    <Lateral aba={aba} abrir={abrirAba} fichas={fichas} atual={atual} trocar={trocar} campanha={campanha} mestre={mestre} ativo={ativo}/>
+    <Lateral sistema={sistema} nucleo={nucleo} mudarNucleo={mudarNucleo} aba={aba} abrir={abrirAba} fichas={fichas} atual={atual} trocar={trocar} campanha={campanha} mestre={mestre} ativo={ativo}/>
     </div>
     <fieldset className={css.barra} disabled={ocupado}>
       <strong className={css.modo}>{modo} <kbd>{ferramentas[modo].tecla}</kbd></strong>

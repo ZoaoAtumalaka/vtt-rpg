@@ -52,7 +52,7 @@ export class Motor {
   private carga = 0;
   private razao = 1;
 
-  constructor(private tela: HTMLCanvasElement, private mestre: boolean, private encerrada: boolean, private gravar: (cena: Cena, token?: Token) => void,
+  constructor(private tela: HTMLCanvasElement, private mestre: boolean, private encerrada: boolean, private gravar: (cena: Cena, token?: Token, origem?: Ponto) => void,
     private atualizar: (cena: Cena, id?: string) => void,
     private zoom: (valor: number) => void, private enviarPing: (p: Ponto) => void) {
     let largura = tela.clientWidth, altura = tela.clientHeight;
@@ -119,10 +119,11 @@ export class Motor {
   }
 
   mudar(dados: Partial<Cena>, token?: Token) {
+    const origem = token && this.cena.tokens.find(t => t.id === token.id);
     this.cena = { ...this.cena, ...dados };
     this.atualizar(this.cena, this.selecao);
     this.desenhar();
-    this.gravar(this.cena, token);
+    this.gravar(this.cena, token, origem);
   }
 
   private centro() {

@@ -1,3 +1,4 @@
+import Compendio from "./compendio";
 import Link from "next/link";
 import { sistemasCampanha } from "../campanhas/nova/sistemas-campanha";
 import styles from "../dashboard.module.css";
@@ -43,6 +44,7 @@ export default function CatalogoSistemas({ resumo = false }: { resumo?: boolean 
                 {conteudo}
               </a>
             ) : conteudo}
+            <Compendio sistema={sistema.id}/>
           </li>
         );
       })}

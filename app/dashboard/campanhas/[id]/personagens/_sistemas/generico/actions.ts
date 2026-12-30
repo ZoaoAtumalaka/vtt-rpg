@@ -140,7 +140,7 @@ export async function salvarFichaGenerica(campanhaId: string, personagemId: stri
 
 export async function ajustarRecursoGenerico(campanhaId: string, personagemId: string, campoId: string, delta: number) {
   const usuarioId = await usuario();
-  if (!usuarioId || !formatoUuid.test(campanhaId) || !formatoUuid.test(personagemId) || ![-1, 1].includes(delta)) return null;
+  if (!usuarioId || !formatoUuid.test(campanhaId) || !formatoUuid.test(personagemId) || !Number.isSafeInteger(delta) || delta === 0) return null;
   try {
     return await prisma.$transaction(async tx => {
       const ficha = await tx.personagem.findFirst({

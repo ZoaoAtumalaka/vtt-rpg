@@ -20,7 +20,7 @@ export function limiteAtualDoRecurso(id: RecursoJujutsu, maximo: number) {
   return id === "pd" ? maximo : Number.MAX_SAFE_INTEGER;
 }
 
-export type AjusteDeRecurso = { id: RecursoJujutsu; delta: -1 | 1 };
+export type AjusteDeRecurso = { id: RecursoJujutsu; delta: number };
 
 export const maximoDeAjustesPorEnvio = 100;
 
