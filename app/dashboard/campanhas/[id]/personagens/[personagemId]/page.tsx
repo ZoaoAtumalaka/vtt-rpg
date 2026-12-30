@@ -40,32 +40,22 @@ async function ConteudoFichaPersonagem({ params, searchParams }: Props) {
     notFound();
   }
 
-  const personagem = await prisma.personagem.findFirst({
-    where: {
-      id: personagemId,
-      campanhaId,
-      OR: [
-        { usuarioId },
-        { participacao: { is: { campanha: { is: { mestreId: usuarioId } } } } },
-      ],
-    },
-    select: {
-      id: true,
-      nome: true,
-      dados: true,
-      participacao: {
-        select: {
-          campanha: { select: { nome: true, sistema: true, encerradaEm: true, mestreId: true, modeloGenerico: true } },
-        },
-      },
-    },
-  });
+  // A chave composta de Personagem aponta para a participação do dono.
+  const [linha] = await prisma.$queryRaw<{
+    id: string; nome: string; dados: import("@/generated/prisma/client").Prisma.JsonValue;
+    campanhaNome: string; sistema: string; encerradaEm: Date | null; mestreId: string; modeloGenerico: unknown;
+  }[]>`
+    SELECT p.id, p.nome, p.dados, c.nome AS "campanhaNome", c.sistema,
+           c."encerradaEm", c."mestreId", c."modeloGenerico"
+    FROM public."Personagem" p
+    JOIN public."Campanha" c ON c.id = p."campanhaId"
+    WHERE p.id = ${personagemId}::uuid AND c.id = ${campanhaId}::uuid
+      AND (p."usuarioId" = ${usuarioId}::uuid OR c."mestreId" = ${usuarioId}::uuid)`;
+  if (!linha) notFound();
 
-  if (!personagem) {
-    notFound();
-  }
-
-  const campanha = personagem.participacao.campanha;
+  const { id, nome, dados, campanhaNome, ...detalhes } = linha;
+  const personagem = { id, nome, dados };
+  const campanha = { nome: campanhaNome, ...detalhes };
   const consulta = await searchParams;
   const comPreferencias = (ficha: React.ReactNode) => (
     <PreferenciasJogador autor={autorRolagem(campanhaId, usuarioId)} conta={autorRolagem("preferencias", usuarioId)}>

@@ -199,7 +199,7 @@ async function DetalhesCampanha({ params, searchParams }: Props) {
         {corpo}
       </MesaTestes>}
       {souMestre && (
-        <Suspense key={id} fallback={<p role="status">Carregando ferramentas do mestre…</p>}>
+        <Suspense key={`painel-${id}`} fallback={<p role="status">Carregando ferramentas do mestre…</p>}>
           <PainelMestre campanhaId={id} usuarioId={usuarioId} encerrada={encerrada} />
         </Suspense>
       )}

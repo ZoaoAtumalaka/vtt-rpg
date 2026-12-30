@@ -1,3 +1,4 @@
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { criarClienteSupabase } from "@/lib/supabase/server";
 import { validarRetrato } from "@/lib/retratos-storage";
@@ -9,7 +10,7 @@ type Contexto = { params: Promise<{ id: string }> };
 const falha = (status = 404) => new Response(null, { status });
 const json = (dados: unknown) => Response.json(dados, { headers: { "Cache-Control": "private, no-store" } });
 
-async function acesso({params}: Contexto) {
+async function consultarAcesso({params}: Contexto) {
   const { id } = await params;
   if (!formatoUuid.test(id)) return;
   const cliente = await criarClienteSupabase();
@@ -17,34 +18,44 @@ async function acesso({params}: Contexto) {
   const usuario = data?.claims.sub;
   if (!usuario || error) return;
   // Não transfere o modelo de ficha inteiro em cada requisição de imagem.
-  const [campanha] = await prisma.$queryRaw<{mestreId: string; encerradaEm: Date | null}[]>`
+  const consulta = Prisma.sql`
     SELECT c."mestreId", c."encerradaEm" FROM public."Campanha" c
     WHERE c.id = ${id}::uuid AND (c."mestreId" = ${usuario}::uuid OR (
       (c.sistema <> 'Generico' OR jsonb_typeof(c."modeloGenerico") = 'object')
       AND EXISTS (SELECT FROM public."Participacao" p WHERE p."campanhaId" = c.id AND p."usuarioId" = ${usuario}::uuid)
     ))`;
+  return { id, usuario, consulta };
+}
+
+async function acesso(ctx: Contexto) {
+  const pedido = await consultarAcesso(ctx);
+  if (!pedido) return;
+  const { id, usuario, consulta } = pedido;
+  const [campanha] = await prisma.$queryRaw<{mestreId: string; encerradaEm: Date | null}[]>(consulta);
   if (!campanha) return;
   return { campanhaId: id, mestre: campanha.mestreId === usuario, usuario, encerrada: !!campanha.encerradaEm };
 }
 
 export async function GET(req: Request, ctx: Contexto) {
-  const a = await acesso(ctx);
-  if (!a) return falha();
-  const {campanhaId, mestre} = a;
   const busca = new URL(req.url).searchParams;
   const numero = Number(busca.get("numero"));
   const id = busca.get("imagem");
   if (id) {
     if (!formatoUuid.test(id) || !numeroValido(numero)) return falha();
+    const pedido = await consultarAcesso(ctx);
+    if (!pedido) return falha();
+    const { id: campanhaId, usuario, consulta } = pedido;
     // A imagem e a visibilidade precisam pertencer à mesma versão da cena.
-    const [img] = await prisma.$queryRaw<{imagem: Uint8Array; dados: Dados}[]>`
-      SELECT i.imagem, c.dados
+    const [img] = await prisma.$queryRaw<{imagem: Uint8Array; dados: Dados; mestre: boolean}[]>`
+      WITH acesso AS (${consulta})
+      SELECT i.imagem, c.dados, a."mestreId" = ${usuario}::uuid AS mestre
       FROM public."ImagemMesa" i
       JOIN public."CenaMesa" c USING ("campanhaId", numero)
+      CROSS JOIN acesso a
       WHERE i."campanhaId" = ${campanhaId}::uuid AND i.numero = ${numero}
-        AND i.id = ${id}::uuid AND (${mestre} OR c.ativa)`;
+        AND i.id = ${id}::uuid AND (a."mestreId" = ${usuario}::uuid OR c.ativa)`;
     if (!img) return falha();
-    const {dados} = img;
+    const {dados, mestre} = img;
     const mapa = id === dados.mapa;
     if (!mestre && !mapa && !dados.tokens.some(t =>
       t.imagem === id && !t.secreto && !coberto(dados.nevoa, t.x, t.y))) return falha();
@@ -54,6 +65,9 @@ export async function GET(req: Request, ctx: Contexto) {
       "Content-Type": "image/webp", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
     }});
   }
+  const a = await acesso(ctx);
+  if (!a) return falha();
+  const {campanhaId, mestre} = a;
   const cenas = await prisma.cenaMesa.findMany({
     where: {campanhaId, ...(mestre ? {OR: [{ativa: true}, {numero}]} : {ativa: true})},
     select: {numero: true, ativa: true, revisao: true, dados: true},

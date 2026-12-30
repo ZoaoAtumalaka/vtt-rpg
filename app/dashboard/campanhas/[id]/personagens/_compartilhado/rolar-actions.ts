@@ -73,27 +73,25 @@ export async function rolarDadosLivres(campanhaId: string, selecao: number[], pe
   if (error || !usuarioId) return null;
 
   return prisma.$transaction(async tx => {
-    const campanha = await tx.campanha.findFirst({
-      where: {
-        id: campanhaId,
-        encerradaEm: null,
-        OR: [{ mestreId: usuarioId }, { participacoes: { some: { usuarioId } } }],
-      },
-      select: { mestreId: true, sistema: true, modeloGenerico: true },
-    });
-    if (!campanha || (campanha.sistema === "Generico" && !campanha.modeloGenerico)) return null;
-
-    const mestre = campanha.mestreId === usuarioId;
-    if (secreta && !mestre) return null;
-    let personagem = mestre ? "Mestre" : nomeDaConta(data.claims.user_metadata?.nome) || "Jogador";
-    if (personagemId) {
-      const ficha = await tx.personagem.findFirst({
-        where: { id: personagemId, campanhaId, ...(mestre ? {} : { usuarioId }) },
-        select: { nome: true, dados: true },
-      });
-      if (!ficha || (campanha.sistema === "Yacidia" && personagemEstaMorto(ficha.dados))) return null;
-      personagem = ficha.nome;
-    }
+    // Só o nome e o estado de morte são necessários para os dados livres.
+    const [acesso] = await tx.$queryRaw<{
+      mestre: boolean; sistema: string; nome: string | null; estado: unknown;
+    }[]>`
+      SELECT c."mestreId" = ${usuarioId}::uuid AS mestre, c.sistema, p.nome,
+             jsonb_build_object('mortoEm', p.dados->'mortoEm') AS estado
+      FROM public."Campanha" c
+      LEFT JOIN public."Personagem" p ON p."campanhaId" = c.id
+        AND p.id = ${personagemId ?? null}::uuid
+        AND (c."mestreId" = ${usuarioId}::uuid OR p."usuarioId" = ${usuarioId}::uuid)
+      WHERE c.id = ${campanhaId}::uuid AND c."encerradaEm" IS NULL
+        AND (c.sistema <> 'Generico' OR jsonb_typeof(c."modeloGenerico") = 'object')
+        AND (c."mestreId" = ${usuarioId}::uuid OR EXISTS (
+          SELECT FROM public."Participacao" WHERE "campanhaId" = c.id AND "usuarioId" = ${usuarioId}::uuid
+        ))`;
+    if (!acesso || (secreta && !acesso.mestre)) return null;
+    if (personagemId && (acesso.nome === null ||
+      (acesso.sistema === "Yacidia" && personagemEstaMorto(acesso.estado)))) return null;
+    const personagem = acesso.nome ?? (acesso.mestre ? "Mestre" : nomeDaConta(data.claims.user_metadata?.nome) || "Jogador");
     const dados = selecao.map(faces => ({ faces, valor: randomInt(1, faces + 1) }));
     const primeiro = dados[0];
     const registro = await salvarRolagem(tx, {
