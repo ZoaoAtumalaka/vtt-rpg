@@ -300,6 +300,6 @@ export default function DadoD20({
         {children}
       </div>}
     </div>,
-    document.body,
+    document.fullscreenElement ?? document.body,
   );
 }

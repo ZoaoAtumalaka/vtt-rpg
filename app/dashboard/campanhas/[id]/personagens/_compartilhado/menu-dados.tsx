@@ -32,7 +32,7 @@ function ImagemDado({ faces }: { faces: FacesDado }) {
   );
 }
 
-export function MenuDados({ flutuante = false }: { flutuante?: boolean }) {
+export function MenuDados({ flutuante = false, embutido = false }: { embutido?: boolean; flutuante?: boolean }) {
   const rolar = useContext(RolagemLivre);
   const [aberto, abrir] = useState(false);
   const [selecao, selecionar] = useState<FacesDado[]>([]);
@@ -70,25 +70,25 @@ export function MenuDados({ flutuante = false }: { flutuante?: boolean }) {
         botao.current?.focus();
       }
     }}>
-      <button ref={botao} type="button" className={flutuante ? "vtt-dados-abrir" : "vtt-rolagens-botao-historico"}
+      {!embutido && <button ref={botao} type="button" className={flutuante ? "vtt-dados-abrir" : "vtt-rolagens-botao-historico"}
         aria-label={flutuante ? "Dados livres" : "Dados"} aria-expanded={aberto}
         aria-controls={painelId} onClick={() => abrir(!aberto)} disabled={enviando}>
         <ImagemDado faces={20} />
         {!flutuante && "Dados"}
-      </button>
-      {aberto && (
+      </button>}
+      {(aberto || embutido) && (
         <div id={painelId} className="vtt-dados-seletor" role="group" aria-label="Escolher dados">
           {tiposDeDados.map(faces => {
             const quantidade = selecao.filter(dado => dado === faces).length;
             return (
               <div key={faces} className="vtt-dados-tipo" style={{ gridArea: `d${faces}` }}>
                 <button type="button" className="vtt-dados-adicionar" aria-label={`Adicionar d${faces}`}
-                  disabled={selecao.length >= limiteDadosPorRolagem}
+                  disabled={enviando || selecao.length >= limiteDadosPorRolagem}
                   onClick={() => selecionar(atuais => atuais.length < limiteDadosPorRolagem ? [...atuais, faces] : atuais)}>
                   <ImagemDado faces={faces} />
                   <span>d{faces} <b>×{quantidade}</b></span>
                 </button>
-                {quantidade > 0 && <button className="vtt-dados-remover" type="button" aria-label={`Remover um d${faces}`}
+                {quantidade > 0 && <button disabled={enviando} className="vtt-dados-remover" type="button" aria-label={`Remover um d${faces}`}
                   onClick={() => selecionar(atuais => {
                     const posicao = atuais.lastIndexOf(faces);
                     return atuais.filter((_, indice) => indice !== posicao);
@@ -96,7 +96,7 @@ export function MenuDados({ flutuante = false }: { flutuante?: boolean }) {
               </div>
             );
           })}
-          <button type="button" className="vtt-dados-rolar" disabled={!selecao.length} onClick={() => void lancar()}>Rolar</button>
+          <button type="button" className="vtt-dados-rolar" disabled={enviando || !selecao.length} onClick={() => void lancar()}>Rolar</button>
           <span className="vtt-dados-contagem" aria-live="polite">{selecao.length} / {limiteDadosPorRolagem}</span>
         </div>
       )}

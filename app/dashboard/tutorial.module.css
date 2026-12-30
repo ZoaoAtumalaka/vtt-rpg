@@ -1,0 +1,53 @@
+.dialogo.dialogo {
+  margin: auto;
+  width: min(32rem, 92vw);
+  max-height: 86dvh;
+  padding: clamp(1.1rem,4vw,1.8rem);
+  color: #faf2de;
+  background: radial-gradient(ellipse at top right,#44352466,transparent 65%),#1c1919;
+  border: 1px solid #b3976488;
+  border-radius: 18px;
+  box-shadow: 0 22px 80px #000b;
+  overscroll-behavior: contain;
+  font: 500 .94rem/1.55 system-ui,sans-serif;
+  color-scheme: dark;
+}
+.dialogo::backdrop { background: #09090bd4; backdrop-filter: blur(4px) }
+.dialogo header,.dialogo footer { display:flex; align-items:center; gap:.8rem; justify-content:space-between }
+.dialogo footer { margin-top:1.3rem }
+.dialogo small { color:#e9c680; font-weight:750; letter-spacing:.14em }
+.dialogo progress { width:100%; height:5px; accent-color:#efc174 }
+.dialogo h2 { margin:.75rem 0; font:700 1.6rem/1.2 Georgia,serif; color:#fae5ba }
+.dialogo h3 { font-weight:700; margin:1rem 0 .2rem; color:#f5d99e }
+.dialogo p { color:#ded6ca; margin:.35rem 0 }
+.dialogo.dialogo button { padding:.44rem .7rem; border:1px solid #ffffff26; border-radius:8px; background:#ffffff08; color:inherit; font:600 .85rem system-ui; cursor:pointer }
+.dialogo.dialogo button:hover { border-color:#e8c083; background:#e8c08320 }
+.dialogo.dialogo button.ouro { margin-left:auto; color:#241a0c; background:#efc378 }
+.treino { display:grid; grid-template-columns:repeat(7,1fr); margin:1rem 0; overflow:hidden; border-radius:10px; background:linear-gradient(125deg,#3e5042,#1c302e 70%,#3a3b32) }
+.dialogo.dialogo .treino button { padding:0; display:grid; place-items:center; border-radius:0; aspect-ratio:1; border-color:transparent; background:none; color:#ffd685; font-size:1.3rem }
+.dialogo.dialogo .treino[data-grade=true] button { border-color:#fff2 }
+.dialogo.dialogo .treino button:hover { background:#efc37833 }
+.treino b { display:grid; place-items:center; width:78%; aspect-ratio:1; border-radius:100%; background:#302135; border:2px solid #efc378; box-shadow:0 3px 9px #0007 }
+.teclas { display:flex; flex-wrap:wrap; gap:.6rem 1rem; margin-top:.6rem; font-size:.82rem }
+.teclas kbd { border:1px solid #b3976466; padding:.1rem .35rem; border-radius:5px; color:#efc378 }
+.dialogo progress::-webkit-progress-bar { background:#ffffff20; border-radius:4px }
+.dialogo progress::-webkit-progress-value { background:#efc378; border-radius:4px }
+
+button.ajuda.ajuda {
+  cursor:pointer; color:#ffdb96; border:1px solid #edbe6d80;
+  border-radius:50%; width:1.8rem; height:1.8rem; align-self:center;
+  min-height:0; padding:0; font:bold 1rem Georgia,serif;
+}
+dialog.tour {
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  background:transparent; margin:0; padding:0; border:none; overflow:hidden; overscroll-behavior:none;
+}
+.tour::backdrop { background:transparent }
+.foco {
+  position:absolute; pointer-events:none; border-radius:10px; border:2px solid #ffd481;
+  box-shadow:0 0 0 200vmax #070609cc,0 0 18px #ffc46355 inset;
+}
+.tour .dialogo { position:absolute; margin:0; width:min(25rem,100% - 24px); overflow:auto; padding:1.2rem }
+.tour .dialogo h2 { font-size:1.4rem }
+.tour .dialogo footer { margin-top:1rem }
+.tour .dialogo small { font-size:.72rem }

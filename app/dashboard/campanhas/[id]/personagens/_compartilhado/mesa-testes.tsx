@@ -168,6 +168,7 @@ type Props = {
   personagemId?: string;
   temaPersonagemId?: string;
   nucleo?: Pedido["nucleo"];
+  compacto?: "Dados" | "Histórico" | "Ficha" | "fechado";
   painelMestre?: boolean;
   podeRolarSecreto?: boolean;
   dadosLivres?: boolean;
@@ -200,7 +201,7 @@ function ResultadoFixo({ r, fechar }: { r: Rolagem; fechar: () => void }) {
 }
 const maximoAdiantamentoMs = 250;
 
-export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, painelMestre, podeRolarSecreto = false, dadosLivres = false, dadosFlutuantes = false, sistema = "Jujutsu", children }: Props) {
+export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo = 1, compacto, painelMestre, podeRolarSecreto = false, dadosLivres = false, dadosFlutuantes = false, sistema = "Jujutsu", children }: Props) {
   const tema = useTemaFicha(temaPersonagemId, sistema === "Yacidia" ? "yacidia" : "jujutsu");
   const { ocultar, autor } = useFiltroRolagens();
   // Alterar a preferência não deve reabrir o canal nem cancelar os timers da bandeja.
@@ -477,7 +478,13 @@ export function MesaTestes({ campanhaId, personagemId, temaPersonagemId, nucleo 
       {!visiveis.length && <p className="mt-2">Nenhum teste carregado.</p>}
     </>
   );
-  const historico = painelMestre ? (
+  const historico = compacto ? <>
+    <div hidden={compacto !== "Dados"}>
+    {podeRolarSecreto && dadosLivres && <label><input type="checkbox" checked={secreta} onChange={e => setSecreta(e.target.checked)}/> Rolagem secreta</label>}
+    <MenuDados embutido />
+    </div>
+    {compacto === "Histórico" && <div className="vtt-rolagens-registros">{registros}</div>}
+  </> : painelMestre ? (
     <aside className="vtt-mesa-ao-vivo" aria-labelledby="vtt-testes-ao-vivo">
       <div className="vtt-mesa-topo-dados">
         <h2 id="vtt-testes-ao-vivo">Testes ao vivo</h2>

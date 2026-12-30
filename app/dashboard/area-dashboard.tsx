@@ -1,3 +1,4 @@
+import Tutorial from "./tour-site";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -24,13 +25,14 @@ async function ConteudoDashboard({ secao, children }: Props) {
             VT<span>TETAS</span> <span className={styles.simbolo} aria-hidden="true">(⊙)(⊙)</span>
           </Link>
           <div className={styles.navegacao}>
-            <Link href="/dashboard" aria-current={secao === "/dashboard" ? "page" : undefined}>Início</Link>
+            <Link data-tour="inicio" href="/dashboard" aria-current={secao === "/dashboard" ? "page" : undefined}>Início</Link>
             {atalhosDashboard.map(({ href, titulo }) => (
-              <Link key={href} href={href} aria-current={secao === href ? "page" : undefined}>{titulo}</Link>
+              <Link data-tour={href.split("/").pop()} key={href} href={href} aria-current={secao === href ? "page" : undefined}>{titulo}</Link>
             ))}
           </div>
           <div className={styles.conta}>
-            <Link href="/dashboard/perfil">Meu perfil</Link>
+            <Tutorial usuario={user.id} feito={user.user_metadata?.tour_site_v1 === true} />
+            <Link data-tour="perfil" href="/dashboard/perfil">Meu perfil</Link>
             <form action={sair}><button type="submit">Sair</button></form>
           </div>
         </nav>

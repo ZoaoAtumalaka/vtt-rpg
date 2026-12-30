@@ -19,6 +19,10 @@ const CondicoesAoVivo = createContext<{
 }>({ estados: {}, receber: () => undefined });
 const formatoUuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+export function useRecursosDoPainel() {
+  return useContext(RecursosAoVivo);
+}
+
 export function useCondicoesDoPainel() {
   return useContext(CondicoesAoVivo);
 }
@@ -100,6 +104,7 @@ export function SincronizarRecursosMestre({ campanhaId, children }: { campanhaId
       // Os valores iniciais da página continuam disponíveis.
     });
 
+    sincronizar();
     document.addEventListener("visibilitychange", sincronizar);
     return () => {
       ativo = false;

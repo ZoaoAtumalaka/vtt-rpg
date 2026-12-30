@@ -34,6 +34,7 @@ model Campanha {
   fundoId String? @db.Uuid
   npcs NpcCampanha[]
   iniciativa IniciativaEntrada[]
+  cenas CenaMesa[]
 
   @@index([mestreId])
 }
@@ -138,4 +139,24 @@ model IniciativaEntrada {
   ordem        Int         @default(0)
 
   @@unique([campanhaId, personagemId])
+}
+
+model CenaMesa {
+  campanhaId String @db.Uuid
+  campanha Campanha @relation(fields: [campanhaId], references: [id], onDelete: Cascade)
+  numero Int
+  ativa Boolean @default(false)
+  revisao Int @default(1)
+  dados Json
+  imagens ImagemMesa[]
+  @@id([campanhaId, numero])
+}
+
+model ImagemMesa {
+  campanhaId String @db.Uuid
+  numero Int
+  id String @db.Uuid
+  imagem Bytes
+  cena CenaMesa @relation(fields: [campanhaId, numero], references: [campanhaId, numero], onDelete: Cascade)
+  @@id([campanhaId, numero, id])
 }

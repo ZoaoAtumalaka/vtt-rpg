@@ -275,3 +275,8 @@
 @media (width < 36rem) {
   .vtt-campanha-aberta :is(.vtt-grade-compacta, .vtt-mestre-grupos) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
+
+/* A mesa usa a largura disponível sem alterar as outras abas. */
+.vtt-campanha-aberta[data-mesa] { width: min(100%, 108rem); padding-inline: clamp(.5rem, 1.7vw, 2rem) }
+.vtt-campanha-aberta[data-mesa] .vtt-campanha-corpo { padding: clamp(.25rem, .6vw, .6rem) }
+.vtt-campanha-aberta[data-mesa] .vtt-campanha-abas { margin-bottom: .5rem }
